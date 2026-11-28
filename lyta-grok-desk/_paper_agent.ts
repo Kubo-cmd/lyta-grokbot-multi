@@ -8,7 +8,7 @@
 import type { RunFunction, AgentContext } from "circuit:sdk";
 
 type BotName =
-  | "SCOUT" | "FILTER" | "ANALYST" | "FILTER" | "CONVICTION"
+  | "SCOUT" | "FILTER" | "ANALYST" | "CONVICTION"
   | "MOMENTUM" | "SCALPER" | "CONTRARIAN" | "TREND"
   | "RESEARCHER" | "PORTFOLIO" | "EXECUTOR"
   | "DEV_WATCH";
