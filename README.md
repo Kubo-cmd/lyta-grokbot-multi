@@ -52,7 +52,7 @@ Replaces the single-source `signal_from_volume()` in `real_trade_feed.py` with a
 
 ### Gate spec (preserved verbatim)
 
-    |signal| >= SIGNAL_GATE (0.35)  AND  consent >= CONSENSUS_MIN (8)
+    |signal| >= SIGNAL_GATE (0.35)  AND  consent >= CONSENSUS_MIN (7)
       -> qualifies: base change +1.0% BUY / -1.0% SELL
 
 ### Files
@@ -60,7 +60,7 @@ Replaces the single-source `signal_from_volume()` in `real_trade_feed.py` with a
 | File | Role |
 |---|---|
 | `paper_trade_exec.py` | **Paper-only execution layer** built from `paper_desk_simulator.py` (config v10). `run_live()` scans live pump pairs through the gate (all stand down, zero qualify); `run_realistic()` is a constructed qualifying-scenario lifecycle demo on paper money (entry → peak → trailing exit → +P&L). Zero real orders, zero real capital. |
-| `consensus_aggregator.py` | The aggregator: 5 paper bots + 3 volume copies = 8 sources (A3b floor), `ConsensusAggregator.consensus(pair, narrative=...)`, gate stand-down + qualified BUY demo. |
+| `consensus_aggregator.py` | The aggregator: 5 paper bots + 2 volume copies = 7 sources (A3b floor), `ConsensusAggregator.consensus(pair, narrative=...)`, gate stand-down + qualified BUY demo. |
 | `pumpfun_phase2_paper_run.py` | Phase-2 paper-only scanner: fetches 30 live pump pairs via `RealTradeFeed`, runs each through the same `ConsensusAggregator`. 0 of 30 qualify tonight (observation only). Deprecated: aggregate-only table. |
 | `pumpfun_phase2_verbose_run.py` | Phase-2 paper-only scanner: verbose per-pair rollup — per-bot A3b gate votes, consent out of 8, gate tag, decision, and one stand-down reason per pair. Zero trades, exit always 0. |
 | `real_trade_feed.py` | Live DexScreener REST + PumpDev WS wrapper; `signal_from_volume()` REPLACEMENT NOTICE documents how the new aggregator plugs in. |
@@ -104,7 +104,7 @@ python3 pumpfun_phase2_paper_run.py
   zero qualify.** All scores are deterministic paper proxies of the Grok-bot committee. No wallet
   import, no signing, no live capital.
 - `run_realistic()` — a **constructed qualifying-scenario lifecycle** on paper money: 5 distinct
-  sources + 3 momentum copies = 8 votes, gate opens, paper fill enters, then the simulator drifts the
+  sources + 2 momentum copies = 7 votes, gate opens, paper fill enters, then the simulator drifts the
   price through the paper-desk trailing rule. That run is a **documented paper construction**
   (reproducible per pair by pair_id hash) — it is *not* a live order and it spends no real capital.
   It demonstrates the full lifecycle: entry → peak → drawdown → trailing exit → P&L.
@@ -180,6 +180,29 @@ All trading agents enforce these paper-only guard gates:
 | `shared_state_paper_flag` | Requires `paper_only: true` in state |
 | `spec_simulation_only` | Spec declares `SIMULATION` + `paper_only: true` |
 
+### Deterministic Pre-Tool Guard (`guard/`)
+
+The gates above are also enforced deterministically before a tool call executes, with no LLM and no network:
+
+| File | Purpose |
+|---|---|
+| `guard/guard.py` | Pure policy engine (`Guard.check` / `run_guarded`), stdlib only |
+| `guard/policy.json` | Reviewable rules; each rule carries `mode` = `shadow` / `warn` / `ask` / `enforce` |
+| `guard/hook.py` | Pre-tool hook: reads `{"tool": ..., "args": ...}` on stdin, exits 0 allow / 2 block / 3 ask / 4 policy error |
+| `guard/cli.py` | Same check from the shell: `python3 -m guard.cli --tool NAME --args 'JSON'` |
+
+```bash
+printf '%s' '{"tool":"shell","args":{"command":"import solana"}}' | python3 guard/hook.py  # exit 2
+python3 -m pytest tests/test_guard.py tests/test_guard_wiring.py -q   # 26 checks
+make guard
+```
+
+`enforce` rules block before the action runs, `warn` rules log and continue, `ask` rules require an explicit approval, and unmatched calls fall back to the policy `default_mode` (`shadow`). Allow rules grant the operation but never override an `enforce` rule — a `paper_runner` allow entry cannot be used to smuggle `import solana` after the script path.
+
+The dashboard gates the launch itself: `web_dashboard.py` builds the exact `python3 paper_run.py --minutes 60 --interval 10` command and passes it through `check_spawn()` (tool `subprocess`, `mode="enforce"`, so an unmatched command fails closed) before it reaches `subprocess.Popen`. A block prints the rule and exits 1 without starting the runner. Set `LYTA_GUARD_POLICY=/path/policy.json` to point the gate at a reviewable policy file (that is how `make guard` proves fail-closed behavior end to end); every decision is appended to `guard_audit.jsonl`.
+
+Test coverage: `tests/test_guard.py` (20 policy-engine checks) and `tests/test_guard_wiring.py` (6 wiring checks — real launch allowed, wallet-import/signing smuggled after the script path blocked, unmatched commands blocked, missing/broken policy fails closed). `make guard` runs both suites plus the hook exit codes plus a real dashboard launch against a blocking policy, which must exit 1 with the block message.
+
 ### Trailing Exit Logic
 
 | Setting | Value | Meaning |
@@ -208,7 +231,7 @@ Previously the logic used an always-true condition with a 2.5x multiplier, causi
 | PORTFOLIO | Position sizing manager |
 | EXECUTOR | Final micro-sizing executor ($0.20–$0.85) |
 
-**Consensus bar:** 5/12 minimum agree on a side (long or short). Market state and risk state flow through the Grok Bot router to all agents.
+**Consensus bar:** Phase 2 frozen at 7/12 — a qualified majority on **one side** (not 7 active bots). The Phase 1 paper runner still uses `CONSENSUS_MIN=5`; see `docs/PAPER_PARAMS.md`. Market state and risk state flow through the Grok Bot router to all agents.
 
 ---
 
@@ -482,7 +505,7 @@ staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
 - `lyta-grok-desk/trading_desk.py` — P&L metrics
 - `docs/PAPER_PARAMS.md` — full table + validation (Ticks 1–358, win-rate 34.2%,
   expectancy −0.94, 202 trades, max drawdown 91.37%)
-- Pump.fun perimeters do **not** transfer to Trencher AI or Paper AI — they are
+- Pump.fun perimeters do **not** transfer to Trencher AI or Circuit AI — they are
   Phase 2-specific and gated behind the `pumpfun` trigger.
 
 ## 📊 Phase 2 status
