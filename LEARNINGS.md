@@ -2,12 +2,13 @@
 
 **Status:** local update, observation only. No trades, no wallets, no signing. Repo update: research lane committed to `phase2-paper`.
 **Updated:** 2026-12-05
-**Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post.
+**Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note.
 
 ## TL;DR
 
 - The x20 lane produced **1 adopt, 7 adapt, 6 observe, 6 reject**. The single adopt is a process/harness pattern: package repeatable workflows, run them with the same verifier, and record evidence before marking a task done. None of the ten sources provides an audited P&L ledger, executable LYTA code, or a reproducible trading edge.
 - The yuruyurau/sketch post is about a **p5.js sketch manager/CLI**, not a trading product. HEAD `de0221f` is a small UX patch (spinners and progress strings) after 20 commits / +1,588/-397 since `v0.1.14`, and 37 commits / +4,165/-2,501 since `v0.1.10`. Its transferable lesson is a clean local control plane, not a trading signal.
+- The agent-desktop post is a Vercel Labs accessibility-tree computer-use CLI (`v1.0.1`, ~28.1k stars). It uses stable refs and re-snapshot verification — the same pattern as Hermes `computer-use` — and is an engineering reference only. No paper-desk change.
 - Net effect on LYTA: keep the paper desk frozen and zero-burn. Adopt process habits (verify, evidence, spec reconciliation); do not change the 7/12 or 0.05 SOL paper rules from these posts.
 
 ## 1. x20 research lane
@@ -43,14 +44,23 @@ The latest commit is `de0221f` — "feat: add spinners to record and sheet modes
 
 **LYTA verdict:** reject for trading-desk changes; observe as an engineering/UX reference only. No market data, no order path, no execution, no evidence of a trading edge. The transferable pattern is a small local control plane: one binary, explicit `config.json`, fast `fzf` selection, multi-select, clear lifecycle keys (back/quit/Ctrl+Q), localized errors, and spinners for long operations. That is useful for internal tooling or demo capture; it is not a pump.fun or Circuit signal.
 
-## 3. What this update changes in the repo
+## 3. agent-desktop (Vercel Labs, 2026-12-04 post)
+
+**What it is:** a Rust CLI + C library for computer use on macOS, Windows, and Linux. It reads the OS accessibility tree, returns a snapshot with a ref for every actionable element, and has the agent click/type on a ref and re-snapshot to verify. No pixel matching; the model loop stays outside the tool. Tag `v1.0.1`, ~28.1k stars / ~2.1k forks at inspection.
+
+**What the post claims:** screenshot clicking is unreliable; agent-desktop numbers actionable elements and verifies by re-reading the UI; it runs in the background, supports multiple agents with separate cursors, and drops into Claude Code/Codex. The multi-agent/cursor claim is not benchmarked in the README; treat it as the post's claim.
+
+**LYTA verdict:** observe; adapt only for internal agent tooling. No paper-desk change. No trading data, order path, or execution. The transferable pattern is already implemented by Hermes `computer-use` (cua-driver): snapshot → ref → act → re-snapshot verify → escalate only on a returned signal. The useful lesson is confirmation discipline, not a new trading signal. Keep the 7/12 and 0.05 SOL rules frozen. If a desktop-agent interface is ever in scope, add a separate lane with a pinned tag, a local mock-app probe, and a privacy check; do not add a model-in-the-loop helper to the trading path.
+
+## 4. What this update changes in the repo
 
 - `GET_STARTED.md` — adds a "What we learned" pointer to this file and the dated note.
 - `research/notes/yuruyurau-2026-12-05.md` — standalone source note with the post metadata, diffstats, spinner details, repo state, and verdict.
-- `research/notes/README.md` — index and note-writing rules.
+- `research/notes/agent-desktop-2026-12-04.md` — standalone external-tool note with the post text, `v1.0.1` facts, privacy caveats, and the "no paper-desk change" verdict.
+- `research/notes/README.md` — index and note-writing rules; now carries the agent-desktop row.
 - `research/x20/` — the full lane: `matrix.csv`, `sources.json`, `validator.py`, `build_report.py`, `REPORT.md`, `ADR-001.md`.
 
-## 4. Open reconciliation (do not mix)
+## 5. Open reconciliation (do not mix)
 
 The repo has two simulator tracks:
 
