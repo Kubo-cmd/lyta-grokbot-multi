@@ -5,7 +5,17 @@ run-nice: check tests-smoke guard research-x20 simulator
 	@echo "═══ LYTA desk health: ALL STEPS OK ═══"
 
 check:
+	@command -v paper >/dev/null 2>&1 || { \
+		echo "check: 'paper' CLI (Circuit paper harness) not found on PATH."; \
+		echo "       It is an external tool, not a repo dependency."; \
+		echo "       Repo-only checks: 'make check-repo'"; \
+		exit 127; }
 	cd lyta-grok-desk && bun run check
+
+check-repo:
+	cd lyta-grok-desk && bunx tsc --noEmit
+	cd lyta-grok-desk && bun test
+	python3 -m pytest tests/test_guard.py tests/test_guard_wiring.py -q
 
 tests:
 	python3 -m pytest tests/ test_paper_desk_simulator.py -q
