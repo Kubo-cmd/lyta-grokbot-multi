@@ -409,6 +409,48 @@ def find_trading_desk() -> str | None:
     return None
 
 
+def _paper_run_command(paper_run: str) -> list[str]:
+    """The exact command the dashboard would hand to the OS."""
+    return ["python3", paper_run, "--minutes", "60", "--interval", "10"]
+
+
+def check_spawn(command: list[str], *, policy: str | Path | None = None):
+    """Run the deterministic paper-only guard before launching the runner.
+
+    Returns ``(allowed, decision)``. Fails closed: a missing guard package,
+    unreadable policy, or any non-allow decision blocks the launch, so the
+    dashboard can never start a runner that the guard did not explicitly allow.
+    """
+    try:
+        from guard.guard import Guard, PolicyError
+    except Exception as exc:  # pragma: no cover - broken/partial install
+        print(f"⚠️  Guard unavailable ({exc}); refusing to launch unattended.")
+        return False, None
+
+    root = Path(__file__).resolve().parent
+    env_policy = os.environ.get("LYTA_GUARD_POLICY", "").strip()
+    if policy is not None:
+        policy_path = Path(policy)
+    elif env_policy:
+        policy_path = Path(env_policy)
+    else:
+        policy_path = root / "guard" / "policy.json"
+    try:
+        # mode="enforce" makes the gate fail-closed: an unmatched command is
+        # blocked rather than falling through to the policy's shadow default.
+        guard = Guard(
+            policy_path,
+            mode="enforce",
+            audit_path=root / "guard_audit.jsonl",
+        )
+        decision = guard.check("subprocess", {"command": " ".join(command)})
+    except PolicyError as exc:
+        print(f"⛔ Guard policy error: {exc}; refusing to launch unattended.")
+        return False, None
+
+    return bool(decision.allowed), decision
+
+
 class TradingDeskServer:
     def __init__(self, port: int = 8080, paper_run: str | None = None):
         self.port = port
@@ -470,11 +512,26 @@ class TradingDeskServer:
         # Launch the paper runner in a background thread if found
         if self.paper_run:
             import subprocess
-            print(f"  → Launching paper runner: python3 {self.paper_run}")
+
+            command = _paper_run_command(self.paper_run)
+            allowed, decision = check_spawn(command)
+            if not allowed:
+                print("  → ⛔ Blocked by the paper-only guard. Runner not started.")
+                if decision is not None:
+                    print(
+                        f"     rule={decision.rule_id} level={decision.level} :: "
+                        f"{decision.message}"
+                    )
+                raise SystemExit(1)
+            print(
+                f"  → Guard approved: "
+                f"{', '.join(decision.matched_rules) if decision else 'allow'}"
+            )
+            print(f"  → Launching paper runner: {' '.join(command)}")
             print()
             # Use Popen with new session so Ctrl+C doesn't propagate
             proc = subprocess.Popen(
-                ["python3", self.paper_run, "--minutes", "60", "--interval", "10"],
+                command,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,

@@ -19,8 +19,12 @@ venv/
 node_modules/
 lyta-grok-desk/node_modules/
 
-# Local circuit engine / generated state (do not commit)
-lyta-grok-desk/.circuit/
+# Local paper engine / generated state (do not commit)
+lyta-grok-desk/.paper/
+
+# Phase 2 in-progress: paper config + generated SDK type definitions (never commit)
+lyta-grok-desk/paper.toml
+lyta-grok-desk/paper-sdk.d.ts
 
 # OS
 .DS_Store
@@ -41,3 +45,6 @@ your_run_config.json
 bot_versions_config.json
 best_route_comparison.json
 multi_version_comparison.json
+*.pyc
+__pycache__/
+guard_audit.jsonl
