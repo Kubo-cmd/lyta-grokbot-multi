@@ -50,6 +50,7 @@ from consensus_aggregator import (
     SocialHypeBot,
     VolumeMomentumBot,
     VolatilityDiscordBot,
+    build_production_voters,
     CONSENSUS_MIN,
     SIGNAL_GATE,
 )
@@ -96,18 +97,8 @@ def flow_log(msg: str) -> None:
 
 
 def build_voters() -> list:
-    """Verified 8-vote A3b roster: 5 heuristic bots + 3 volume clones."""
-    base = [
-        VolumeMomentumBot("VolumeMomentumBot"),
-        LiquidityHealthBot("LiquidityHealthBot"),
-        HolderConcentrationBot("HolderConcentrationBot"),
-        VolatilityDiscordBot("VolatilityDiscordBot"),
-        SocialHypeBot("SocialHypeBot"),
-    ]
-    return (base
-            + [VolumeMomentumBot("VolumeMomentumBot"),
-               VolumeMomentumBot("VolumeMomentumBot"),
-               VolumeMomentumBot("VolumeMomentumBot")])
+    """Production A3b roster: 8 DISTINCT sources (no clones)."""
+    return build_production_voters()
 
 
 def to_engine_pair(p: dict, src: str = "pumpfun_adapter") -> dict:
@@ -178,7 +169,7 @@ DESC = {
 def pumpfun_candidate_pool() -> list[dict]:
     """Deterministic pump.dev /v1/stats-format candidate pool (offline).
 
-    Extended from the original 6 to 24 candidates for a >=20-position
+    Extended from the original 6 to 60 candidates for a >=20-position
     observation-only paper round (freeze-safe lane 2). Mix: green (healthy
     launches), red (curated rug/reposter), thin (thin-liquidity tape) and
     low_liq (below desk floor). All clearly labelled offline; no live data.

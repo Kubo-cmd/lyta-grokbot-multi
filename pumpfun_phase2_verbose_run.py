@@ -31,34 +31,15 @@ from consensus_aggregator import (  # noqa: E402
     ConsensusAggregator,
     SignalSource,
     VolumeMomentumBot,
+    build_production_voters,
     CONSENSUS_MIN,
     SIGNAL_GATE,
 )
 
-# --- The 8-vote A3b roster (same composition as the aggregator demo) ------
-BASE_VOTERS = [
-    ("VolumeMomentumBot", SignalSource.__subclasses__()[0]),
-    ("LiquidityHealthBot", SignalSource.__subclasses__()[1]),
-    ("HolderConcentrationBot", SignalSource.__subclasses__()[2]),
-    ("VolatilityDiscordBot", SignalSource.__subclasses__()[3]),
-    ("SocialHypeBot", SignalSource.__subclasses__()[4]),
-]
-
-
-class _BaseVolumeBot(SignalSource):
-    """Sub-class of SignalSource with a minimal __init__ that registers itself."""
-
-    def __init__(self, name: str):
-        super().__init__(name)
-
 
 def build_voters():
-    """Fresh signal-source instances: 5 heuristic bots + 3 VolumeMomentumBot copies."""
-    bots = [(name, cls(name)) for name, cls in BASE_VOTERS]
-    for i in (1, 2, 3):
-        bots.append(("VolumeMomentumBot#%d" % i,
-                     VolumeMomentumBot("VolumeMomentumBot#%d" % i)))
-    return bots
+    """Production A3b roster: 8 DISTINCT bots (no clones)."""
+    return [(s.name, s) for s in build_production_voters()]
 
 
 # --- Deterministic simulated candidates (zero-burn offline fallback) ------

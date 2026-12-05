@@ -13,7 +13,7 @@ Everything here is local, deterministic, and read-only:
         qualified <=> (buy votes >= CONSENSUS_MIN) AND (|combined_score| >= SIGNAL_GATE)
         green narrative clears the liquidity tag;
         non-green narrative with liq < vol*2 carries hidden_liquidity x0.5 tag;
-  * derived filter variants, reproduced from the frozen round-12 paper log:
+  * derived filter variants, reproduced from the frozen 60-candidate probe log:
         V0  baseline engine (frozen evidence)   CONSENSUS_MIN=8  SIGNAL_GATE=0.35
         V1  loose floor                         CONSENSUS_MIN=7  SIGNAL_GATE=0.25
         V2  looser floor                        CONSENSUS_MIN=6  SIGNAL_GATE=0.20   <- derived floor
@@ -28,7 +28,7 @@ Run
   python3 phase2_local_simulator.py --v2            # derived loose-floor paper log
   python3 phase2_local_simulator.py --v1 --v3       # combined sections
   python3 phase2_local_simulator.py --json          # JSON summary of V2 verdicts
-  python3 phase2_local_simulator.py --probe --out round12_v2_20261115.log
+  python3 phase2_local_simulator.py --probe --out expanded_probe.log
                                                   # byte-check against frozen log
 
 No git changes, no live data, no trades, no capital, no exchange writes.
@@ -58,14 +58,14 @@ def load_frozen_adapter(adapter_path: str):
 
 _ADAPTER = load_frozen_adapter(HERE + "/pumpfun_phase2_adapter_ext_run.py")
 POOL = _ADAPTER.pumpfun_candidate_pool()          # frozen 60-candidate pool
-_VOTERS = _ADAPTER.build_voters()                 # frozen 5-voter + 3 clone wiring
+_VOTERS = _ADAPTER.build_voters()                 # frozen 8 distinct production bots
 
 import consensus_aggregator as agg_mod
 from consensus_aggregator import ConsensusAggregator
 
 
 def engine_path(p):
-    """Exact call path of the frozen round-12 probe log."""
+    """Exact call path of the frozen expanded probe log."""
     return _ADAPTER.to_engine_pair(p)
 
 
@@ -80,14 +80,13 @@ VARIANTS = [
 
 def verdicts_for(cons, gate):
     """Deterministic per-candidate verdicts under one gate floor."""
-    agg_mod.CONSENSUS_MIN = cons
-    agg_mod.SIGNAL_GATE = gate
-    agg = ConsensusAggregator(_VOTERS)
+    agg = ConsensusAggregator(_VOTERS, consensus_min=cons, signal_gate=gate)
     rows = []
     for p in POOL:
         r = agg.consensus(engine_path(p), narrative="")
         rows.append({
             "name": p["name"],
+            "roster": len(r.get("signals", [])),
             "consent": int(r.get("consent", 0) or 0),
             "score": float(r.get("combined_score", 0.0) or 0.0),
             "tag": r.get("tag", ""),
@@ -105,9 +104,9 @@ def section(label, cons, gate, rows):
         f"   candidates screened : {len(rows)}   gate_qualified : {len(qualified)}   stand-down: {len(stand)}",
     ]
     if stand:
-        lines += [f"     stand-down  {r['name']:14} consent={r['consent']}/{cons} score={r['score']:+.3f} tag={r['tag']}" for r in stand]
+        lines += [f"     stand-down  {r['name']:14} consent={r['consent']}/{r['roster']} (min {cons}) score={r['score']:+.3f} tag={r['tag']}" for r in stand]
     if qualified:
-        lines += [f"     >>> qualified {r['name']:14} consent={r['consent']}/{cons} score={r['score']:+.3f} tag={r['tag']}" for r in qualified]
+        lines += [f"     >>> qualified {r['name']:14} consent={r['consent']}/{r['roster']} (min {cons}) score={r['score']:+.3f} tag={r['tag']}" for r in qualified]
     return lines
 
 
@@ -145,7 +144,8 @@ def main(argv=None):
             "note": "observation only, zero-burn; no trades, no live capital, no exchange writes",
             "pool": f"{len(POOL)} deterministic pump.dev-format candidates (frozen adapter pool)",
             "floor": "V2 derived: CONSENSUS_MIN=6, SIGNAL_GATE=0.20",
-            "engine": "ConsensusAggregator (5 bots + 3 volume-momentum clones), "
+            "engine": "ConsensusAggregator (8 DISTINCT deterministic bots: 5 heuristics + "
+                      "momentum + age/sniper-risk + exit-risk), "
                       "qualified <=> (consent >= CONSENSUS_MIN) AND (|combined_score| >= SIGNAL_GATE)",
             "verdicts": [
                 {

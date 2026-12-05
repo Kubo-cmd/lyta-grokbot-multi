@@ -41,6 +41,7 @@ from consensus_aggregator import (
     SocialHypeBot,
     VolumeMomentumBot,
     VolatilityDiscordBot,
+    build_production_voters,
     CONSENSUS_MIN,
     SIGNAL_GATE,
 )
@@ -92,19 +93,8 @@ def flow_log(msg: str) -> None:
 
 
 def build_voters() -> list:
-    """Verified 8-vote A3b roster: 5 heuristic bots + 3 volume clones."""
-    base = [
-        VolumeMomentumBot("VolumeMomentumBot"),
-        LiquidityHealthBot("LiquidityHealthBot"),
-        HolderConcentrationBot("HolderConcentrationBot"),
-        VolatilityDiscordBot("VolatilityDiscordBot"),
-        SocialHypeBot("SocialHypeBot"),
-    ]
-    # volume-clone copies confirm consensus depth (same weights, same seeds)
-    return (base
-            + [VolumeMomentumBot("VolumeMomentumBot"),
-               VolumeMomentumBot("VolumeMomentumBot"),
-               VolumeMomentumBot("VolumeMomentumBot")])
+    """Production A3b roster: 8 DISTINCT sources (no clones)."""
+    return build_production_voters()
 
 
 def to_engine_pair(p: dict, src: str = "dex") -> dict:

@@ -44,10 +44,12 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 from real_trade_feed import RealTradeFeed, fetch_pairs  # read-only live DEX
+from pumpfun_gate_config import CONSENSUS_MIN, SIGNAL_GATE
 from consensus_aggregator import (ConsensusAggregator, Signal, VolumeMomentumBot,
                                   LiquidityHealthBot, HolderConcentrationBot,
                                   VolatilityDiscordBot, SocialHypeBot,
-                                  CONSENSUS_MIN, SIGNAL_GATE, BASE_CHANGE_BUY)
+                                  build_production_voters,
+                                  BASE_CHANGE_BUY)
 
 # ————————————————————————————————————————————————————————————————————
 # Route C calibration knobs (paper-only)
@@ -57,8 +59,6 @@ MICRO_MIN = 0.20                  # minimum base per position
 MICRO_MAX = 0.85                  # maximum base per position
 RISK_PCT = 0.03                   # one trade = 3% of paper capital
 MAX_POSITION_MULT = 5.0           # 5× cap per position
-CONSENSUS_MIN = 8                 # A3b voting floor
-SIGNAL_GATE = 0.35                # |combined score| screen
 MIN_AGE_MINUTES = 2               # no sniper picks under 2m age
 QUOTE = "SOL"
 FLOW_LOG = []
@@ -73,25 +73,17 @@ MAX_TICKS = 200                    # per-position position cap
 BC_DROP_PCT = 0.0                 # break-even close (paper clean-up)
 
 # ————————————————————————————————————————————————————————————————————
-# Bots + A3b gate (same 8-vote roster as Phase 2)
+# Bots + A3b gate (same 8-DISTINCT-vote roster as Phase 2)
 # ————————————————————————————————————————————————————————————————————
-BASE_VOTERS = [
-    VolumeMomentumBot,
-    LiquidityHealthBot,
-    HolderConcentrationBot,
-    VolatilityDiscordBot,
-    SocialHypeBot,
-]
-VOL_COPIES = 3
 
 
 def build_voters() -> list:
-    """Return A3b voterinstances only: the 5 heuristic bots + 3 volume copies."""
-    bots = [cls(f"{cls.__name__}#{i}") for i, cls in enumerate(BASE_VOTERS, start=1)]
-    for i in range(1, VOL_COPIES + 1):
-        cls = BASE_VOTERS[0] if i % len(BASE_VOTERS) == 1 else BASE_VOTERS[i % len(BASE_VOTERS)]
-        bots.append(cls(f"{cls.__name__}#{i}"))
-    return bots
+    """Return 8 DISTINCT paper bots: 5 heuristics + momentum + age/risk + exit-risk.
+
+    No clones: the consent count means 8 independent measurements, not 8 votes
+    cast by the same model under different names.
+    """
+    return build_production_voters()
 
 
 # ————————————————————————————————————————————————————————————————————

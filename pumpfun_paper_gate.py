@@ -3,7 +3,7 @@
 LYTA Phase 2 PUMPFUN PAPER GATE — zero-burn, observation only.
 
 Wire: pumpfun_reverse_output/round_<ts>.json  (from pumpfun_phase2_reverse.py)
-      consensus_aggregator.py                 (5-paper-bot engine, A3b gate)
+      consensus_aggregator.py                 (8-distinct-bot engine, A3b gate)
 
 Run:
     python3 pumpfun_paper_gate.py
@@ -11,7 +11,7 @@ Run:
 
 Prints, for each surviving watch candidate:
   1) 3-question Bot-X-Ray (WHAT IT DOES / SKILL OR LUCK / STILL WORKS)
-  2) 5-bot paper consensus breakdown + consent count + A3b gate
+  2) 8-distinct-bot paper consensus breakdown + consent count + A3b gate
   3) final verdict   -> ADVANCE (buy) or STAND DOWN (no trade), with stand-down
      reasons, micro-sizing, and exit rules.  NO trade executed anywhere.
 """
@@ -27,29 +27,15 @@ sys.path.insert(0, REPO)
 
 OUT_DIR = os.path.join(REPO, "pumpfun_reverse_output")
 
-# Paper-bot consensus engine (A3b gate: consent >= 8 AND |score| >= 0.35 -> BUY)
+# Paper-bot consensus engine (A3b gate: consent >= 7 AND |score| >= 0.35 -> BUY)
 from consensus_aggregator import (
-    VolumeMomentumBot,
-    LiquidityHealthBot,
-    HolderConcentrationBot,
-    VolatilityDiscordBot,
-    SocialHypeBot,
     GlintNarrativeProxy,
     ConsensusAggregator,
+    build_production_voters,
 )
 
-_8_BOTS = [
-    VolumeMomentumBot("vol_momentum"),
-    LiquidityHealthBot("liq_health"),
-    HolderConcentrationBot("holder_fee"),
-    VolatilityDiscordBot("vol_discord"),
-    SocialHypeBot("social_hype"),
-]
-while len(_8_BOTS) < 8:
-    # A3b floor is 8; volume momentum is the safety copy (transparent).
-    _8_BOTS.append(VolumeMomentumBot("vol_momentum"))
-
-AGG = ConsensusAggregator(_8_BOTS)
+_BOTS = build_production_voters()
+AGG = ConsensusAggregator(_BOTS)
 
 # ---------------------------------------------------------------- helper maps
 def _num(d, key, default=0.0):
@@ -61,7 +47,7 @@ def _num(d, key, default=0.0):
 
 
 def round_to_pair(p, round_ts):
-    """Map a reverse-engineer row -> pair dict the 5-paper-bot engine reads."""
+    """Map a reverse-engineer row -> pair dict the 8-distinct-bot engine reads."""
     s = p.get("signature", {})
     w = p.get("still_works", {})
     l = p.get("luck", {})
@@ -164,7 +150,7 @@ def run(json_in: str | None = None) -> dict:
     print(f"[PAPER GATE] input={path}\n"
           f"[PAPER GATE] reverse-engineer candidates={doc.get('candidate_count')} | "
           f"surviving watch candidates={len(survivors)}")
-    print(f"[PAPER GATE] A3b gate: consent>=8 AND |combined|>=0.35\n")
+    print(f"[PAPER GATE] A3b gate: consent>=7 AND |combined|>=0.35\n")
 
     out_rows = []
     for p in survivors:
