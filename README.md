@@ -111,6 +111,40 @@ re-entry, and pre-submit offer existence/change checks.
 
 ---
 
+## 🟣 Jensen Street paper replay (`paper_jensen.py`)
+
+A single-file, deterministic Python port of the market model and matcher from
+[e-yang6/jensen-street](https://github.com/e-yang6/jensen-street), used here as a self-contained
+fair-value paper desk. It consumes a tick feed of `(fair, orders)` and executes at most one order
+per bot per tick, with the same `IDLE -> SEND -> DONE -> IDLE` state machine as the reference.
+No wallet, no signing, no network: it is paper-only by construction.
+
+- **Reference mapping:** `order_manager` → `JensenMarket`; `FairValueMatcher` → `JensenBot`
+  (`TickState.IDLE/SEND/DONE`); `market_rom` → `JENSEN_ROM_WORDS`; `random_feed` → `LfsrFeed`.
+- **ROM (reference):** 12 6-bit words, `001010`, `000110`, `001100`, `000101`, `010110`,
+  `001111`, `000011`, `000101`, `010001`, `001011`, `000110`, `010111`. Bit 4 selects
+  `NEWS` (fair = low 4 bits); bit 3 selects buy (1) vs sell (0); the low 3 bits are the price.
+  The port appends an `EndOfFeed(12)` so the last tick is explicit and the book is inspectable.
+  At one order per tick and a 1-tick cooldown it produces 5 fills (3 buys, 2 sells), +6.00 PnL,
+  and a final fair of 7.0 — matching the reference's scripted demo.
+- **LFSR (seedable):** an 8-bit maximal LFSR with taps `[7, 5, 4, 3]`, feedback
+  `((state >> 7) ^ (state >> 5) ^ (state >> 4) ^ (state >> 3)) & 1`, shifted left with the
+  feedback into bit 0 and masked to 8 bits; period 255 (all non-zero states). The state is
+  decoded with the 6-bit event layout (top 3 bits news, bit 4 unused, bit 3 side, low 3 bits
+  price). The seed is any value in `1..255`; `0` is rejected. A 40-tick `0xA5` replay
+  produces 7 fills (1 buy, 6 sells) and +9.00 PnL, deterministic across restarts.
+- **Reaction ticks:** `reaction_ticks=0` means the same tick as the signal (the paper behavior).
+  The reference uses a 2-cycle hardware latency; pass `reaction_ticks=2` to see the delayed path
+  (fills can drop because a later order crosses the stale book).
+- **CLI:** `python3 paper_jensen.py` (demo), `--mode rom --ticks 13`, `--mode lfsr --ticks 40
+  --seed 0xA5`, and `--json` for machine-readable output. `--verbose` prints every tick and the
+  per-order `order_id`, `side`, `price`, `qty`, fair value, edge, and edge_bps.
+- **Tests:** `python3 -m pytest tests/test_paper_jensen.py -q` — 25 tests covering the ROM word
+  decode, ROM determinism/profit, the LFSR period and seed validation, the Verilog bit mapping,
+  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is 178 tests.
+
+---
+
 ## 🔄 Live → Paper execution wiring (paper-only)
 
 `paper_trade_exec.py` is the faithful real-data → paper-trade execution layer, built from the
