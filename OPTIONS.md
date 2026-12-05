@@ -25,7 +25,7 @@ This doc is the **options page** for the repo. It answers: *what do I actually u
 
 ### Option A — OpenBot (local 12-agent paper desk) ⚡ *Cheapest / runs now*
 
-**What it is:** 12 local agents in `lyta-grok-desk/` (circuit paper, spot, signal, analyst, trader, risk, scout, devwatch, trencher, grok-bot, …) that run on your machine. Free, non-commercial, data stays on your machine.
+**What it is:** 12 local agents in `lyta-grok-desk/` (paper paper, spot, signal, analyst, trader, risk, scout, devwatch, trencher, grok-bot, …) that run on your machine. Free, non-commercial, data stays on your machine.
 
 **How it runs:**
 

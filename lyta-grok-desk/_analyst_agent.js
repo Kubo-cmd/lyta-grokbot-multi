@@ -1,5 +1,5 @@
-// Circuit SDK ambient declarations (resolved by Circuit runtime at load time)
-/// <reference path="circuit.d.ts" />
+// Paper SDK ambient declarations (resolved by Paper runtime at load time)
+/// <reference path="paper.d.ts" />
 // === LYTA GrokBot Analyst Agent ===
 // Rigorous risk evaluator: checks rug risks, liquidity depth, supply spread,
 // and price action before the desk commits. Returns a pass/fail score.

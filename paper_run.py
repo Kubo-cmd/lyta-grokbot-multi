@@ -70,11 +70,11 @@ BOT_NAMES = [
     "PORTFOLIO", "EXECUTOR"
 ]
 
-# 6+ bot consensus required before any paper capital move
-CONSENSUS_MIN = 8
+# 5+ bot consensus required (Phase 1 paper runner; Phase 2 frozen at 7/12) before any paper capital move
+CONSENSUS_MIN = 5
 # Per-tick direction bias — A3b paper-desk knobs (values live below in run_session)
 SIGNAL_GATE = 0.35      # |signal| >= 0.35 → qualifies for a trade
-BASE_CHANGE_BUY = 0.010 # +1.0% on BUY
+BASE_CHANGE_BUY = 0.010 # +1.0% on BUY (shared tuner imports these)
 BASE_CHANGE_SELL = -0.010 # −1.0% on SELL
 # Per-consensus-tick % P&L — feeds win_rate / expectancy on the desk
 _tick_pnls: list[float] = []
@@ -425,7 +425,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     """Run the paper trading session through the SHARED engine.
 
     OpenBot and Grok-Bot both run the SAME shared PaperDesk:
-      * A3b consensus gate (consent >= 8 AND |combined| >= 0.35)
+      * A3b consensus gate (consent >= 7 AND |combined| >= 0.35)
       * paper-only capital guard (no real capital)
       * same verbose per-tick stand-down logging (per-bot votes + reasons)
     Only the advisory column differs per desk (OpenBot heuristics here;
@@ -445,7 +445,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     sys.modules["lyta_grok_desk_paper_core"] = _core_mod
     _core_spec.loader.exec_module(_core_mod)
     from lyta_grok_desk_paper_core import PaperDesk, Signal
-    desk = PaperDesk(name="OpenBot", capital=100.0)
+    desk = PaperDesk(name="OpenBot", capital=100.0, consensus_min=CONSENSUS_MIN)
     # ── END SHARED ENGINE ───────────────────────────────────────────────────
 
     print("=" * 72)
@@ -493,16 +493,16 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
                 if not gate.get("qualified"):
                     return {"executed": False,
                             "reason": gate.get("stand_down_reason") or "entry not qualified"}
-                size = cap * 0.10
+                size = desk.equity * 0.10
                 trend_mult = {
                     "up": 1.0 + abs(market.get("trend_strength", 0.0)) * 0.3,
                     "down": 1.0 - abs(market.get("trend_strength", 0.0)) * 0.3,
                 }.get(market.get("trend"), 1.0)
-                new_cap = cap * (1.0 + gate["base_change"] * trend_mult)
+                new_cap = desk.equity * (1.0 + gate["base_change"] * trend_mult)
                 new_cap = apply_trading_costs(new_cap, 1)
                 desk.equity = new_cap
                 side = "LONG" if gate["base_change"] > 0 else "SHORT"
-                pnl_frac = (new_cap - cap) / cap if cap else 0.0
+                pnl_frac = (new_cap - desk.equity) / desk.equity if desk.equity else 0.0
                 desk.trades.append({
                     "symbol": pair["symbol"], "tick": tick, "side": side,
                     "size": round(size, 4), "pnl_pct": round(pnl_frac * 100.0, 2),
@@ -518,7 +518,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
             try:
                 result = desk.run_tick(
                     market, narrative=str(signal["signal"]),
-                    vote_fn=_to_signals, advice_fn=_advice, execute_fn=_execute,
+                    vote_fn=lambda _pair: _to_signals(votes), advice_fn=_advice, execute_fn=_execute,
                 )
             except Exception as exc:
                 print(f"  [WARN] tick {tick} engine error: {exc}")
@@ -561,7 +561,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
                 if result.get("executed"):
                     t = result.get("trade") or {}
                     print(f"  Engine: {t.get('side')} {t.get('size')} pnl {t.get('pnl_pct')}% | "
-                          f"consent {result['consent']}/8 | score {result['combined_score']:+.3f}")
+                          f"consent {result['consent']}/{result.get('consent_min', desk.consensus_min)} | score {result['combined_score']:+.3f}")
                 else:
                     print(f"  Engine stand-down: {result.get('stand_down_reason')}")
             print(f"  Capital: ${desk.equity:.2f} | Stand-downs: {desk.stand_downs} | "

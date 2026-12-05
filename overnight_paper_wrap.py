@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Tuple
 
 OBSERVATION = "This run is observation only. No trades executed."
-NO_EDIT = "NO_EDIT: circuit.toml index.ts DESCRIPTION.md unchanged"
+NO_EDIT = "NO_EDIT: paper.toml index.ts DESCRIPTION.md unchanged"
 
 ARTIFACT = "overnight_pstack_paper_wrap"
 GITHUB_DUMP_ARTIFACT = "overnight_pstack_github_dump_index"
@@ -34,7 +34,7 @@ TEAM_AGENTS = 200
 MISSING_WIDE_1H_POLICY = "not run, not invented"
 
 FORBIDDEN_DESK_EDITS: Tuple[str, ...] = (
-    "circuit.toml",
+    "paper.toml",
     "index.ts",
     "DESCRIPTION.md",
     "desk.yaml",

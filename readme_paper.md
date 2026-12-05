@@ -1,24 +1,24 @@
-# Circuit AI Bots — 12-Agent Architecture (lyta-grok-desk)
+# Paper AI Bots — 12-Agent Architecture (lyta-grok-desk)
 
-Phase 2 of the Lyta trading desk: building **more Circuit AI agents**
-on the Circuit platform (circuit.org). This workspace runs a **12-agent
-OpenBot layer + 1 coordination router** atop Circuit's Papertrade SDK
+Phase 2 of the Lyta trading desk: building **more Paper AI agents**
+on the Paper platform (paper.org). This workspace runs a **12-agent
+OpenBot layer + 1 coordination router** atop Paper's Papertrade SDK
 (paper-only, no live wallet, no real capital).
 
 ## Workspace seats
 
 The canonical 12-agent strategy roster lives in `lyta-grok-desk/AGENTS.md`.
-This table lists Circuit handler files in this workspace, including the extra
+This table lists Paper handler files in this workspace, including the extra
 paper and grok-bot seats.
 
 | # | Agent | File | Role |
 |---|-------|------|------|
-| 1 | `lyta-grok-desk-paper` | `_paper_agent.ts` | Phase 1 paper desk — Circuit Papertrade BTC/ETH paper-only trading |
+| 1 | `lyta-grok-desk-paper` | `_paper_agent.ts` | Phase 1 paper desk — Paper Papertrade BTC/ETH paper-only trading |
 | 2 | `lyta-grok-desk-signal` | `_signal_agent.ts` | Scans market launches + trending + momentum → distributes opportunities |
 | 3 | `lyta-grok-desk-analyst` | `_analyst_agent.ts` | Rug/liquidity/safety evaluation → pass/fail score |
 | 4 | `lyta-grok-desk-trader` | `_trader_agent.ts` | Micro-sizing execution engine — $0.20–$0.85 paper orders |
 | 5 | `lyta-grok-desk-risk` | `_risk_agent.ts` | 6-point stand-down monitor — commands desk to stand down on instability |
-| 6 | `lyta-grok-desk-paper` | `index.ts` | Circuit paper spot trading agent (Phase 1, paper-only) |
+| 6 | `lyta-grok-desk-paper` | `index.ts` | Paper paper spot trading agent (Phase 1, paper-only) |
 | 7 | `lyta-grok-desk-scout` | `_scout_agent.ts` | Narrative/rug signal check — GMGN + wallet analysis |
 | 8 | `lyta-grok-desk-devwatch` | `_devwatch_agent.ts` | On-chain wallet monitoring (Hrundel75 rules) |
 | 9 | `lyta-grok-desk-trencher` | `_trencher_agent.ts` | TrenchesAI deployment monitor + integration |
@@ -38,7 +38,7 @@ paper and grok-bot seats.
                 (paper desk)      (micro-sizing)        (only calls positions.open)
 ```
 
-## circuit.toml
+## paper.toml
 
 - `[[agents]]` blocks define each of the 12 agents with `name` + `file`.
 - `[settings]` locks the key risk parameters.
@@ -70,7 +70,7 @@ paper and grok-bot seats.
 
 ## Execution model
 
-This is **pure paper trading**. The paper desk uses Circuit's Papertrade SDK
+This is **pure paper trading**. The paper desk uses Paper's Papertrade SDK
 (synthetic perpetuals + PAPER stake) and never touches a real wallet, signs
 real transactions, or trades with real capital. The 8-agent architecture
 replicates the full openbot pipeline (scan → analyze → execute → risk —
@@ -82,5 +82,5 @@ The Python `paper_desk_simulator.py` in the repo root is a **local offline
 replica** of the 8-agent paper trading loop — used for backtesting, never for
 live trading. It receives the same 8-agent pipeline
 (signals → analyst → trader → risk) as its agent loop and outputs the same
-position lifecycle logs (entry/exit/stand-down) that the Circuit AI engines
+position lifecycle logs (entry/exit/stand-down) that the Paper AI engines
 produce live.

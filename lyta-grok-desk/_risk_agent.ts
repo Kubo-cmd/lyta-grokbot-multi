@@ -1,11 +1,11 @@
-// Circuit SDK ambient declarations (resolved by Circuit runtime at load time)
-/// <reference path="circuit.d.ts" />
+// Paper SDK ambient declarations (resolved by Paper runtime at load time)
+/// <reference path="paper.d.ts" />
 // === LYTA GrokBot Risk Agent ===
 // Stand-down manager. Monitors for instability, low collateral, or consensus
 // collapse. Commands the desk to stand down when risk exceeds thresholds.
 // Never calls positions.open.
 
-import type { RunFunction } from "circuit:sdk";
+import type { RunFunction } from "paper:sdk";
 
 export const run: RunFunction = async (agent: any) => {
   await agent.log("=== 🛡️ LYTA GROKBOT RISK — 6-point stand-down monitor ===");

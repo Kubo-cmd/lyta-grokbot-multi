@@ -1,4 +1,4 @@
-Copy and paste this entire prompt into Circuit AI / the Builder as a follow-up:
+Copy and paste this entire prompt into Paper AI / the Builder as a follow-up:
 
 ---
 
@@ -23,7 +23,7 @@ Requirements:
 - Still raise tiny sizes to $1 minimum.
 - Output should still be very verbose: show the 12 votes on every token + any exit decisions.
 
-Generate updated circuit.toml, index.ts (or equivalent), and DESCRIPTION.md for lyta-grok-desk-pumpfun with these exit rules added.
+Generate updated paper.toml, index.ts (or equivalent), and DESCRIPTION.md for lyta-grok-desk-pumpfun with these exit rules added.
 
 Keep it ultra-conservative. Goal is still observation + survival on paper funds before real money.
 

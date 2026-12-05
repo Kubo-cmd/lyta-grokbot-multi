@@ -1,12 +1,12 @@
-# phase2_circuit_builder_prompt.md
-## Phase 2 paper-window prompt — paste into Circuit Builder / AI agent session
+# phase2_paper_builder_prompt.md
+## Phase 2 paper-window prompt — paste into Paper Builder / AI agent session
 > Ready-to-paste prompt for the Phase 2 paper window.
 > **Observation only. No trades executed. Paper-only framing: no live capital,
 > no live Grok Bot workshop execution, no live exchange writes.**
 
 ------------------------------------------------------------------------
 # PHASE 2 PAPER WINDOW — ADAPTER + FILTERS PROBE PROMPT
-## (paste into circuit builder / AI agent)
+## (paste into paper builder / AI agent)
 
 ## 0. GUARDRAIL (do not skip)
 - **This run is observation only. No trades executed.**

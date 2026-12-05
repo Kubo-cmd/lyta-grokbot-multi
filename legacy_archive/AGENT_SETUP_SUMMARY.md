@@ -7,7 +7,7 @@ All 7 agents are configured in the OpenBot agent store at:
 
 | # | Agent ID | Role | Tagline | Routines |
 |---|----------|------|---------|----------|
-| 0 | `lyta-grok-desk-paper` | Phase 1 Circuit Paper Trading | 12-bot Circuit Papertrade desk · $2–$6 paper trading · paper-only | 1 |
+| 0 | `lyta-grok-desk-paper` | Phase 1 Paper Paper Trading | 12-bot Paper Papertrade desk · $2–$6 paper trading · paper-only | 1 |
 | 1 | `lyta-grok-desk-pumpfun` | Spot trading (future Phase) | 12-agent spot trading desk · paper-only | 1 |
 | 2 | `grok-bot` | Primary Routing Bot | Routes any task to the right LYTA agent | 0 |
 | 3 | `lyta-grok-desk-signal` | Signal Generator | Pump.fun signal generator · no execution · paper-only | 1 |
@@ -16,7 +16,7 @@ All 7 agents are configured in the OpenBot agent store at:
 | 6 | `lyta-grok-desk-risk` | Risk Manager | Enforces 3% risk, 5x max, stand-down on minimums | 1 |
 
 ### Routines Breakdown
-- **lyta-grok-desk-paper**: 12-Bot Paper Trading Desk (12-bot consensus on Circuit Papertrade)
+- **lyta-grok-desk-paper**: 12-Bot Paper Trading Desk (12-bot consensus on Paper Papertrade)
 - **lyta-grok-desk-pumpfun**: 12-Bot Pumpfun Paper Desk (12-bot consensus on pump.fun)
 - **lyta-grok-desk-signal**: Signal Generation (analyzes market → generates trade_signal)
 - **lyta-grok-desk-analyst**: Analyst Evaluation (evaluates tokens → analyst_report)
@@ -27,10 +27,10 @@ All 7 agents are configured in the OpenBot agent store at:
 
 - **Grok Bot directory:** `lyta-grok-desk/` (relative to repo root)
 
-- **index.ts**: Full 12-bot trading desk (Circuit Papertrade)
-- **circuit.toml**: Papertrade network, 3% risk, 5x max leverage
+- **index.ts**: Full 12-bot trading desk (Paper Papertrade)
+- **paper.toml**: Papertrade network, 3% risk, 5x max leverage
 - **AGENTS.md**: Complete agent documentation (19,258 chars)
-- **CIRCUIT_PAPER_PROMPT.txt**: Copy-paste prompt for Builder
+- **PAPER_PAPER_PROMPT.txt**: Copy-paste prompt for Builder
 - **description.md**: Thesis, strategy, exposure parameters
 
 ### 12 Bot Personalities
@@ -98,7 +98,7 @@ total_score = daily_score + profit_score + volatility_penalty
 | Cumulative drawdown > 50% | Delete agent |
 | 3-week win rate < 35% | Delete agent |
 
-### Parameters (circuit.toml)
+### Parameters (paper.toml)
 | Parameter | Default | Description |
 |---|---|---|
 | `reward_learning_rate` | 0.05 | How fast the agent adapts |

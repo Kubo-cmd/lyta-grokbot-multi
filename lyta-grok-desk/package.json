@@ -1,9 +1,9 @@
 {
   "name": "lyta-grok-desk",
-  "description": "circuit.org agent",
+  "description": "paper.org agent",
   "main": "index.ts",
   "scripts": {
-    "check": "circuit check"
+    "check": "paper check"
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",

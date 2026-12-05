@@ -23,7 +23,7 @@ from typing import Dict, Iterable, List, Optional
 
 # ── Book Ch.1 budgets (taste-and-optimize loop) ───────────────────────────
 BUDGET_DECISION_LATENCY_S = 0.100      # per-decision budget, downstream layers share this
-BUDGET_COST_TOKENS = 6000              # token proxy: inference+tooling per circuit cycle
+BUDGET_COST_TOKENS = 6000              # token proxy: inference+tooling per paper cycle
 BUDGET_PNL_PCT = 0.0                   # paper ledger: accepting >= 0% per closed trade
 BUDGET_PAPER_SIZE_FLOOR = 0.01            # floor for paper-size halving (SOL-equivalent units)
 

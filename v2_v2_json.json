@@ -1,0 +1,609 @@
+{
+  "run": "phase2_local_simulator.py --json",
+  "note": "observation only, zero-burn; no trades, no live capital, no exchange writes",
+  "pool": "60 deterministic pump.dev-format candidates (frozen adapter pool)",
+  "floor": "V2 derived: CONSENSUS_MIN=6, SIGNAL_GATE=0.20",
+  "engine": "ConsensusAggregator (5 bots + 3 volume-momentum clones), qualified <=> (consent >= CONSENSUS_MIN) AND (|combined_score| >= SIGNAL_GATE)",
+  "verdicts": [
+    {
+      "name": "ApeCoin",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2575,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Aurora",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Cobalt",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Lumen",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Vex",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Etherion",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2425,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Zenith",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Ovation",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2775,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Ely",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "FoxCore",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Nexus",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "RugPull",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.025,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Reposter",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.025,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Gutter",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.025,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Paste",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.025,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Nightmare",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.025,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "JetFuel",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0125,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "DryPowder",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0795,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "DustCoin",
+      "consent": 1,
+      "consent_floor": 6,
+      "score": 0.0078,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "",
+      "decision": "standby"
+    },
+    {
+      "name": "Hydroponics",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0752,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "ChipCoin",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0652,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "DustCoin",
+      "consent": 1,
+      "consent_floor": 6,
+      "score": 0.0078,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "",
+      "decision": "standby"
+    },
+    {
+      "name": "Chemist",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Rusty",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Nova",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.3875,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Vega",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.3875,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Kinetix",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.3775,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Obfus",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.215,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Phobe",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Qwip",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Rex",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Syscoin",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.3875,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Yorda",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2375,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Zep",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Storm",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Alchem",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.27,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Birch",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Nimbus",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Elara",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.3475,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Fathom",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Cascade",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2825,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Dune",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2725,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Flux",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Helios",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2925,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Iridium",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Argent",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2925,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Borax",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Cols",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2325,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Dray",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Envy",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2575,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Fable",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Glint",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.3125,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Halcyon",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Ink",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Jolt",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Koda",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2425,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Lenz",
+      "consent": 3,
+      "consent_floor": 6,
+      "score": 0.1375,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Mire",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    },
+    {
+      "name": "Nyle",
+      "consent": 7,
+      "consent_floor": 6,
+      "score": 0.2675,
+      "signal_gate": 0.2,
+      "qualified": true,
+      "tag": "hidden_liquidity",
+      "decision": "BUY-SIG"
+    },
+    {
+      "name": "Obsidian",
+      "consent": 2,
+      "consent_floor": 6,
+      "score": 0.0813,
+      "signal_gate": 0.2,
+      "qualified": false,
+      "tag": "hidden_liquidity",
+      "decision": "standby"
+    }
+  ]
+}

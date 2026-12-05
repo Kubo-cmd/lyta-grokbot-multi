@@ -1,4 +1,4 @@
-Copy and paste this entire prompt into Circuit AI / the Builder as a follow-up to lyta-grok-desk-pumpfun.
+Copy and paste this entire prompt into Paper AI / the Builder as a follow-up to lyta-grok-desk-pumpfun.
 
 This is PAPER / simulated funds only. Do not switch to live capital. Do not snipe. Do not scrape a live XLIQUID price. Do not open a new XLIQUID buy.
 
@@ -32,7 +32,7 @@ The frozen live rules already specified — keep them exactly:
 - Exits FIRST every cycle on held tokens only. Never sell in the same run as a buy.
 - Never buy the same token more than once per day.
 - Still 15-minute cycles.
-- Still 3% of free USDC, raise to Circuit $1 swap minimum, max 5x, micro size.
+- Still 3% of free USDC, raise to Paper $1 swap minimum, max 5x, micro size.
 - Same 12 personalities: SCOUT, FILTER, ANALYST, DEV_WATCH, CONVICTION, MOMENTUM, SCALPER, CONTRARIAN, TREND, RESEARCHER, PORTFOLIO, EXECUTOR. Do not rewrite their vote rules.
 - Bonding curve: stand down, log "Token still on bonding curve — no swap route yet".
 - Verbose logs every run: balance, 12 votes, [TALLY], [CONSENSUS] or [STAND DOWN] with calculated vs required numbers, [HOLD CHECK], [EXIT] with the exact reason string.
@@ -59,7 +59,7 @@ Do not add:
 
 Keep name lyta-grok-desk-pumpfun. Tagline ≤ 32 chars. Paper / simulated funds only.
 
-Generate updated circuit.toml, index.ts (or equivalent), and DESCRIPTION.md that pass circuit check, with exits-first and the −35 / +50 hard exits actually executing.
+Generate updated paper.toml, index.ts (or equivalent), and DESCRIPTION.md that pass paper check, with exits-first and the −35 / +50 hard exits actually executing.
 
 Confirm in the first log line of every run: "This run is observation only. No live capital."
 

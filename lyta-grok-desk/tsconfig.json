@@ -19,7 +19,8 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "types": [
-      "node"
+      "node",
+      "bun"
     ],
     "ignoreDeprecations": "6.0"
   },
@@ -33,9 +34,11 @@
     "_devwatch_agent.ts",
     "_scout_agent.ts",
     "_trencher_agent.ts",
-    "circuit.d.ts",
-    "circuit-sdk.d.ts",
-    "circuit-settings.d.ts",
+    "paper.d.ts",
+    "paper-sdk.d.ts",
+    "paper-settings.d.ts",
+    "consensus.ts",
+    "consensus.test.ts",
     "index.ts"
   ],
   "exclude": [

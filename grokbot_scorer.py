@@ -2,7 +2,7 @@
 """Grok-Bot remote scoring interface for the LYTA paper desk.
 
 Plug point for the OPENBOT + GROK desk:
-  Surface A) OpenBot (local desktop 12-agent desk, `lyta-grok-desk/circuit.toml`)
+  Surface A) OpenBot (local desktop 12-agent desk, `lyta-grok-desk/paper.toml`)
             -> grok-bot cloud router  (`lyta-grok-desk/_grok_router.ts`)
             -> Grok-bot server        (xAI managed cloud VM)  [user's key]
   Surface B) paper console desk      (`grokbot_multi.py` / gate) -> THIS MODULE

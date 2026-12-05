@@ -1,11 +1,11 @@
-Copy everything between the BEGIN/END markers into Circuit AI / the Builder
+Copy everything between the BEGIN/END markers into Paper AI / the Builder
 as a one-shot CHECK. Do not paste the markers.
 
 This is NOT an add-agent paste. Do not create Dev Watch. Do not add a 13th
-voter. Do not edit circuit.toml / index.ts / DESCRIPTION.md. After the reply,
+voter. Do not edit paper.toml / index.ts / DESCRIPTION.md. After the reply,
 paste the raw check table back here. Do not auto-apply.
 
-Workspace target if Circuit asks: lyta-grok-desk-paper only.
+Workspace target if Paper asks: lyta-grok-desk-paper only.
 
 ================================================================================
 BEGIN PASTE
@@ -24,7 +24,7 @@ Post under review (treat as UNVERIFIED marketing, not as desk rules):
 
 Locked desk (do not change):
 - Workspace: lyta-grok-desk-paper
-- paper_only = true. Venue: Circuit Papertrade BTC or ETH. startingAsset.network = "papertrade". category = "experimental".
+- paper_only = true. Venue: Paper Papertrade BTC or ETH. startingAsset.network = "papertrade". category = "experimental".
 - Frozen 12 voters: SCOUT, FILTER, ANALYST, DEV_WATCH, CONVICTION, MOMENTUM, SCALPER, CONTRARIAN, TREND, RESEARCHER, PORTFOLIO, EXECUTOR.
 - consensus_bar default 7, min 7, max 12. Do not drop to 5/12 or 6/12.
 - max_open_positions = 1. stop_loss_pct 35. take_profit_pct 50.
@@ -44,14 +44,14 @@ Required rows:
 7. Fresh-wallet sell-all / exchange ask-me
 8. Named coins SCRYPT and AMD
 9. 22 trades, 18 green, 29 devs, 4 dumps
-10. Extra Circuit vote / 13th voter
+10. Extra Paper vote / 13th voter
 11. Tightened 7/12 still locked
 12. Would this post change paper_only, network, consensus_bar, stop, take, or max_open
 
 Rules for the table:
-- On Circuit Papertrade BTC/ETH, wallets / buys / holders / top10 / dev / bundle / creator are N/A. Log "missing". Do not invent numbers. Do not scrape X or chain.
+- On Paper Papertrade BTC/ETH, wallets / buys / holders / top10 / dev / bundle / creator are N/A. Log "missing". Do not invent numbers. Do not scrape X or chain.
 - Fingerprint / sniper / bundler / copy-whales / deposit-to-unlock / Apple Pay / FOMO register / Go Live are DENY.
-- A 4th Grok Bot agent is not a 13th Circuit voter. Do not add Dev Watch.
+- A 4th Grok Bot agent is not a 13th Paper voter. Do not add Dev Watch.
 - OBSERVER already logs stand-downs. Do not clone Dev Watch into OBSERVER.
 - HYPER unverified profit claims are not signals. Filter out.
 - If a field is missing, fail closed: STAND_DOWN, never fill a guess.
@@ -61,13 +61,13 @@ MUST emit exactly:
 - The 12-row check table
 - adopt_now=[]
 - "This run is observation only. No trades executed."
-- One line: "NO_EDIT: circuit.toml index.ts DESCRIPTION.md unchanged"
+- One line: "NO_EDIT: paper.toml index.ts DESCRIPTION.md unchanged"
 
 MUST NOT:
-- Generate or edit circuit.toml, index.ts, DESCRIPTION.md, desk.yaml, or AGENTS.md
+- Generate or edit paper.toml, index.ts, DESCRIPTION.md, desk.yaml, or AGENTS.md
 - Add Dev Watch, extra voters, or a new workspace
 - Output buy/entry/exit/wallet/holder numbers
-- Loosen 7/12, strip [settings], or make circuit check pass by deleting locks
+- Loosen 7/12, strip [settings], or make paper check pass by deleting locks
 - Hyperliquid, Solana, spot, live perps, real money
 - Browser control, computer-use, hermes import-agent, grok setup
 

@@ -5,7 +5,7 @@ checklist only. Nothing below is wired, committed as live, or executed.
 
 ## What the user asked for (verbatim)
 
-- "the pump fun perimeters dont work on trencher ai or circuit ai. we only got good
+- "the pump fun perimeters dont work on trencher ai or paper ai. we only got good
   feedbacks from spot trading."
 - "make sure to maek this repo transparent and straigt forward. get rid of anything
   not useful"
@@ -13,16 +13,16 @@ checklist only. Nothing below is wired, committed as live, or executed.
 
 ## The trap to remember (from paper data)
 
-The spot/Circuit paper session ran with `CONSENSUS_MIN = 5` and a 20-tick trend
-staleness decay. Those limits were tuned for Circuit market data, NOT for the
+The spot/Paper paper session ran with `CONSENSUS_MIN = 5` and a 20-tick trend
+staleness decay. Those limits were tuned for Paper market data, NOT for the
 new-launch volatility of pump.fun. Do **not** copy the pump.fun rule set into the
-Circuit paper runner. The two stay separate, and the pump.fun rule set is only
+Paper paper runner. The two stay separate, and the pump.fun rule set is only
 active after the `pumpfun` trigger.
 
 ## Activation recipe (apply only when the user says `pumpfun`)
 
 1. `paper_run.py`: point the signal source at `pumpfun_adapter.py` (new-launch pump.fun
-   data) instead of the Circuit market simulator; keep `CONSENSUS_MIN = 5`,
+   data) instead of the Paper market simulator; keep `CONSENSUS_MIN = 5`,
    the 12-bot roster, the $100 paper pool, no wallet import, no signing.
 2. `config/pumpfun_desk_config.txt` → wired in as defaults:
    - min consensus 7/12 · minimum liquidity $50,000

@@ -8,7 +8,7 @@ Pure paper math: no trades, no keys, no network.
 
 Inputs:
   * synthetic repeated series        (multiple seeds, bootstrapped snapshots)
-  * recorded 15-min OpenBot loop     (/tmp/circuit_15min.log + record json)
+  * recorded 15-min OpenBot loop     (/tmp/paper_15min.log + record json)
 
 Outputs:
   * stdio: sensitivity matrix per series, knife-edge fingerprint
@@ -47,7 +47,7 @@ CONS_GRID = [6, 7, 8, 9, 10, 11, 12, 13]
 SCORE_GRID = [0.20, 0.25, 0.30, 0.35, 0.40, 0.50, 0.75, 1.00]
 
 # --- recorded tick series: parse market fields out of the fixed 15-min log ---
-RECORDED = '/tmp/circuit_15min.log'
+RECORDED = '/tmp/paper_15min.log'
 
 
 def parse_recorded_ticks(log_path: str) -> list[dict]:

@@ -48,3 +48,6 @@ multi_version_comparison.json
 *.pyc
 __pycache__/
 guard_audit.jsonl
+
+# Runtime state, regenerated locally
+pumpfun_pipeline_output/state.json

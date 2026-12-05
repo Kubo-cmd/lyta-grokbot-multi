@@ -1,7 +1,8 @@
-import type { RunFunction, AgentContext } from "circuit:sdk";
+import type { RunFunction, AgentContext } from "paper:sdk";
+import { tallyVotes, type Vote } from "./consensus";
 
 // === LYTA GrokBot Multi — 12-Agent Desk (Micro Capital Edition) ===
-// Designed for tiny starting budgets ($2–$6 paper on Circuit Papertrade).
+// Designed for tiny starting budgets ($2–$6 paper on Paper Papertrade).
 // Extremely conservative sizing + heavy logging so you can watch exactly what happens.
 
 type BotName =
@@ -102,7 +103,7 @@ function decideAction(bot: BotProfile, market: MarketState): { shouldOpen: boole
 
 export const run = async (agent: any) => {
   // === MICRO CAPITAL SAFETY LAYER ===
-  await agent.log("=== LYTA GrokBot Multi (12-agent desk) — PAPER TRADING mode on Circuit Papertrade | Tiny $2-$6 capital | Survival + observation first ===");
+  await agent.log("=== LYTA GrokBot Multi (12-agent desk) — PAPER TRADING mode on Paper Papertrade | Tiny $2-$6 capital | Survival + observation first ===");
 
   // Try to read real Papertrade balance
   let collateral = 0;
@@ -140,37 +141,40 @@ export const run = async (agent: any) => {
   await agent.log(`[MARKET] ${market.asset} | Price ~${market.price.toFixed(0)} | 24h: ${market.change24h.toFixed(1)}%`);
 
   // Run the 12-bot vote (paper trading style)
-  const activeBots: string[] = [];
-  let longVotes = 0;
-  let shortVotes = 0;
-  let totalConviction = 0;
+  const votes: Vote[] = [];
 
   for (const bot of BOTS) {
     const action = decideAction(bot, market);
     if (action) {
-      activeBots.push(bot.name);
-      if (action.side === "long") longVotes++;
-      else shortVotes++;
-      totalConviction += bot.conviction * action.sizeMult;
+      votes.push({
+        side: action.side,
+        conviction: bot.conviction,
+        positionMult: action.sizeMult,
+      });
       await agent.log(`  ${bot.name} → ${action.side.toUpperCase()}`);
     } else {
+      votes.push({ side: "pass", conviction: 0, positionMult: 0 });
       await agent.log(`  ${bot.name} → PASS`);
     }
   }
 
+  const tally = tallyVotes(votes, consensusBar);
   await agent.log(
-    `[TALLY] long=${longVotes} short=${shortVotes} pass=${12 - activeBots.length}`
+    `[TALLY] long=${tally.long} short=${tally.short} pass=${tally.pass} (of ${tally.total})`
   );
 
   // Tightened 7/12 — do not loosen
-  if (activeBots.length < consensusBar) {
-    await agent.log(`[STAND DOWN] Only ${activeBots.length}/12 agree on one side (need ${consensusBar}+).`);
+  // Require a qualified majority on ONE side, not 7 active bots.
+  if (tally.side === "pass" || tally.sideVotes < consensusBar) {
+    await agent.log(
+      `[STAND DOWN] Only ${tally.long} long / ${tally.short} short (need ${consensusBar}+ on one side).`
+    );
     await agent.log("Reason: Insufficient consensus");
     return;
   }
 
-  const side = longVotes > shortVotes ? "long" : "short";
-  const conviction = Math.min(totalConviction / activeBots.length, 1.0);
+  const side = tally.side;
+  const conviction = tally.conviction;
   const lev = Math.max(2, Math.min(Math.floor(3 + conviction * (maxLev - 3)), maxLev));
 
   // === BEST SIZING FOR TINY MONEY ===
@@ -204,7 +208,7 @@ export const run = async (agent: any) => {
   }
 
   try {
-    // Correct Papertrade open shape per Circuit docs: { asset, side, margin, leverage }
+    // Correct Papertrade open shape per Paper docs: { asset, side, margin, leverage }
     await (agent as any).papertrade.positions.open({
       asset: market.asset,
       side,
@@ -213,7 +217,7 @@ export const run = async (agent: any) => {
     });
 
     await agent.log(
-      `✅ TINY OPEN ${side} ${market.asset} | margin $${margin.toFixed(2)} @ ${lev}x | ${activeBots.length}/12 bots | collateral $${collateral.toFixed(2)} | (optimized for tiny budget)`
+      `✅ TINY OPEN ${side} ${market.asset} | margin $${margin.toFixed(2)} @ ${lev}x | ${tally.sideVotes}/${tally.total} bots | collateral $${collateral.toFixed(2)} | (optimized for tiny budget)`
     );
   } catch (e: any) {
     await agent.log(`Papertrade open failed: ${e?.message ?? e}`, { error: true });

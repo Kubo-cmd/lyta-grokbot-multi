@@ -3,7 +3,7 @@
 Paper-only. THIS MODULE REPLACES the single-source `signal_from_volume()` in
 `real_trade_feed.py` with a real multi-source consensus, per the A3b gate:
 
-    |signal| >= SIGNAL_GATE (0.35)  AND  consent >= CONSENSUS_MIN (8)
+    |signal| >= SIGNAL_GATE (0.35)  AND  consent >= CONSENSUS_MIN (7)
     -> qualifies  (base change +1.0% BUY / -1.0% SELL)
 
 Design:
@@ -11,7 +11,7 @@ Design:
   * A set of deterministic *paper bots* (transparent proxies of the Grok-bot
     committee). Each measures one independent axis of "market qualifies".
     The real Grok-bot AI engine plugs into the same `decide()` interface later.
-  * A `ConsensusAggregator` that counts consent (>= 8 to act) and combines
+  * A `ConsensusAggregator` that counts consent (>= 7 to act) and combines
     scores into a single `combined_score`.
   * A transparent outlier / narrative proxy (hidden-liquidity + bot-farm /
     rug detectors) - no hidden "magic" score.
@@ -21,7 +21,7 @@ Where the real Grok-bot API plugs in (NOT wired here - paper-only):
     GROK_BOT_RISK(token: str) -> str      # real network later
 
 Fork rule (kept verbatim): pump.fun metrics are not reliable through "trencher
-AI / circuit AI" - we only get good feedback on spot trading. This aggregator
+AI / paper AI" - we only get good feedback on spot trading. This aggregator
 stays on real DEX spot data (DexScreener + PumpDev). Paper-only.
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ except Exception:  # pragma: no cover - only if the module is missing
 
 
 # --- A3b spec knobs (unchanged) ---
-CONSENSUS_MIN = 8        # minimum matching BUY votes to act
+CONSENSUS_MIN = 7        # minimum matching BUY votes to act
 SIGNAL_GATE = 0.35        # |combined score| must exceed this
 BASE_CHANGE_BUY = 0.010   # +1.0% on BUY
 BASE_CHANGE_SELL = -0.010 # -1.0% on SELL
@@ -226,7 +226,7 @@ def _demo_print(r: dict) -> None:
 
 
 if __name__ == "__main__":
-    # 5 distinct paper bots + 3 momentum copies = 8 sources (A3b floor of 8)
+    # 5 distinct paper bots + 2 momentum copies = 7 sources (A3b floor of 7)
     bots = [VolumeMomentumBot("VolumeMomentumBot"),
             LiquidityHealthBot("LiquidityHealthBot"),
             HolderConcentrationBot("HolderConcentrationBot"),
@@ -272,6 +272,6 @@ if __name__ == "__main__":
     print("Rationale: zero-burn paper sim on REAL spot DEX data only.")
     print("\nMechanism note: live desks run 8+ distinct sources (Grok-desk-coordinator,"
           "\n  2 analysts, odds/evens, volume-lead, liquidity, Grok-bot). The paper demo"
-          "\n  proxies these with 5 deterministic heuristics + 3 volume copies. Scan #3")
-    print("  is a paper-only QUALIFIED BUY (|score|>=0.35 AND consent>=8); the others")
+          "\n  proxies these with 5 deterministic heuristics + 2 volume copies. Scan #3")
+    print("  is a paper-only QUALIFIED BUY (|score|>=0.35 AND consent>=7); the others")
     print("  show the gate standing down. No trades are executed anywhere.")

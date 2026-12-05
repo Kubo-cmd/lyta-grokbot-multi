@@ -484,7 +484,7 @@ def simulate_cycle(collateral: float = 600.0, cycle_num: int = 1):
         print(f"\n[CONSENSUS] {best['side']} on {best['asset']} | {best['votes']}/12 bots (≥{MIN_VOTES} required)")
 
         margin = 1.0
-        print(f"[SIZING] Using Circuit minimum swap size: ${margin:.2f}")
+        print(f"[SIZING] Using Paper minimum swap size: ${margin:.2f}")
 
         winning_market = next((m for m in markets if m.asset == best["asset"]), None)
         if winning_market and winning_market.on_bonding_curve:
@@ -915,7 +915,7 @@ def pumpfun_adapter_round(collateral: float = 600.0, cycle_num: int = 1,
     if best["votes"] >= MIN_VOTES:
         print(f"\n[CONSENSUS] {best['side']} on {best['asset']} | {best['votes']}/12 bots (≥{MIN_VOTES} required)")
         size_mult = 1.0
-        print(f"[SIZING] Using Circuit minimum swap size: ${size_mult:.2f}")
+        print(f"[SIZING] Using Paper minimum swap size: ${size_mult:.2f}")
         winning_market = next((m for m in markets if m.asset == best["asset"]), None)
         if winning_market and winning_market.on_bonding_curve:
             print("[STAND DOWN] Token still on bonding curve — no swap route yet.")

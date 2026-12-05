@@ -1,9 +1,9 @@
-// Circuit SDK ambient declarations (resolved by Circuit runtime at load time)
-/// <reference path="circuit.d.ts" />
+// Paper SDK ambient declarations (resolved by Paper runtime at load time)
+/// <reference path="paper.d.ts" />
 // === LYTA GrokBot Trader Agent ===
 // Micro-sizing execution engine. Converts a comma-separated signal list into
 // real (paper-only) open orders with clamp($0.20-$0.85) and risk-based sizing.
-// Pure execution — only calls positions.open (Circuit Papertrade).
+// Pure execution — only calls positions.open (Paper Papertrade).
 export const run = async (agent) => {
     await agent.log(`=== 🛒 LYTA GROKBOT TRADER — micro-sizing from signal list ===`);
     const signals = [];

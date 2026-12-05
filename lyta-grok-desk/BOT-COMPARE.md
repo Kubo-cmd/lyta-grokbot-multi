@@ -32,7 +32,7 @@ how the two compare on privacy, cost, and locality.
 **Grok bot offers:**
 - Cloud paper-trading execution on the same local-first stack
 - On-chain scanning and spot signal monitoring
-- 12-agent circuit.ts workspace
+- 12-agent paper.ts workspace
 - Market-hours automated scheduling
 - Text-thread chat interface and human-in-the-loop approval
 - Mobile app, voice/dictation, backup models, teams/roles
