@@ -113,7 +113,7 @@ for adapter_class in sim.AdapterRegistry.get_all():
 ### Phase 2 — Add 90+ real adapters
 | Source | Chain | Adapter |
 |---|---|---|
-| Circuit papertrade API (real key) | multiple | `SpotDataAdapter` |
+| Paper papertrade API (real key) | multiple | `SpotDataAdapter` |
 | DexScreener | Solana | `DexScreenerDataAdapter` |
 | GeckoTerminal | Solana | `GeckoTerminalDataAdapter` |
 | Birdeye | multiple | `BirdeyeDataAdapter` |
@@ -133,7 +133,7 @@ Add these to the registry registration block in the main block.
 
 ## 5. Key Facts to Remember
 
-- `SPOT_API_KEY` is now only used for Circuit papertrade API access.
+- `SPOT_API_KEY` is now only used for Paper papertrade API access.
 - All adapters return `Market` objects — trading loop is source-agnostic.
 - No real capital — paper mode only.
 - The adapter registry loads all classes at startup; failures are caught per-adapter.

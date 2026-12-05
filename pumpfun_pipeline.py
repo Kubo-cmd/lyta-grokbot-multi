@@ -58,7 +58,7 @@ from consensus_aggregator import (
     Signal,
 )
 
-# 5 distinct paper bots + 3 momentum copies = 8 sources (A3b floor of 8)
+# 5 distinct paper bots + 2 momentum copies = 7 sources (A3b floor of 7)
 _BOTS = [
     VolumeMomentumBot("vol_momentum"),
     LiquidityHealthBot("liq_health"),

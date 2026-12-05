@@ -2,7 +2,7 @@
 
 Both desks now run the SAME engine:
 
-  * the A3b consensus gate  -> apply_a3b_gate(): consent >= 8  AND  |combined| >= 0.35
+  * the A3b consensus gate  -> apply_a3b_gate(): consent >= 7  AND  |combined| >= 0.35
   * the paper-only capital guard (PAPER_MIN_EQUITY, position cap)
   * the same verbose per-tick stand-down logging with per-bot votes + reasons
 
@@ -27,30 +27,32 @@ from consensus_aggregator import GlintNarrativeProxy, Signal
 logger = logging.getLogger(__name__)
 
 # -- Shared gate constants ---------------------------------------------------
-CONSENSUS_MIN = 8          # A3b: matching BUY votes before we act
+CONSENSUS_MIN = 7          # A3b: matching BUY votes before we act
 SIGNAL_GATE = 0.35         # |combined score| must exceed this
-BASE_CHANGE_BUY = 0.015
-BASE_CHANGE_SELL = -0.015
+BASE_CHANGE_BUY = 0.010
+BASE_CHANGE_SELL = -0.010
 PAPER_CAPITAL = 100.0      # paper pool shared across desks
 PAPER_MIN_EQUITY = 25.0    # paper guard: stop below this
 PAPER_MAX_POSITIONS = 4    # paper guard: cap open positions
 
 
-def apply_a3b_gate(pair, votes, narrative: str = "") -> dict:
+def apply_a3b_gate(pair, votes, narrative: str = "", consensus_min: int = CONSENSUS_MIN) -> dict:
     """Shared A3b consensus gate. Identical logic for both desks.
 
     ``votes``: flat list of Signal objects.
-    Returns dict with keys: signals, consent, combined_score, tag, narrative,
-    qualified, decision, base_change. ``qualified`` == True only when
-    consent >= CONSENSUS_MIN AND abs(combined_score) >= SIGNAL_GATE.
+    Returns dict with keys: signals, consent, consent_min, combined_score, tag,
+    narrative, qualified, decision, base_change. ``qualified`` == True only when
+    consent >= min_votes AND abs(combined_score) >= SIGNAL_GATE.
     """
+    min_votes = int(consensus_min)
     buys = [v for v in votes if v.kind == "buy"]
     consent = len(buys)
     combined, tag = GlintNarrativeProxy.score(pair, votes, narrative)
-    qualified = (consent >= CONSENSUS_MIN) and (abs(combined) >= SIGNAL_GATE)
+    qualified = (consent >= min_votes) and (abs(combined) >= SIGNAL_GATE)
     return {
         "signals": votes,
         "consent": consent,
+        "consent_min": min_votes,
         "combined_score": combined,
         "tag": tag,
         "narrative": narrative,
@@ -92,6 +94,7 @@ class PaperDesk:
 
         execute_fn: Optional[Callable[[dict, str, dict], dict]] = None,
         verbose: bool = True,
+        consensus_min: int = CONSENSUS_MIN,
     ) -> None:
         self.name = name
         self.capital = float(capital)
@@ -101,6 +104,7 @@ class PaperDesk:
         self.advice_fn = advice_fn or (lambda pair, votes: 0.0)
         self.execute_fn = execute_fn or self._default_execute
         self.verbose = verbose
+        self.consensus_min = int(consensus_min)
         self.logs: list[str] = []
         self.signals: list[dict] = []
         self.grok_committee_advice: list[float] = []
@@ -120,11 +124,13 @@ class PaperDesk:
         self.stand_downs += 1
         self._log(
             f"Stand-down {symbol}: {reason} "
-            f"(consent {gate['consent']}/8, score {gate['combined_score']:+.3f})"
+            f"(consent {gate['consent']}/{gate.get('consent_min', self.consensus_min)}, "
+            f"score {gate['combined_score']:+.3f})"
         )
         return {
             "symbol": symbol,
             "consent": gate["consent"],
+            "consent_min": gate.get("consent_min", self.consensus_min),
             "gate_passed": False,
             "combined_score": gate["combined_score"],
             "base_change": gate["base_change"],
@@ -139,7 +145,7 @@ class PaperDesk:
         side = "BUY" if direction == "buy" else "SELL"
         self._log(
             f"Paper {side} {pair.get('symbol','?')} size={size:.2f} "
-            f"consent={gate['consent']}/8 combined={gate['combined_score']:+.3f} "
+            f"consent={gate['consent']}/{gate.get('consent_min', self.consensus_min)} combined={gate['combined_score']:+.3f} "
             f"base_change={gate['base_change']:+.1%}"
         )
         return {
@@ -147,6 +153,7 @@ class PaperDesk:
             "side": side,
             "size": size,
             "base_change": gate["base_change"],
+            "consent_min": gate.get("consent_min", self.consensus_min),
             "paper_equity_used": size,
             "source": "paper",
             "executed": True,
@@ -200,7 +207,7 @@ class PaperDesk:
             self._log(f"  advisory {self.name}: {float(advisory):+.3f}")
             self.signals.append({"sym": symbol, "advisory": float(advisory)})
 
-        gate = apply_a3b_gate(pair, list(votes.values()), narrative)
+        gate = apply_a3b_gate(pair, list(votes.values()), narrative, self.consensus_min)
 
         if not gate["qualified"]:
             return self._stand_down(pair, symbol, gate, advisory,
@@ -219,6 +226,7 @@ class PaperDesk:
         return {
             "symbol": symbol,
             "consent": gate["consent"],
+            "consent_min": gate.get("consent_min", self.consensus_min),
             "gate_passed": True,
             "combined_score": gate["combined_score"],
             "base_change": gate["base_change"],

@@ -1,10 +1,10 @@
-Copy and paste this entire prompt into Circuit AI / the Builder:
+Copy and paste this entire prompt into Paper AI / the Builder:
 
 ---
 
 This is Phase 2: Pump.fun memecoin adaptation for the LYTA Grok Bot Trading Desk project.
 
-Build a 12-bot Grok desk agent for PAPER TRADING pump.fun-style memecoins on the Circuit platform.
+Build a 12-bot Grok desk agent for PAPER TRADING pump.fun-style memecoins on the Paper platform.
 
 The user has only ~$6 and wants to run it in paper mode (simulated funds) first. The goal is to test the 12 personalities on realistic pump.fun memecoin data (new launches, is_pump signals, analyst scores, rug risk, liquidity, buys, volume) before using real money on the platform.
 
@@ -48,14 +48,14 @@ Bot decision rules (adapt these exactly for the code):
 The agent should demonstrate the desk logic clearly in paper runs on meme-style data. It is okay (and expected) if it rarely opens positions due to size or strict consensus — the value is watching how the 12 personalities evaluate real pump.fun conditions.
 
 Generate:
-- circuit.toml (papertrade or appropriate venue, minimumAmount low like "1", risk 3%, max lev 5)
+- paper.toml (papertrade or appropriate venue, minimumAmount low like "1", risk 3%, max lev 5)
 - index.ts (full code implementing the pump.fun signals and logic above)
-- DESCRIPTION.md (in the exact format that passes circuit check)
+- DESCRIPTION.md (in the exact format that passes paper check)
 
 Name: lyta-grok-desk-pumpfun
 Tagline: 12-bot pump.fun memecoin desk for paper trading
 
-Make it relevant for running in paper mode on the Circuit platform with only a few dollars, using pump.fun-style memecoin data.
+Make it relevant for running in paper mode on the Paper platform with only a few dollars, using pump.fun-style memecoin data.
 
 Paper trade first (simulated funds), then move to real money on the platform later when ready.
 

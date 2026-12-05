@@ -2,7 +2,7 @@
 
 This workspace contains the **groc bot trading desk** — a paper-only
 trading desk built on OpenBot (local agent execution) + Grok Bot (server router)
-+ Circuit Papertrade SDK. **Paper-only. No live capital.**
++ Paper Papertrade SDK. **Paper-only. No live capital.**
 
 ## 📋 Core Documentation
 
@@ -13,12 +13,25 @@ trading desk built on OpenBot (local agent execution) + Grok Bot (server router)
 | [`MULTI_VERSION_REPORT.md`](MULTI_VERSION_REPORT.md) | Version comparison (v2/v3/v9/v10) |
 | [`comparison_showcase.md`](comparison_showcase.md) | Comparison framework showcase |
 
+## 🔬 Research target (x20, read-only)
+
+The x20 research target maps ten public X posts into a 20-row decision matrix.
+It is observation-only and paper-only; no trades, wallets, or signing.
+
+| Document | Purpose |
+|----------|---------|
+| [`../research/x20/REPORT.md`](../research/x20/REPORT.md) | Generated decision report: status, fit, evidence, risks, next steps |
+| [`../research/x20/matrix.csv`](../research/x20/matrix.csv) | 20 candidate rows across 10 public posts |
+| [`../research/x20/sources.json`](../research/x20/sources.json) | Post metadata, correction notes, and source ledger |
+| [`../research/x20/validator.py`](../research/x20/validator.py) | Structural validator (`make research-x20`) |
+| [`../research/x20/build_report.py`](../research/x20/build_report.py) | Report builder (`make research-x20-report`) |
+
 ## 🤖 Agent Documentation
 
 | Document | Purpose |
 |----------|---------|
 | [`lyta-grok-desk/AGENTS.md`](lyta-grok-desk/AGENTS.md) | 10 OpenBot agent workspace overview |
-| [`lyta-grok-desk/circuit.toml`](lyta-grok-desk/circuit.toml) | Circuit papertrade config + agent definitions |
+| [`lyta-grok-desk/paper.toml`](lyta-grok-desk/paper.toml) | Paper papertrade config + agent definitions |
 | [`lyta-grok-desk/BOT-COMPARE.md`](lyta-grok-desk/BOT-COMPARE.md) | OpenBot vs Grok Bot yes/no contrast |
 | [`lyta-grok-desk/DESCRIPTION.md`](lyta-grok-desk/DESCRIPTION.md) | Agent workspace description |
 | [`lyta-grok-desk/grok_team.py`](lyta-grok-desk/grok_team.py) | Paper team routing + lint-rule self-check (no live capital) |
@@ -27,11 +40,14 @@ trading desk built on OpenBot (local agent execution) + Grok Bot (server router)
 
 | Script | Purpose |
 |--------|---------|
-| [`paper_desk_simulator.py`](paper_desk_simulator.py) | Circuit paper simulator (80-iteration regression) |
-| [paper_desk_simulator.py](paper_desk_simulator.py) | Paper trading simulator (12-agent spot) |
 | [`test_paper_desk_simulator.py`](test_paper_desk_simulator.py) | Module resolution test |
+| [`../tests/test_research_x20.py`](../tests/test_research_x20.py) | x20 matrix/report validation tests (6) |
+| [`../tests/test_tightened_gates.py`](../tests/test_tightened_gates.py) | Tightened-lock tests (3 intentional failures) |
 | [`scripts/multi_version_runner.py`](scripts/multi_version_runner.py) | Multi-version comparison runner |
 | [`scripts/reward_tracker.py`](scripts/reward_tracker.py) | Agent performance reward tracker |
+
+> `make tests` runs the full suite (94 collected; 3 intentional tight-lock failures).
+> `make tests-smoke` runs the 9-test simulator suite and is the green health check used by `make run-nice`.
 
 ## 📦 Configuration
 

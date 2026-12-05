@@ -1,0 +1,592 @@
+{
+  "tag": "paper",
+  "as_of": "20261127T232901Z",
+  "zero_burn": true,
+  "capital_rule": "no capital, no trades, observation only",
+  "source": "pumpfun_reverse_output",
+  "candidate_count": 16,
+  "rows": [
+    {
+      "asset": "BITGOIN",
+      "dexId": "meteora",
+      "signature": {
+        "asset": "BITGOIN",
+        "buys_5m": 503,
+        "sells_5m": 333,
+        "fill_balance": 170,
+        "fills_share": 0.602,
+        "momentum_ramp": 0.322,
+        "dilution_risk_pct": 0.1252,
+        "volume_vs_mcap": 1.4516,
+        "m50_pace": 1.0,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.602,
+        "signal_delta_vs_fair_coin": 0.102,
+        "sniper_suction_index": 0.1091,
+        "momentum_fatigue_px": 132.21,
+        "verdict": "SKILL-PARTIAL"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.602,
+        "net_sells_vs_buys_pct": -33.797,
+        "operating_overhead_pct": 7.317,
+        "margin_vs_overhead_pp": 2.883,
+        "survives_breaker": true,
+        "verdict": "STILL-WORKS"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=edge; fee-resilience=ok"
+    },
+    {
+      "asset": "BITGOIN",
+      "dexId": "meteora",
+      "signature": {
+        "asset": "BITGOIN",
+        "buys_5m": 1,
+        "sells_5m": 1,
+        "fill_balance": 0,
+        "fills_share": 0.5,
+        "momentum_ramp": -1.0,
+        "dilution_risk_pct": 1348.0,
+        "volume_vs_mcap": 0.0,
+        "m50_pace": 0.1,
+        "mode": "WASH-GRIND"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.5,
+        "signal_delta_vs_fair_coin": 0.0,
+        "sniper_suction_index": 0.0,
+        "momentum_fatigue_px": 0.0,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.5,
+        "net_sells_vs_buys_pct": 0.0,
+        "operating_overhead_pct": 6.3,
+        "margin_vs_overhead_pp": -6.3,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=WASH-GRIND (wash grind); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "BITGOIN",
+      "dexId": "meteoradbc",
+      "signature": {
+        "asset": "BITGOIN",
+        "buys_5m": 1,
+        "sells_5m": 1,
+        "fill_balance": 0,
+        "fills_share": 0.5,
+        "momentum_ramp": 0.0,
+        "dilution_risk_pct": 3.4963,
+        "volume_vs_mcap": 1.0991,
+        "m50_pace": 0.1,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.5,
+        "signal_delta_vs_fair_coin": 0.0,
+        "sniper_suction_index": 0.0,
+        "momentum_fatigue_px": 1147.0,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.5,
+        "net_sells_vs_buys_pct": 0.0,
+        "operating_overhead_pct": 6.3,
+        "margin_vs_overhead_pp": -6.3,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "YTR",
+      "dexId": "uniswap",
+      "signature": {
+        "asset": "YTR",
+        "buys_5m": 39,
+        "sells_5m": 55,
+        "fill_balance": -16,
+        "fills_share": 0.415,
+        "momentum_ramp": -0.061,
+        "dilution_risk_pct": 0.4691,
+        "volume_vs_mcap": 2.4794,
+        "m50_pace": 0.1,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.415,
+        "signal_delta_vs_fair_coin": -0.085,
+        "sniper_suction_index": -0.0297,
+        "momentum_fatigue_px": 268.33,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.415,
+        "net_sells_vs_buys_pct": 41.026,
+        "operating_overhead_pct": 5.449,
+        "margin_vs_overhead_pp": -13.949,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "YTR",
+      "dexId": "uniswap",
+      "signature": {
+        "asset": "YTR",
+        "buys_5m": 1,
+        "sells_5m": 1,
+        "fill_balance": 0,
+        "fills_share": 0.5,
+        "momentum_ramp": 0.0,
+        "dilution_risk_pct": 0.0,
+        "volume_vs_mcap": 0.0,
+        "m50_pace": 0.1,
+        "mode": "WASH-GRIND"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.5,
+        "signal_delta_vs_fair_coin": 0.0,
+        "sniper_suction_index": 0.0,
+        "momentum_fatigue_px": 0.0,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.5,
+        "net_sells_vs_buys_pct": 0.0,
+        "operating_overhead_pct": 6.3,
+        "margin_vs_overhead_pp": -6.3,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=WASH-GRIND (wash grind); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "MDEX",
+      "dexId": "uniswap",
+      "signature": {
+        "asset": "MDEX",
+        "buys_5m": 13,
+        "sells_5m": 4,
+        "fill_balance": 9,
+        "fills_share": 0.765,
+        "momentum_ramp": -0.025,
+        "dilution_risk_pct": 0.9265,
+        "volume_vs_mcap": 1.0983,
+        "m50_pace": 0.1,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.765,
+        "signal_delta_vs_fair_coin": 0.265,
+        "sniper_suction_index": 0.0482,
+        "momentum_fatigue_px": 177.27,
+        "verdict": "SKILL-THIN"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.765,
+        "net_sells_vs_buys_pct": -69.231,
+        "operating_overhead_pct": 8.947,
+        "margin_vs_overhead_pp": 17.553,
+        "survives_breaker": true,
+        "verdict": "STILL-WORKS"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=edge; fee-resilience=ok"
+    },
+    {
+      "asset": "PRIVASIUM",
+      "dexId": "uniswap",
+      "signature": {
+        "asset": "PRIVASIUM",
+        "buys_5m": 6,
+        "sells_5m": 11,
+        "fill_balance": -5,
+        "fills_share": 0.353,
+        "momentum_ramp": -0.042,
+        "dilution_risk_pct": 0.1565,
+        "volume_vs_mcap": 3.9973,
+        "m50_pace": 0.1,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.353,
+        "signal_delta_vs_fair_coin": -0.147,
+        "sniper_suction_index": -0.0046,
+        "momentum_fatigue_px": 537.16,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.353,
+        "net_sells_vs_buys_pct": 83.333,
+        "operating_overhead_pct": 4.829,
+        "margin_vs_overhead_pp": -19.529,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "PRIVASIUM",
+      "dexId": "uniswap",
+      "signature": {
+        "asset": "PRIVASIUM",
+        "buys_5m": 1,
+        "sells_5m": 1,
+        "fill_balance": 0,
+        "fills_share": 0.5,
+        "momentum_ramp": 0.0,
+        "dilution_risk_pct": 0.0,
+        "volume_vs_mcap": 0.0,
+        "m50_pace": 0.1,
+        "mode": "WASH-GRIND"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.5,
+        "signal_delta_vs_fair_coin": 0.0,
+        "sniper_suction_index": 0.0,
+        "momentum_fatigue_px": 0.0,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.5,
+        "net_sells_vs_buys_pct": 0.0,
+        "operating_overhead_pct": 6.3,
+        "margin_vs_overhead_pp": -6.3,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=WASH-GRIND (wash grind); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "Maebashi",
+      "dexId": "pumpswap",
+      "signature": {
+        "asset": "Maebashi",
+        "buys_5m": 139,
+        "sells_5m": 78,
+        "fill_balance": 61,
+        "fills_share": 0.641,
+        "momentum_ramp": 6.618,
+        "dilution_risk_pct": 0.0149,
+        "volume_vs_mcap": 3.0129,
+        "m50_pace": 1.0,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.641,
+        "signal_delta_vs_fair_coin": 0.141,
+        "sniper_suction_index": 0.0791,
+        "momentum_fatigue_px": -87.53,
+        "verdict": "SKILL-PARTIAL"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.641,
+        "net_sells_vs_buys_pct": -43.885,
+        "operating_overhead_pct": 7.706,
+        "margin_vs_overhead_pp": 6.394,
+        "survives_breaker": true,
+        "verdict": "STILL-WORKS"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=edge; fee-resilience=ok"
+    },
+    {
+      "asset": "Maebashi",
+      "dexId": "pumpfun",
+      "signature": {
+        "asset": "Maebashi",
+        "buys_5m": 1,
+        "sells_5m": 1,
+        "fill_balance": 0,
+        "fills_share": 0.5,
+        "momentum_ramp": 0.0,
+        "dilution_risk_pct": 1.7056,
+        "volume_vs_mcap": 2.1596,
+        "m50_pace": 0.1,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.5,
+        "signal_delta_vs_fair_coin": 0.0,
+        "sniper_suction_index": 0.0,
+        "momentum_fatigue_px": 1083.0,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.5,
+        "net_sells_vs_buys_pct": 0.0,
+        "operating_overhead_pct": 6.3,
+        "margin_vs_overhead_pp": -6.3,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "Hyperball",
+      "dexId": "pumpswap",
+      "signature": {
+        "asset": "Hyperball",
+        "buys_5m": 86,
+        "sells_5m": 233,
+        "fill_balance": -147,
+        "fills_share": 0.27,
+        "momentum_ramp": -0.522,
+        "dilution_risk_pct": 0.0153,
+        "volume_vs_mcap": 14.7804,
+        "m50_pace": 0.1,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.27,
+        "signal_delta_vs_fair_coin": -0.23,
+        "sniper_suction_index": -0.0418,
+        "momentum_fatigue_px": -25.65,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.27,
+        "net_sells_vs_buys_pct": 170.93,
+        "operating_overhead_pct": 3.996,
+        "margin_vs_overhead_pp": -26.996,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "Hyperball",
+      "dexId": "meteora",
+      "signature": {
+        "asset": "Hyperball",
+        "buys_5m": 1,
+        "sells_5m": 13,
+        "fill_balance": -12,
+        "fills_share": 0.071,
+        "momentum_ramp": -0.435,
+        "dilution_risk_pct": 1.727,
+        "volume_vs_mcap": 0.2015,
+        "m50_pace": 0.1,
+        "mode": "WASH-GRIND"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.071,
+        "signal_delta_vs_fair_coin": -0.429,
+        "sniper_suction_index": -0.2702,
+        "momentum_fatigue_px": -43.35,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.071,
+        "net_sells_vs_buys_pct": 1200.0,
+        "operating_overhead_pct": 2.014,
+        "margin_vs_overhead_pp": -44.914,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=WASH-GRIND (wash grind); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "Hyperball",
+      "dexId": "pumpfun",
+      "signature": {
+        "asset": "Hyperball",
+        "buys_5m": 1,
+        "sells_5m": 1,
+        "fill_balance": 0,
+        "fills_share": 0.5,
+        "momentum_ramp": 0.0,
+        "dilution_risk_pct": 1.2151,
+        "volume_vs_mcap": 2.3006,
+        "m50_pace": 0.1,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.5,
+        "signal_delta_vs_fair_coin": 0.0,
+        "sniper_suction_index": 0.0,
+        "momentum_fatigue_px": 1248.0,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.5,
+        "net_sells_vs_buys_pct": 0.0,
+        "operating_overhead_pct": 6.3,
+        "margin_vs_overhead_pp": -6.3,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "SPEC",
+      "dexId": "pumpswap",
+      "signature": {
+        "asset": "SPEC",
+        "buys_5m": 235,
+        "sells_5m": 264,
+        "fill_balance": -29,
+        "fills_share": 0.471,
+        "momentum_ramp": -0.94,
+        "dilution_risk_pct": 0.0177,
+        "volume_vs_mcap": 73.1116,
+        "m50_pace": 0.1,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.471,
+        "signal_delta_vs_fair_coin": -0.029,
+        "sniper_suction_index": -0.0065,
+        "momentum_fatigue_px": -4.71,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.471,
+        "net_sells_vs_buys_pct": 12.34,
+        "operating_overhead_pct": 6.009,
+        "margin_vs_overhead_pp": -8.909,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "SPEC",
+      "dexId": "meteora",
+      "signature": {
+        "asset": "SPEC",
+        "buys_5m": 1,
+        "sells_5m": 3,
+        "fill_balance": -2,
+        "fills_share": 0.25,
+        "momentum_ramp": -0.277,
+        "dilution_risk_pct": 3.1176,
+        "volume_vs_mcap": 0.1422,
+        "m50_pace": 0.1,
+        "mode": "WASH-GRIND"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.25,
+        "signal_delta_vs_fair_coin": -0.25,
+        "sniper_suction_index": -0.0734,
+        "momentum_fatigue_px": -61.42,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.25,
+        "net_sells_vs_buys_pct": 200.0,
+        "operating_overhead_pct": 3.8,
+        "margin_vs_overhead_pp": -28.8,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=WASH-GRIND (wash grind); informed-flow=noise; fee-resilience=thin"
+    },
+    {
+      "asset": "SPEC",
+      "dexId": "pumpfun",
+      "signature": {
+        "asset": "SPEC",
+        "buys_5m": 1,
+        "sells_5m": 1,
+        "fill_balance": 0,
+        "fills_share": 0.5,
+        "momentum_ramp": 0.0,
+        "dilution_risk_pct": 3.8695,
+        "volume_vs_mcap": 1.0867,
+        "m50_pace": 0.1,
+        "mode": "MIXED"
+      },
+      "luck": {
+        "buyer_share_of_first_window": 0.5,
+        "signal_delta_vs_fair_coin": 0.0,
+        "sniper_suction_index": 0.0,
+        "momentum_fatigue_px": 1235.0,
+        "verdict": "LUCK-FAIR"
+      },
+      "still_works": {
+        "fee_pct": 0.01,
+        "slippage_pct": 0.003,
+        "wash_est_pct": 0.1,
+        "buyer_share_basis": 0.5,
+        "net_sells_vs_buys_pct": 0.0,
+        "operating_overhead_pct": 6.3,
+        "margin_vs_overhead_pp": -6.3,
+        "survives_breaker": false,
+        "verdict": "STOP-SHORT"
+      },
+      "opinion": "signature=MIXED (mixed); informed-flow=noise; fee-resilience=thin"
+    }
+  ],
+  "surviving_candidates": 3,
+  "stand_downs": [
+    "BITGOIN",
+    "BITGOIN",
+    "YTR",
+    "YTR",
+    "PRIVASIUM",
+    "PRIVASIUM",
+    "Maebashi",
+    "Hyperball",
+    "Hyperball",
+    "Hyperball",
+    "SPEC",
+    "SPEC",
+    "SPEC"
+  ],
+  "pass_band": [
+    "BITGOIN",
+    "MDEX",
+    "Maebashi"
+  ],
+  "next_step": "paper_gate verdict over surviving candidates"
+}

@@ -1,12 +1,12 @@
-Copy and paste this entire prompt into Circuit AI / the Builder:
+Copy and paste this entire prompt into Paper AI / the Builder:
 
 ---
 
 This is Phase 1: experimental paper-only trading for the LYTA trading desk workspace.
 
-Build a 12-bot Grok desk agent specifically for PAPER TRADING on the Circuit platform using the Papertrade venue.
+Build a 12-bot Grok desk agent specifically for PAPER TRADING on the Paper platform using the Papertrade venue.
 
-The user has only ~$6 and wants to run it in paper mode (circuit run --paper or simulated funds). The goal is to observe what the desk actually does — how the 12 personalities vote, reach consensus, and attempt trades — even with tiny capital. This is purely for learning and validation before later adapting the same desk logic to spot memecoin trading.
+The user has only ~$6 and wants to run it in paper mode (paper run --paper or simulated funds). The goal is to observe what the desk actually does — how the 12 personalities vote, reach consensus, and attempt trades — even with tiny capital. This is purely for learning and validation before later adapting the same desk logic to spot memecoin trading.
 
 Key requirements:
 - Target: Papertrade venue (synthetic perps)
@@ -27,16 +27,16 @@ Key requirements:
 The agent should demonstrate the desk logic clearly in paper runs. It is okay if it rarely or never opens positions due to size — the value is watching the voting and decision process with $6.
 
 Generate:
-- circuit.toml (keep network as papertrade, minimumAmount low like "1", risk 3%, max lev 5)
+- paper.toml (keep network as papertrade, minimumAmount low like "1", risk 3%, max lev 5)
 - index.ts (full code with the logic above)
-- DESCRIPTION.md (in the exact format that passes circuit check)
+- DESCRIPTION.md (in the exact format that passes paper check)
 
 Name: lyta-grok-desk-paper
 Tagline: 12-bot desk for paper trading on Papertrade with tiny capital
 
-Make it relevant for running in paper mode on the Circuit platform with only a few dollars.
+Make it relevant for running in paper mode on the Paper platform with only a few dollars.
 
-This is the first paper-only experiment on Circuit Papertrade. After validating the 12-agent spot desk.)
+This is the first paper-only experiment on Paper Papertrade. After validating the 12-agent spot desk.)
 
 Paper trade first (simulated funds), then move to real money on the platform later when ready.
 

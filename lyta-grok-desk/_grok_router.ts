@@ -1,11 +1,11 @@
-// Circuit SDK ambient declarations (resolved by Circuit runtime at load time)
-/// <reference path="circuit.d.ts" />
+// Paper SDK ambient declarations (resolved by Paper runtime at load time)
+/// <reference path="paper.d.ts" />
 // === LYTA GrokBot Router Agent ===
 // Server-side route dispatcher. Receives task payloads from the Grok Bot
 // server (xAI managed cloud VM) and routes to the correct desk agent.
 // Handles: paper, signal, analyst, trader, risk, spot.
 
-import type { RunFunction } from "circuit:sdk";
+import type { RunFunction } from "paper:sdk";
 
 type TaskTarget =
   | "paper" | "signal" | "analyst" | "trader" | "risk" | "spot" | "status" | "standdown";
@@ -16,7 +16,7 @@ interface TaskPayload {
 }
 
 const TARGET_MAP: Record<string, TaskTarget> = {
-  paper: "paper", circuit: "paper", pd: "paper",
+  paper: "paper", pd: "paper",
   signal: "signal", scan: "signal", scanner: "signal", sc: "signal",
   analyst: "analyst", analysis: "analyst", risk: "risk", safety: "risk",
   trade: "trader", execute: "trader", exec: "trader",

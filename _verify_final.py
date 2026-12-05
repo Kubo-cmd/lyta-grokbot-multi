@@ -11,7 +11,7 @@ import paper_desk_simulator as pds
 
 results = []
 
-# Test 1: SpotDataAdapter.adapt() on circuit-paper payload format
+# Test 1: SpotDataAdapter.adapt() on paper-paper payload format
 data = {
     "name": "ANTS",
     "token_address": "0x123",

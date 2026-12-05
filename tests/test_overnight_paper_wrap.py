@@ -21,7 +21,7 @@ import overnight_paper_wrap as wrap  # noqa: E402
 
 
 OBSERVATION = "This run is observation only. No trades executed."
-NO_EDIT = "NO_EDIT: circuit.toml index.ts DESCRIPTION.md unchanged"
+NO_EDIT = "NO_EDIT: paper.toml index.ts DESCRIPTION.md unchanged"
 
 FROZEN_VOTERS = (
     "SCOUT",
@@ -115,7 +115,7 @@ class TestLockedStrings(unittest.TestCase):
         self.assertTrue(any("observation" in e for e in report.errors))
 
     def test_wrong_no_edit_fails(self):
-        report = wrap.validate_wrap(_valid_wrap(no_edit="edited circuit.toml"))
+        report = wrap.validate_wrap(_valid_wrap(no_edit="edited paper.toml"))
         self.assertFalse(report.ok)
         self.assertTrue(any("no_edit" in e for e in report.errors))
 
@@ -167,7 +167,7 @@ class TestEmptyAdoptAndApply(unittest.TestCase):
         self.assertTrue(any("promote_to_live_7_12" in e for e in report.errors))
 
     def test_apply_must_be_nothing(self):
-        report = wrap.validate_wrap(_valid_wrap(apply="edit circuit.toml"))
+        report = wrap.validate_wrap(_valid_wrap(apply="edit paper.toml"))
         self.assertFalse(report.ok)
         self.assertTrue(any("apply" in e for e in report.errors))
 
@@ -399,7 +399,7 @@ class TestInputTypeAndConstants(unittest.TestCase):
     def test_forbidden_desk_edits_listed(self):
         names = set(wrap.FORBIDDEN_DESK_EDITS)
         for name in (
-            "circuit.toml",
+            "paper.toml",
             "index.ts",
             "DESCRIPTION.md",
             "desk.yaml",
@@ -422,5 +422,5 @@ class TestInputTypeAndConstants(unittest.TestCase):
 
 if __name__ == "__main__":
     print("This run is observation only. No trades executed.")
-    print("NO_EDIT: circuit.toml index.ts DESCRIPTION.md unchanged")
+    print("NO_EDIT: paper.toml index.ts DESCRIPTION.md unchanged")
     raise SystemExit(unittest.main(verbosity=2))
