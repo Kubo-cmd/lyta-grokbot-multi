@@ -7,10 +7,19 @@ Filter-sensitivity probe executed on the frozen 24-candidate pool (V0 baseline /
 V1 loose / V2 looser / V3 tight). Remote stays PRIVATE unless user approval.
 
 ## 1. Freeze state (as of commit 636c8d7)
-
-- **Remote:** `origin/main` is **private** (`Kubo-cmd/lyta-grokbot-multi`).
-  Local == remote == `084334d` at freeze-lock update; local now ahead at
-  `b76fb3a` (+ this lock record).
+- **Remote (2026-12-01):** `origin/main` / `origin/phase2-paper` are **PUBLIC**
+  (`Kubo-cmd/lyta-grokbot-multi`; GitHub shows 0 stars / 0 forks / 0 watchers, 11
+  open issues, MIT, default branch `main`). `SECURITY.md` footnote: "This repo is
+  PUBLIC (open GitHub). Mirror allowed with attribution."
+- **HEAD (2026-12-01):** local branch `phase2-paper` = `aa8a75e` (1 ahead of
+  `origin/phase2-paper` = `5bcb15e`); `main` = `5bcb15e`.
+- **Freeze snapshot `084334d` is 4 commits stale** (084334d → b76fb3a → 4fc6d0 →
+  8cb7d10 → 5bcb15e → aa8a75e).
+- **Worker tree (2026-12-01):** `index.ts` and `DESCRIPTION.md` carry uncommitted
+  "Circuit→Paper"/"Papertrade→Paper Papertrade" diffs (phase2-paper branch work);
+  `paper.toml` is untracked (new, never committed). All of the above is
+  UNCOMMITTED — protected files (`paper.toml/index.ts/DESCRIPTION.md`) are
+  unchanged at HEAD; nothing committed or pushed.
 - **Last committed freeze set:**
   - `b7d3cbd` — Route B: pump.fun Phase 2 zero-burn calibrated paper run
   - `636c8d7` — adapter extension (`pumpfun_phase2_adapter_ext_run.py`) + comparison report (`PAPER_COMPARE_ROUTE_B_ADAPTER.md`)
@@ -30,7 +39,8 @@ V1 loose / V2 looser / V3 tight). Remote stays PRIVATE unless user approval.
 - **This run is observation only. No trades executed.**
 - Paper-only framing: no live capital, no live Grok Bot workshop execution, no live exchange writes.
 - `PAPER_ROUTE_B_FINAL.md` — 6 candidates screened, 0 gate-qualified, 0 paper fills, $0.00 P&L, 0 stand-down reasons (beyond gate), zero-burn.
-- Test gate: `python3 -m pytest tests/ -v --cache-clear` → exit 1 (28 passed, 3 failed — pre-existing Tightened-lock asserts on `lyta-grok-desk/circuit.toml` / `circuit-settings.d.ts`; **freeze: leave that lock, do not strip settings to go green**).
+- Test gate: `python3 -m pytest tests/ -v --cache-clear` → exit 1 (28 passed, 3 failed — pre-existing Tightened-lock asserts on `lyta-grok-desk/paper.toml` / `paper-settings.d.ts`; **freeze: leave that lock, do not strip settings to go green**).
+- Current check (2026-12-04): `make tests` → 3 failed / 96 passed (99 collected); same three Tightened-lock slots. `make tests-smoke` → 9 passed / 0 failed; `make research-x20` → 20 rows / 10 sources.
 
 ## 4. Variant filter decision (V0/V1/V2/V3), evidence from the verified engine
 Probe: 24 frozen-candidate pool, gates V0=8/0.35 (frozen baseline), V1=7/0.25,
@@ -50,7 +60,7 @@ it is 20 qualified candidates carrying an unresolved hidden-liquidity tag (V1
 loose 7/0.25 → 15 qualified; V3 tight 8/0.50 → 0).
 
 - **Decision gate status (2026-11-15, user-approved):** commit `b76fb3a`
-  (Phase 2 simulator + Circuit Builder prompt) pushed to origin/main; freeze
+  (Phase 2 simulator + Paper Builder prompt) pushed to origin/main; freeze
   record corrected to the verified frozen probe log (V0 0/60, V1 15/45, V2 20/40,
   V3 0/60).
 - **No further commits/pushes** until the user approves.
