@@ -11,6 +11,7 @@ unique sources.
 |---|---|---|---|---|
 | [yuruyurau-2026-12-05.md](yuruyurau-2026-12-05.md) | 2026-12-05 | yuruyurau/sketch — p5.js sketch manager/CLI | Engineering/UX reference: local control plane, record/sheet spinners, package split. No trading data or order path. | Observed; docs link only |
 | [agent-desktop-2026-12-04.md](agent-desktop-2026-12-04.md) | 2026-12-04 | 0xzouzou / Vercel Labs agent-desktop — v1.0.1 | Engineering reference: accessibility-tree snapshot, stable refs, re-snapshot verification, no model inside. Same pattern as Hermes computer-use; no trading data or order path. | Observed; docs/LEARNINGS + onboarding guard |
+| [2026-12-04-kaijucode-animation-repos.md](2026-12-04-kaijucode-animation-repos.md) | 2026-12-04 | kaijucode — 20-entry animation/3D/video library list for AI coding agents (19 unique; Lenis duplicated) | General animation/visualization reference; no trading data or order path. | Observed; docs/LEARNINGS + onboarding guard |
 
 ## How to add a note
 
