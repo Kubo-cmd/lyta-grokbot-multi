@@ -88,6 +88,29 @@ python3 pumpfun_phase2_paper_run.py
 
 ---
 
+## 📊 Fair-Value Paper Matcher (`paper_fair_value.py`)
+
+A deterministic, single-file matcher for a Jensen-Street-style fair-value quote. It consumes
+snapshot-level bid/ask books plus a fair value and buys when an ask is strictly below fair or
+sells when a bid is strictly above fair, by at least `min_edge_bps`. It has an explicit
+`IDLE -> SEND -> DONE -> IDLE` state machine, a per-trade cooldown (`busy_ticks`), single-flight
+re-entry, and pre-submit offer existence/change checks.
+
+- **Paper-only by construction:** no wallet, no signing, no order path. It consumes `Snapshot`
+  objects and returns `Fill` / `Decision` objects; it never touches a network or a wallet.
+- **Strict edges only:** buying at fair or above, or selling at fair or below, is `NO_BARGAIN`.
+  `min_edge_bps` defaults to 0 (any positive edge qualifies).
+- **Cooldown semantics:** `busy_ticks=0` still leaves a one-tick single-flight gap because
+  `DONE` is its own state before returning to `IDLE`.
+- **Replay/CLI:** `python3 paper_fair_value.py --demo --busy-ticks 2` prints a 17-tick constructed
+  replay (4 fills, one sell, one no-fair, one stale). `load_replay()` accepts a JSON array or an
+  object with a `ticks` array.
+- **Tests:** `python3 -m pytest tests/test_paper_fair_value.py -q` — 27 tests covering fills,
+  stand-down reasons, single-flight timing, partial fills, offer changes, validation, and replay
+  JSON shapes.
+
+---
+
 ## 🔄 Live → Paper execution wiring (paper-only)
 
 `paper_trade_exec.py` is the faithful real-data → paper-trade execution layer, built from the
@@ -335,6 +358,7 @@ lyta-grokbot-multi/
 ├── paper_run.py                # Continuous paper-trading runner (12-bot consensus)
 ├── pumpfun_desk_simulator.py   # Pump.fun paper simulator (12-bot consensus)
 ├── pumpfun_prompt.txt          # Ready-to-paste Phase 2 pump.fun prompt
+├── paper_fair_value.py         # Fair-value paper matcher + deterministic demo/replay
 ├── scripts/                    # Auxiliary scripts
 ├── config/                     # Local config (git-ignored; see .env.example)
 │   ├── pumpfun_desk_config.txt # Phase 2 pump.fun memecoin config
@@ -342,6 +366,8 @@ lyta-grokbot-multi/
 │   ├── bot_versions_config.json
 │   └── your_run_config.json
 ├── legacy/                     # Experimental / superseded artifacts
+├── tests/                      # pytest suite for desk components
+│   └── test_paper_fair_value.py # 27 tests for the fair-value matcher
 ├── lyta-grok-desk/             # OpenBot agent workspace (14 agents)
 │   ├── paper.toml            # Platform config + agent triggers
 │   ├── AGENTS.md               # Agent catalog & runbook
