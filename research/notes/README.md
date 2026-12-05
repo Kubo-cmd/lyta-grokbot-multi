@@ -10,11 +10,12 @@ unique sources.
 | Note | Date | Source | Why it matters | Status |
 |---|---|---|---|---|
 | [yuruyurau-2026-12-05.md](yuruyurau-2026-12-05.md) | 2026-12-05 | yuruyurau/sketch — p5.js sketch manager/CLI | Engineering/UX reference: local control plane, record/sheet spinners, package split. No trading data or order path. | Observed; docs link only |
+| [agent-desktop-2026-12-04.md](agent-desktop-2026-12-04.md) | 2026-12-04 | 0xzouzou / Vercel Labs agent-desktop — v1.0.1 | Engineering reference: accessibility-tree snapshot, stable refs, re-snapshot verification, no model inside. Same pattern as Hermes computer-use; no trading data or order path. | Observed; docs/LEARNINGS + onboarding guard |
 
 ## How to add a note
 
 1. One note per source or one coherent observation. Name the file
-   `YYYY-MM-DD-<slug>.md` and put the date in the front matter.
+   `YYYY-MM-DD-<slug>.md` and put the date in the filename and heading.
 2. Record: source URL/post ID, observed UTC time, the exact text you used, and
    the commit/tag you inspected. If the source is a repo, pin the commit or tag.
 3. Separate **facts** (diffstat, file counts, commit SHA) from **interpretation**

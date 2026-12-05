@@ -50,8 +50,12 @@ def test_adr_records_the_research_verdict():
 
 
 def test_research_notes_are_indexed_and_discoverable():
-    """The two latest learnings must be linked from onboarding and the summary."""
+    """The latest learnings must be linked from onboarding and the summary."""
     note = "research/notes/yuruyurau-2026-12-05.md"
     assert note in _read("GET_STARTED.md")
     assert "yuruyurau-2026-12-05.md" in _read("research/notes/README.md")
+    agent_note = "research/notes/agent-desktop-2026-12-04.md"
+    assert agent_note in _read("GET_STARTED.md")
+    assert "agent-desktop-2026-12-04.md" in _read("research/notes/README.md")
+    assert "agent-desktop" in _read("LEARNINGS.md").lower()
     assert "1 adopt / 7 adapt / 6 observe / 6 reject" in _read("LEARNINGS.md")

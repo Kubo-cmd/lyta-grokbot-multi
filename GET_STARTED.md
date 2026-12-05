@@ -100,8 +100,9 @@ The current research is summarized in [`LEARNINGS.md`](LEARNINGS.md) and `resear
 
 - **x20:** 1 adopt / 7 adapt / 6 observe / 6 reject. Adopt the process/harness, not the trading signals; see `research/x20/ADR-001.md`.
 - **yuruyurau/sketch:** a 63-commit, 19-tag p5.js sketch manager whose latest change is a spinner UX patch. It is a local control-plane reference, not a trading signal; see `research/notes/yuruyurau-2026-12-05.md`.
+- **agent-desktop (Vercel Labs):** a ~28.1k-star accessibility-tree computer-use CLI at `v1.0.1`; it uses stable refs + re-snapshot verification, the same pattern as Hermes `computer-use`. Engineering reference only; no paper-desk change. See `research/notes/agent-desktop-2026-12-04.md`.
 
-**Change to repo:** new `research/x20/` lane (matrix, sources, report, validator, ADR), a new `LEARNINGS.md`, and `research/notes/` with the yuruyurau/sketch write-up. No paper-trading behavior or frozen target was changed.
+**Change to repo:** new `research/x20/` lane (matrix, sources, report, validator, ADR), a new `LEARNINGS.md`, and `research/notes/` with the yuruyurau/sketch and agent-desktop write-ups. No paper-trading behavior or frozen target was changed.
 
 ---
 
