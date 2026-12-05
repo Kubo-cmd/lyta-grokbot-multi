@@ -13,7 +13,7 @@ DexScreener via the verified adapter, deterministic seeds as fallback) and for
 each new candidate:
   1. runs the 3-question reverse-engineer x-ray (mode / luck / still-works),
   2. maps it into the paper-desk `pair` schema for the consensus engine,
-  3. runs the 5-bot A3b gate (consent>=8 AND |score|>=0.35) -> ADVANCE or
+  3. runs the 8-distinct-bot A3b gate (consent>=7 AND |score|>=0.35) -> ADVANCE or
      STAND_DOWN, with per-round vote detail and stand-down reasons.
 
 Zero-burn, observation-only. NO capital, NO wallet, NO trade execution.
@@ -48,27 +48,14 @@ from pumpfun_paper_gate import round_to_pair, verdict_for as _verdict_for
 
 # ── Multi-bot consensus engine (A3b gate) ─────────────────────────────────
 from consensus_aggregator import (
-    VolumeMomentumBot,
-    LiquidityHealthBot,
-    HolderConcentrationBot,
-    VolatilityDiscordBot,
-    SocialHypeBot,
     GlintNarrativeProxy,
     ConsensusAggregator,
     Signal,
+    build_production_voters,
 )
 
-# 5 distinct paper bots + 2 momentum copies = 7 sources (A3b floor of 7)
-_BOTS = [
-    VolumeMomentumBot("vol_momentum"),
-    LiquidityHealthBot("liq_health"),
-    HolderConcentrationBot("holder_fee"),
-    VolatilityDiscordBot("vol_discord"),
-    SocialHypeBot("social_hype"),
-]
-for _ in range(3):  # volume-copy copies (A3b)
-    _BOTS.append(VolumeMomentumBot("vol_momentum"))
-
+# 8 DISTINCT paper bots (no clones) — A3b consent must be 8 independent sources.
+_BOTS = build_production_voters()
 _AGG = ConsensusAggregator(_BOTS)
 
 # ── Zero-burn desk knobs ───────────────────────────────────────────────────
@@ -194,7 +181,7 @@ class CandidatePipeline:
 
     # -- scoring -------------------------------------------------------------
     def score(self, c: dict) -> dict:
-        """3-question x-ray + 5-bot consensus -> verdict record."""
+        """3-question x-ray + 8-distinct-bot consensus -> verdict record."""
         rnd = self.round_num
         ts = _now()
         row = _rea.verdict_for(c)          # 3-question x-ray
@@ -209,7 +196,7 @@ class CandidatePipeline:
         price = _num(c, "price_usd", 0.0)
         micro_ok = price <= MAX_CAPITAL and price >= 1e-6
 
-        # 5-bot A3b consensus
+        # 8-distinct-bot A3b consensus
         res = _verdict_for(pair, row)
         res["consent"] = res.get("consent", 0) or 0
         res["source_round"] = f"pumpfun_pipeline_round_{rnd}"

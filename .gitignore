@@ -22,9 +22,11 @@ lyta-grok-desk/node_modules/
 # Local paper engine / generated state (do not commit)
 lyta-grok-desk/.paper/
 
-# Phase 2 in-progress: paper config + generated SDK type definitions (never commit)
-lyta-grok-desk/paper.toml
+# Phase 2 generated SDK type definitions (regenerate locally; never commit)
 lyta-grok-desk/paper-sdk.d.ts
+
+# Local scratch and cloned reference repos (never commit)
+.cache/
 
 # OS
 .DS_Store

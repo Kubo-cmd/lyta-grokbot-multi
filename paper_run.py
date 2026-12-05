@@ -19,7 +19,7 @@ Requires: python3, no external deps.
 # Trading costs: 0.02% fees, 0.05% slippage, fixed gas per trade
 # 12 bots: SCOUT, FILTER, ANALYST, DEV_WATCH, CONVICTION, MOMENTUM,
 #          SCALPER, CONTRARIAN, TREND, RESEARCHER, PORTFOLIO, EXECUTOR
-# Paper pool: $100 (enforced in _paper_agent.ts)
+# Paper pool: $6 (zero-burn; the production preset is $6.00)
 # Session: 60 minutes (Phase 1 completed with $35.10 final capital)
 
 """
@@ -57,8 +57,11 @@ sys.modules["pumpfun_desk_simulator"] = _telegram_mod
 _telegram_spec.loader.exec_module(_telegram_mod)
 TelegramAlert = _telegram_mod.TelegramAlert
 
+# Zero-burn paper capital preset (the same $6.00 production preset)
+PAPER_CAPITAL = 6.00
+
 # Create the global trading desk (same as pumpfun_desk_simulator.py)
-TRADE_DESK = TradingDesk(capital=100.0, asset="GOBLIN", config="v3")
+TRADE_DESK = TradingDesk(capital=PAPER_CAPITAL, asset="GOBLIN", config="v3")
 
 # Global flag: is Telegram configured?
 TELEGRAM_CONFIGURED = TelegramAlert._TG_CONFIGURED()
@@ -445,7 +448,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     sys.modules["lyta_grok_desk_paper_core"] = _core_mod
     _core_spec.loader.exec_module(_core_mod)
     from lyta_grok_desk_paper_core import PaperDesk, Signal
-    desk = PaperDesk(name="OpenBot", capital=100.0, consensus_min=CONSENSUS_MIN)
+    desk = PaperDesk(name="OpenBot", capital=PAPER_CAPITAL, consensus_min=CONSENSUS_MIN)
     # ── END SHARED ENGINE ───────────────────────────────────────────────────
 
     print("=" * 72)
@@ -454,7 +457,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     print("=" * 72)
     print(f"  Start: {datetime.now().strftime('%H:%M:%S')}")
     print(f"  Duration: {minutes} minutes")
-    print(f"  Paper capital: $100.00  (paper-only, no real trades)")
+    print(f"  Paper capital: ${PAPER_CAPITAL:.2f}  (paper-only, no real trades)")
     print(f"  Asset: GOBLIN")
     print(f"  Session interval: {interval} seconds")
     print("-" * 72)
@@ -636,7 +639,7 @@ if __name__ == "__main__":
         TRADE_DESK.set_alert(f"🎯 One-shot tick")
         for bot, side in votes.items():
             TRADE_DESK.add_vote(bot, side)
-        TRADE_DESK.update_capital(100.0 * (1 + market["change24h"] / 100))
+        TRADE_DESK.update_capital(PAPER_CAPITAL * (1 + market["change24h"] / 100))
         TRADE_DESK.set_alert("Session complete")
         if args.json:
             import json

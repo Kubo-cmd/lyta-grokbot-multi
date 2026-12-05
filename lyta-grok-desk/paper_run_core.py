@@ -22,37 +22,38 @@ from __future__ import annotations
 import logging
 from typing import Callable, Optional
 
-from consensus_aggregator import GlintNarrativeProxy, Signal
+from consensus_aggregator import (GlintNarrativeProxy, Signal,
+                                 CONSENSUS_MIN, SIGNAL_GATE, PAPER_CAPITAL)
 
 logger = logging.getLogger(__name__)
 
-# -- Shared gate constants ---------------------------------------------------
-CONSENSUS_MIN = 7          # A3b: matching BUY votes before we act
-SIGNAL_GATE = 0.35         # |combined score| must exceed this
+# -- Shared gate constants (imported from the canonical aggregator) ----------
 BASE_CHANGE_BUY = 0.010
-BASE_CHANGE_SELL = -0.010
-PAPER_CAPITAL = 100.0      # paper pool shared across desks
 PAPER_MIN_EQUITY = 25.0    # paper guard: stop below this
 PAPER_MAX_POSITIONS = 4    # paper guard: cap open positions
 
 
-def apply_a3b_gate(pair, votes, narrative: str = "", consensus_min: int = CONSENSUS_MIN) -> dict:
+def apply_a3b_gate(pair, votes, narrative: str = "", consensus_min: int = CONSENSUS_MIN,
+                  signal_gate: float = SIGNAL_GATE) -> dict:
     """Shared A3b consensus gate. Identical logic for both desks.
 
     ``votes``: flat list of Signal objects.
-    Returns dict with keys: signals, consent, consent_min, combined_score, tag,
-    narrative, qualified, decision, base_change. ``qualified`` == True only when
-    consent >= min_votes AND abs(combined_score) >= SIGNAL_GATE.
+    Returns dict with keys: signals, consent, consent_min, signal_gate,
+    combined_score, tag, narrative, qualified, decision, base_change.
+    ``qualified`` == True only when consent >= min_votes AND
+    abs(combined_score) >= signal_gate.
     """
     min_votes = int(consensus_min)
+    gate = float(signal_gate)
     buys = [v for v in votes if v.kind == "buy"]
     consent = len(buys)
     combined, tag = GlintNarrativeProxy.score(pair, votes, narrative)
-    qualified = (consent >= min_votes) and (abs(combined) >= SIGNAL_GATE)
+    qualified = (consent >= min_votes) and (abs(combined) >= gate)
     return {
         "signals": votes,
         "consent": consent,
         "consent_min": min_votes,
+        "signal_gate": gate,
         "combined_score": combined,
         "tag": tag,
         "narrative": narrative,
