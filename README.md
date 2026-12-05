@@ -71,7 +71,10 @@ Replaces the single-source `signal_from_volume()` in `real_trade_feed.py` with a
 # Gate demo (qualifier + stand-down)
 python3 consensus_aggregator.py
 
-# Phase-2 pump.fun paper scanner (zero trades)
+# Frozen 7/12 paper-desk simulator (continuous; Ctrl+C to stop)
+python3 paper_desk_simulator.py --collateral 6
+
+# Optional: legacy phase-2 aggregate scanner (zero trades, deprecated)
 python3 pumpfun_phase2_paper_run.py
 ```
 
@@ -79,7 +82,7 @@ python3 pumpfun_phase2_paper_run.py
 
 - **Zero-burn:** no real trades, no signatures, no live exchange funding. All scores are deterministic paper proxies of the Grok-bot committee.
 - **Real Grok-bot API plugs in later** via `GROK_BOT_SCORE(token) -> float` and `GROK_BOT_RISK(token) -> str` (placeholders, deliberately NOT wired here — paper-only).
-- **Fork rule:** pump.fun metrics are not reliable through "trencher AI" or "circuit AI" — we only get good feedback on spot trading. This aggregator stays on real DEX spot data.
+- **Fork rule:** pump.fun metrics are not reliable through "trencher AI" or "paper AI" — we only get good feedback on spot trading. This aggregator stays on real DEX spot data.
 - **Demo witnesses the gate:** scan #3 = qualified BUY (consent 8/8, score +0.425 ≥ 0.35); scans #1/#2/#4 stand down on weak/red/high-fee data.
 - **Paper-only:** $100 paper capital in `_paper_agent.ts`, no wallet import, no signing, no live trades
 
@@ -285,7 +288,7 @@ Agent B loses −4% with a drawdown of 8%:
 All agent performance is logged to `performance_log.csv` with columns:
 `agent_id, date, pnl_pct, win, drawdown_pct, total_score, status`
 
-## Parameters (circuit.toml)
+## Parameters (paper.toml)
 
 | Setting | Default | Description |
 |---|---|---|
@@ -317,11 +320,11 @@ lyta-grokbot-multi/
 │   └── your_run_config.json
 ├── legacy/                     # Experimental / superseded artifacts
 ├── lyta-grok-desk/             # OpenBot agent workspace (14 agents)
-│   ├── circuit.toml            # Platform config + agent triggers
+│   ├── paper.toml            # Platform config + agent triggers
 │   ├── AGENTS.md               # Agent catalog & runbook
 │   ├── index.ts                # Router entry point
 │   ├── package.json            # Node.js / TypeScript manifest
-│   ├── _paper_agent.ts         # Circuit BTC/ETH paper agent (Phase 1)
+│   ├── _paper_agent.ts         # Paper BTC/ETH paper agent (Phase 1)
 │   ├── _signal_agent.ts        # Signal scanner
 │   ├── _analyst_agent.ts       # Rug/liquidity/score analyst
 │   ├── _trader_agent.ts        # Micro-sizing execution ($0.20–$0.85)
@@ -332,9 +335,9 @@ lyta-grokbot-multi/
 │   ├── _grok_router.ts         # Server router — routes to LYTA agents
 │   ├── trading_desk.py         # TradingDesk class (state + terminal/HTML render)
 │   ├── trading_desk_cli.py     # CLI entry point
-│   ├── CIRCUIT_AI_PROMPT.txt   # Multi-agent Circuit AI prompt library
+│   ├── paper_ai_prompt.txt   # Multi-agent Paper AI prompt library
 │   ├── CURCH_BOT_MULTI_AGENT_PROMPT.txt
-│   ├── CIRCUIT_AI_12BOT_PROMPT.txt
+│   ├── paper_ai_12bot_prompt.txt
 │   ├── CURCH_BOT_STARTUP_PROMPT.txt
 │   └── SECURITY.md
 └── docs/                       # Design & strategy documentation
@@ -350,7 +353,7 @@ lyta-grokbot-multi/
 |------|------------------|
 | 1. Paper run (spot, OpenBot) | `python3 paper_run.py --minutes 30` |
 | 2. One-shot check | `python3 paper_run.py --once` |
-| 3. Agent workspace | Open `lyta-grok-desk/` in OpenBot; triggers fire from `circuit.toml` |
+| 3. Agent workspace | Open `lyta-grok-desk/` in OpenBot; triggers fire from `paper.toml` |
 
 See `ARCHITECTURE.md` for the full platform split and `lyta-grok-desk/AGENTS.md` for the agent catalog.
 
@@ -362,14 +365,14 @@ See `ARCHITECTURE.md` for the full platform split and `lyta-grok-desk/AGENTS.md`
 ## 🚀 Phase 2 — Pump.fun Memecoin Trading (SION PINNED)
 
 The Phase 2 pump.fun Solana memecoin desk is **paper-only** and mirrors the existing
-circuit paper trading setup. It is fully simulated, with Telegram alerts wired for
+paper trading setup. It is fully simulated, with Telegram alerts wired for
 instant signal/entry/exit visibility.
 
 ### Quick Start (Phase 2)
 
 ```bash
-# 1. Run the pump.fun simulator in paper mode
-python pumpfun_desk_simulator.py --paper-only --capital 100
+# 1. Run the frozen 7/12 paper-desk simulator (continuous; Ctrl+C to stop)
+python3 paper_desk_simulator.py --collateral 6
 
 # 2. (Optional) Pipe to Telegram — set TELEGRAM_BOT_TOKEN in your .env
 #    TelegramAlert class handles local logging + real push
@@ -380,8 +383,7 @@ cat config/pumpfun_desk_config.txt   # all rules + agent roles
 
 ### Paper-Only Guarantees
 
-- **No real capital** — $100 paper balance hardcoded in `_paper_agent.ts` and
-  `collateral = 100.0` fallback in `circuit.toml`
+- **No real capital** — paper-only; the frozen local simulator defaults to 6.0 SOL collateral and a 0.05 SOL buy size.
 
 ### Trading Desk Dashboard (overall summary)
 
@@ -451,7 +453,7 @@ the same alerts for the overall summary view.
 | RESEARCHER | On-chain research agent (liq >$50k + rugScore <0.28) |
 | PORTFOLIO | Position sizing manager (3% risk, 5x max) |
 | EXECUTOR | Final micro-sizing executor ($0.20–$0.85) |
-| PAPER | Paper trading agent (Circuit BTC/ETH) |
+| PAPER | Paper trading agent (Paper BTC/ETH) |
 
 ### Trading Rules (Phase 2)
 
@@ -480,7 +482,7 @@ staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
 - `lyta-grok-desk/trading_desk.py` — P&L metrics
 - `docs/PAPER_PARAMS.md` — full table + validation (Ticks 1–358, win-rate 34.2%,
   expectancy −0.94, 202 trades, max drawdown 91.37%)
-- Pump.fun perimeters do **not** transfer to Trencher AI or Circuit AI — they are
+- Pump.fun perimeters do **not** transfer to Trencher AI or Paper AI — they are
   Phase 2-specific and gated behind the `pumpfun` trigger.
 
 ## 📊 Phase 2 status
