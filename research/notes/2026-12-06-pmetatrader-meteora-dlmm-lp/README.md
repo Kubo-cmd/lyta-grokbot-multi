@@ -72,6 +72,8 @@ The post is **not** a 90%-win-rate / 80-pool / median-$6.61 card. The 80 is the 
 
 `pytest tests/` = **205 passed** (13 new lane tests + 192 pre-existing); `pytest test_paper_desk_simulator.py` = 9 passed; `make tests` = **214 passed**. The x20 validator still reports `rows: 20 / sources: 10 / warnings: 0`.
 
+Later suite growth (2026-12-06, RGK note): `pytest tests/` **234 passed** and `make tests` **243 passed**; the 205/214 above is this lane's landing-point count, with 3 new RGK note/linkage tests added.
+
 ## Next
 
 - Read `analysis.md` §9 before any paper test; it separates adopt / adapt / observe / reject.

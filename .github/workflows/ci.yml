@@ -1,0 +1,52 @@
+name: CI
+
+"on":
+  push:
+    branches: [main, phase2-paper]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+      - name: Full test suite
+        run: make tests
+      - name: Paper-only guard
+        run: make guard
+      - name: Research x20 validation
+        run: make research-x20
+
+  secret-scan:
+    name: high-confidence secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan for high-confidence secret patterns
+        run: |
+          if grep -RInE '(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xai-[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv .; then
+            echo "::error::High-confidence secret pattern found. Remove it and rotate any exposed credential."
+            exit 1
+          fi
+          echo "Secret scan clean."

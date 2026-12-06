@@ -313,3 +313,4 @@ The 13 tests are listed in the lane `README.md`: 12 arithmetic/rejection tests p
 - `make tests` = **214 passed** (both suites), 0 failed.
 - x20 validator: **OK** — 20 rows, 10 sources, `adapt=7, adopt=1, observe=6, reject=6`, 0 warnings.
 - The earlier `213/214` projection referred to `make tests`; the actual `make tests` gate is **214** (205 in `tests/` + 9 paper-desk adapter). The 567 and 90% figures are not added as claims — only as rejected reconciliation artifacts in the analysis.
+- Later suite growth (2026-12-06, RGK note): `pytest tests/` **234 passed** and `make tests` **243 passed**; the 205/214 figures above remain this lane's landing-point counts, with 3 new RGK note/linkage tests added.

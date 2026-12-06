@@ -1,5 +1,10 @@
 # LYTA Trading Desk
 
+[![CI](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml/badge.svg)](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Mode: paper-only](https://img.shields.io/badge/mode-paper--only-success)](#-what-this-is)
+[![Tests](https://img.shields.io/badge/tests-243%20passed-brightgreen)](RESULTS.md)
+
 ---
 ## 📋 Contents
 - [Trading Desk Parameters](#trading-desk-parameters)
@@ -17,6 +22,21 @@
 ## 🎯 What This Is
 
 A **12-agent spot trading desk** on **OpenBot** (local, localhost:5173), with Grok Bot (cloud) as the control-plane router. The desk operates in **paper-only mode** — no real trades, no wallet import, no signing, no order execution.
+
+## ✅ Start here — verify it yourself in 5 minutes (paper-only)
+
+No keys, no network, no capital. Runtime code is Python standard library only; pytest is the sole test dependency.
+
+```bash
+python3 -m pip install -r requirements-dev.txt
+make tests-smoke            # 9 passed — fastest health check
+make tests                  # 243 passed (234 in tests/ + 9 paper-desk adapter)
+make research-x20           # OK — 20 rows / 10 sources / 0 warnings
+python3 consensus_aggregator.py                         # gate demo: QUALIFIED BUY only on scan #3, rest stand down
+python3 paper_fair_value.py --demo --busy-ticks 2       # deterministic replay: ticks=17 fills=4
+```
+
+What was actually verified, and what it does **not** claim, is recorded in [`RESULTS.md`](RESULTS.md). Safety and freeze rules: [`GOVERNANCE.md`](GOVERNANCE.md).
 
 | Component | Platform | Role | Always-On? |
 |---|---|---|---|
@@ -152,7 +172,7 @@ No wallet, no signing, no network: it is paper-only by construction.
   per-order `order_id`, `side`, `price`, `qty`, fair value, edge, and edge_bps.
 - **Tests:** `python3 -m pytest tests/test_paper_jensen.py -q` — 25 tests covering the ROM word
   decode, ROM determinism/profit, the LFSR period and seed validation, the Verilog bit mapping,
-  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **214 tests** (`make tests`: 205 in `tests/` + 9 paper-desk adapter).
+  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **243 tests** (`make tests`: 234 in `tests/` + 9 paper-desk adapter).
 
 ---
 

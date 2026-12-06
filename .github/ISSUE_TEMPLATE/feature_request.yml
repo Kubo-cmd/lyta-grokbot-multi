@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an improvement (paper-only ideas welcome)
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    attributes:
+      label: Problem or opportunity
+      description: "What are you trying to do, and what is missing today?"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed change
+      description: "Describe the smallest useful version. Keep it paper-only - no live orders, signing, wallet import, or capital paths."
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Verification idea
+      description: "How would we know it works? e.g. a test name, a make target, a demo command, or a doc check."
+  - type: checkboxes
+    attributes:
+      label: Guardrails
+      options:
+        - label: "This stays paper-only / observation-only and contains no secrets."
+          required: true
