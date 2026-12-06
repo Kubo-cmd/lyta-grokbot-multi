@@ -6,11 +6,22 @@ tools/telemetry.py (<repo>/telemetry/<run_id>.jsonl) and emits an eval
 dataset: one JSONL row per decision window (sliding window over each run's
 decisions), plus a manifest with a sha256 hash of the dataset.
 
-Paper-trade rules honored here (from the LYTA Inference-Engineering memo):
-  * a window whose decisions contain an explicit stand-down verdict is a
-    dead / standstill window -- it is NOT emitted as an eval row;
-  * capital, fees, order logic and ledger state are untouched; this tool
-    only observes and records.
+Causality policy (learned from the Lopez de Prado / Marcos "one extra
+input" talk, summarized in docs/CAUSAL-GUARD.md):
+
+  * features contain ONLY pre-trade, decision-time signal and gate fields;
+  * realized P&L, the budget verdict, pnl_ok, success, closed_trade, and
+    feedback state such as paper_size are NEVER features -- they are
+    target/metadata;
+  * a window is emitted whether or not it contains a stand-down. Dropping
+    stand-downs selects on the outcome and hides losing trades. Stand-downs
+    are retained as incomplete or losing rows.
+  * an incomplete window (some pnl_pct is null) has success=None, not 0.
+    Treating "no trade yet" as "breakeven" inflates the test score.
+
+The build calls validate_feature_set() on every row; if a future edit puts
+an outcome field back into features, the build fails loudly instead of
+silently teaching the model to memorize the answer.
 
 Zero-burn: nothing here touches the network, reads keys, or places live
 orders.  Paper bots run on simulated SOL -- safe for practice.
@@ -23,7 +34,7 @@ Outputs:
 Return value (dict):
     schema_version, generated_at, input_files, window, seed,
     total_decisions, runs, total_rows, output, paper_only, zero_burn,
-    note, hash
+    note, hash, causal_guard, stand_down_windows, incomplete_windows
 """
 
 from __future__ import annotations
@@ -34,6 +45,15 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+# tools/ is a flat script directory (not a package), so make the sibling
+# guard module importable whether this file is run as a script or imported
+# as a module from the repo root.
+_TOOLS_DIR = Path(__file__).resolve().parent
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from causal_guard import CausalGuardError, validate_feature_set  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TELEMETRY_DIR = REPO_ROOT / "telemetry"
@@ -126,65 +146,103 @@ def _is_true(value: Any) -> bool:
     return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _field(d: Dict[str, Any], name: str, default: Any = None) -> Any:
+    """Read a field from a decision payload (tests write nested payloads)."""
+    return d.get("payload", {}).get(name, default)
+
+
+def _make_row(decisions: List[Dict[str, Any]], window: int, *, partial: bool = False,
+              step: int = 0) -> Dict[str, Any]:
+    """Build one eval row from one window (or the whole short run if partial).
+
+    A run shorter than the configured window would otherwise leave every
+    decision unrepresented.  That would drop stand-downs and early exits
+    before they could be counted, so a short run is retained as one partial
+    incomplete window with no realized outcome.
+    """
+    n = len(decisions)
+    if n == 0:
+        return {}
+    denom = n if partial else window
+    pnl_values = [_field(d, "pnl_pct") for d in decisions]
+    all_closed = (not partial) and all(v is not None for v in pnl_values)
+    if all_closed:
+        mean_pnl: Optional[float] = round(
+            sum(float(v) for v in pnl_values) / denom, 4
+        )
+        success: Optional[bool] = all(float(v) >= 0.0 for v in pnl_values)
+    else:
+        mean_pnl = None
+        success = None
+
+    stand_down_count = sum(
+        1 for d in decisions
+        if str(_field(d, "verdict", "")).strip().lower() in STAND_DOWN_VERDICTS
+    )
+
+    features = {
+        "pair": "_".join(sorted({str(_field(d, "pair", "")) for d in decisions})),
+        "decision": _mode([_field(d, "decision") for d in decisions]),
+        "consent": round(
+            sum(_as_float(_field(d, "consent"), 0.0) for d in decisions), 6
+        ),
+        "combined_score": round(
+            sum(_as_float(_field(d, "combined_score")) for d in decisions) / denom, 4
+        ),
+        "qualified": all(_is_true(_field(d, "qualified")) for d in decisions),
+        "latency_s": round(
+            sum(_as_float(_field(d, "latency_s")) for d in decisions) / denom, 6
+        ),
+        "cost_tokens": round(
+            sum(_as_float(_field(d, "cost_tokens")) for d in decisions), 6
+        ),
+        "latency_ok": all(_is_true(_field(d, "latency_ok")) for d in decisions),
+        "cost_ok": all(_is_true(_field(d, "cost_ok")) for d in decisions),
+    }
+    # Causal guard: fail the build if an outcome/feedback field leaks in.
+    validate_feature_set(features)
+
+    return {
+        "event": "decision",
+        "run_id": decisions[0].get("run_id"),
+        "ts": decisions[0].get("ts"),
+        "features": features,
+        "target": {
+            "pnl_pct": mean_pnl,
+            "success": success,
+            "closed_trade": all_closed,
+        },
+        "metadata": {
+            "window": window,
+            "window_size_used": denom,
+            "partial_window": partial,
+            "steps": 1 if partial else n - window + 1,
+            "step": step,
+            "run_rank": 0,  # set by caller per run
+            "window_status": "incomplete" if (partial or not all_closed) else "complete",
+            "stand_down_count": stand_down_count,
+            "budget_verdict": _mode(
+                [_field(d, "verdict") for d in decisions]
+            ),
+            "paper_size_max": max(
+                _as_float(_field(d, "paper_size")) for d in decisions
+            ),
+            "paper_size_sum": round(
+                sum(_as_float(_field(d, "paper_size")) for d in decisions), 6
+            ),
+        },
+    }
+
+
 def _build_rows(chunk: List[Dict[str, Any]], window: int) -> List[Dict[str, Any]]:
-    """One eval row per sliding window that is not a stand-down window."""
-    rows: List[Dict[str, Any]] = []
+    """One eval row per sliding window; short runs become one partial row."""
     n = len(chunk)
-    for i in range(n - window + 1):
-        window_decisions = chunk[i:i + window]
-        # Paper-trade guard: stand-down verdict inside the window -> dead window.
-        if any(str(d.get("payload", {}).get("verdict", "")).strip().lower()
-               in STAND_DOWN_VERDICTS
-               for d in window_decisions):
-            continue
-        feats = window_decisions[0].get("payload", {})
-        pnl_pcts = [_as_float(d.get("payload", {}).get("pnl_pct")) for d in window_decisions]
-        latency_s = round(sum(_as_float(d.get("payload", {}).get("latency_s")) for d in window_decisions)
-                          / window, 6)
-        cost_tokens = sum(_as_float(d.get("payload", {}).get("cost_tokens")) for d in window_decisions)
-        verdict = _mode([d.get("payload", {}).get("verdict") for d in window_decisions])
-        latency_ok = all(_as_float(d.get("payload", {}).get("latency_s")) <= 0.100
-                         for d in window_decisions)
-        cost_ok = all(_as_float(d.get("payload", {}).get("cost_tokens")) <= 6000
-                      for d in window_decisions)
-        pnl_ok = all(p >= 0.0 for p in pnl_pcts)
-        decision = _mode([d.get("payload", {}).get("decision") for d in window_decisions])
-        consent = sum(_as_float(d.get("payload", {}).get("consent")) for d in window_decisions)
-        combined_score = round(sum(_as_float(d.get("payload", {}).get("combined_score"))
-                                    for d in window_decisions) / window, 4)
-        qualified = all(_is_true(d.get("payload", {}).get("qualified")) for d in window_decisions)
-        rows.append({
-            "event": "decision",
-            "run_id": window_decisions[0].get("run_id"),
-            "ts": window_decisions[0].get("ts"),
-            "features": {
-                "pair": "_".join(sorted({d.get("payload", {}).get("pair", "") for d in window_decisions})),
-                "paper_size": max(_as_float(d.get("payload", {}).get("paper_size"), 0.0) for d in window_decisions),
-                "latency_s": latency_s,
-                "cost_tokens": cost_tokens,
-                "pnl_pct": round(sum(pnl_pcts) / window, 4),
-                "verdict": verdict,
-                "latency_ok": latency_ok,
-                "cost_ok": cost_ok,
-                "pnl_ok": pnl_ok,
-                "decision": decision,
-                "consent": consent,
-                "combined_score": combined_score,
-                "qualified": qualified,
-                "success": pnl_ok,
-                "closed_trade": all(d.get("payload", {}).get("pnl_pct") is not None for d in window_decisions),
-                "window": window,
-                "steps": n - window + 1,
-                "step": i,
-                "run_rank": 0,  # set by caller per run
-            },
-            "target": {
-                "verdict": verdict,
-                "success": pnl_ok,
-                "closed_trade": all(d.get("payload", {}).get("pnl_pct") is not None for d in window_decisions),
-            },
-        })
-    return rows
+    if n == 0:
+        return []
+    if n < window:
+        return [_make_row(chunk, window, partial=True)]
+    return [_make_row(chunk[i:i + window], window, step=i)
+            for i in range(n - window + 1)]
 
 
 def build_dataset(input_paths: List[Path] = None,
@@ -210,17 +268,24 @@ def build_dataset(input_paths: List[Path] = None,
         chunk = sorted(by_run[rid], key=lambda d: d.get("ts", ""))
         chunk = [d for d in chunk if d.get("event") == "decision"]
         for row in _build_rows(chunk, window):
-            row["features"]["run_rank"] = run_rank[rid]
+            row["metadata"]["run_rank"] = run_rank[rid]
             all_rows.append(row)
+
+    stand_down_windows = sum(
+        1 for row in all_rows if row["metadata"].get("stand_down_count", 0) > 0
+    )
+    incomplete_windows = sum(
+        1 for row in all_rows if not row["target"].get("closed_trade", False)
+    )
 
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    dataset_text = "".join(
+        json.dumps(row, sort_keys=True) + "\n" for row in all_rows)
     dataset_path = out_dir / "dataset.jsonl"
     manifest_path = out_dir / "manifest.json"
 
-    dataset_path.write_text(
-        json.dumps(all_rows, sort_keys=True) + ("\n" if all_rows else ""),
-        encoding="utf-8")
+    dataset_path.write_text(dataset_text, encoding="utf-8")
 
     manifest = {
         "schema_version": 1,
@@ -231,12 +296,29 @@ def build_dataset(input_paths: List[Path] = None,
         "total_decisions": len(decisions),
         "runs": len(run_order),
         "total_rows": len(all_rows),
+        "stand_down_windows": stand_down_windows,
+        "incomplete_windows": incomplete_windows,
         "output": str(dataset_path),
         "paper_only": True,
         "zero_burn": True,
-        "note": "Paper-only eval dataset: simulated SOL, no real capital, no network.",
-        "hash": _sha256_of_text(
-            json.dumps(all_rows, sort_keys=True) + ("\n" if all_rows else "")),
+        "feature_policy": (
+            "pre_trade_only: pair, decision, consent, combined_score, qualified, "
+            "latency_s, cost_tokens, latency_ok, cost_ok"
+        ),
+        "target_policy": (
+            "realized_outcome_only: pnl_pct, success, closed_trade. "
+            "No budget verdict or feedback state is a feature."
+        ),
+        "causal_guard": (
+            "pass: validate_feature_set() runs on every row and rejects any "
+            "realized-outcome or feedback field in features"
+        ),
+        "note": (
+            "Paper-only eval dataset: simulated SOL, no real capital, no network. "
+            "Stand-down and incomplete windows are retained as losing/incomplete "
+            "outcomes; only fully closed windows get a success boolean."
+        ),
+        "hash": _sha256_of_text(dataset_text),
     }
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n",
                              encoding="utf-8")
@@ -255,6 +337,9 @@ def build_dataset(input_paths: List[Path] = None,
         "zero_burn": True,
         "note": manifest["note"],
         "hash": manifest["hash"],
+        "causal_guard": manifest["causal_guard"],
+        "stand_down_windows": manifest["stand_down_windows"],
+        "incomplete_windows": manifest["incomplete_windows"],
     }
 
 

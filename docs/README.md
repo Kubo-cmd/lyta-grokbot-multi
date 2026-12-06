@@ -10,6 +10,7 @@ trading desk built on OpenBot (local agent execution) + Grok Bot (server router)
 |----------|---------|
 | [`PAPER_COMPLETE.md`](PAPER_COMPLETE.md) | Paper run status, frozen rules, v3 evidence log |
 | [`STRATEGY_FINALIZE.md`](STRATEGY_FINALIZE.md) | The "bet" document — entry/exit strategy spec |
+| [`CAUSAL-GUARD.md`](CAUSAL-GUARD.md) | Causality policy: pre-trade features, no target/verdict leaks |
 | [`MULTI_VERSION_REPORT.md`](MULTI_VERSION_REPORT.md) | Version comparison (v2/v3/v9/v10) |
 | [`comparison_showcase.md`](comparison_showcase.md) | Comparison framework showcase |
 
@@ -42,11 +43,14 @@ It is observation-only and paper-only; no trades, wallets, or signing.
 |--------|---------|
 | [`test_paper_desk_simulator.py`](test_paper_desk_simulator.py) | Module resolution test |
 | [`../tests/test_research_x20.py`](../tests/test_research_x20.py) | x20 matrix/report validation tests (6) |
-| [`../tests/test_tightened_gates.py`](../tests/test_tightened_gates.py) | Tightened-lock tests (3 intentional failures) |
+| [`../tests/test_telemetry.py`](../tests/test_telemetry.py) | Causal-guard + eval-builder regression tests |
+| [`../tests/test_tightened_gates.py`](../tests/test_tightened_gates.py) | Tightened-lock tests (9) |
+| [`../tools/telemetry.py`](../tools/telemetry.py) | Observation-only JSONL run/trace recorder |
+| [`../tools/make_eval_dataset.py`](../tools/make_eval_dataset.py) | Sliding-window paper eval dataset builder (causal guard) |
 | [`scripts/multi_version_runner.py`](scripts/multi_version_runner.py) | Multi-version comparison runner |
 | [`scripts/reward_tracker.py`](scripts/reward_tracker.py) | Agent performance reward tracker |
 
-> `make tests` runs the full suite (94 collected; 3 intentional tight-lock failures).
+> `make tests` runs the full suite (201 passed).
 > `make tests-smoke` runs the 9-test simulator suite and is the green health check used by `make run-nice`.
 
 ## 📦 Configuration
