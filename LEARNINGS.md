@@ -1,8 +1,8 @@
 # LEARNINGS — what the recent research changed
 
-**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: research lane committed to `phase2-paper`.
-**Updated:** 2026-12-05
-**Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list + the Athrix / ObsidianUI note.
+**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: research-lane docs only (worktree; no commit/push).
+**Updated:** 2026-12-06
+**Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list + the Athrix / ObsidianUI note + the @rgk_degen 12-agent post, its 7-day companion, and the 17-account 7-day loop.
 
 ## TL;DR
 
@@ -11,6 +11,7 @@
 - The agent-desktop post is a Vercel Labs accessibility-tree computer-use CLI (`v1.0.1`, ~28.1k stars). It uses stable refs and re-snapshot verification — the same pattern as Hermes `computer-use` — and is an engineering reference only. No paper-desk change.
 - The Kaiju post is a 20-entry list (19 unique repositories; `darkroomengineering/lenis` duplicated) of animation, 3D, video, and data-visualization libraries for AI coding agents. It is a general frontend/visualization reference, not a trading signal; no paper-desk change.
 - The Athrix post is a one-line hype post about **ObsidianUI**, a React + TypeScript + Tailwind component library built by Atharva (@athrix_codes, 16). The "how is this even opensource?!" framing is unverified — the page shows no repo URL or license. It is a UI/component product with no market data or order path: observe only, no repo change.
+- The @rgk_degen post is a self-reported 12-agent, zero-touch gain story: $1 → $24.31 → $949.12 → $40,937.09 in 72 hours, 105 flips, 60 "no," 11 red, 10/12 consent. The dollar levels are arithmetically consistent (day 1 is +2,331%, not the +2,431% label), but the companions fail internal checks: the 7-day post says 1,882/2,728 = 69.0%, not 90%, and 43B volume for 7 days is below the 110B 3-day figure; the 17-account table totals 0.269 SOL, not 44.82 SOL. "12 agents sit around one Grok" is one model with 12 role prompts, not an independent ensemble, and no ledger is public. The controlled Nof1 Alpha Arena result (Grok ~58% down on $10,000 over 14 days) is the counterweight. Observe only; no paper-desk or threshold change.
 - Net effect on LYTA: keep the paper desk frozen and zero-burn. Adopt process habits (verify, evidence, spec reconciliation); do not change the 7/12 or 0.05 SOL paper rules from these posts.
 
 ## 1. x20 research lane
@@ -118,4 +119,30 @@ Source: PMetaTrader post `2129368341139865960` ("Meteora DLMM LP | 30 → 567 SO
 
 **Adopt / adapt / observe / reject:** adopt the lane (position decomposition, bridge, profile-gap arithmetic, 80/20 and 6-second rotation as paper parameters); observe the 567 headline, the 456 gap, the 202.5 implied base, and the 83-day / 8-week gap; reject the 90% card, "80 pools," "$6.61," and 567 as a P&L expectation. No live-trading signal. The post's 2–13 SOL / 80–290 SOL deployment and 16.5-hour hold are paper-test parameters only.
 
-**Repo update:** lane README + analysis + JSON + image; notes index row and directory-note rule; 13 new tests in `tests/test_meteora_lp_research.py` (12 arithmetic + 1 x20 guard); README two-track note and layout labels, README full-suite count 178 → 214; `docs/ROADMAP.md`, `docs/README.md`, `GOVERNANCE.md` `tests/` 192 → 205 and the lane row. `tests/` **205 passed** (192 pre-existing + 13 new); `make tests` **214 passed** (adds 9 paper-desk adapter tests); x20 unchanged at 20 rows / 10 sources, 0 warnings. No commit, no push, no capital. The active 7/12, 0.05 SOL, 3% risk, -35%/+50% paper rules are frozen; the post's 50.13% is not a trading signal.
+**Repo update:** lane README + analysis + JSON + image; notes index row and directory-note rule; 13 new tests in `tests/test_meteora_lp_research.py` (12 arithmetic + 1 x20 guard); README two-track note and layout labels, README full-suite count 178 → 214; `docs/ROADMAP.md`, `docs/README.md`, `GOVERNANCE.md` `tests/` 192 → 205 and the lane row. `tests/` **205 passed** (192 pre-existing + 13 new); `make tests` **214 passed** (adds 9 paper-desk adapter tests); x20 unchanged at 20 rows / 10 sources, 0 warnings. No commit, no push, no capital. The active 7/12, 0.05 SOL, 3% risk, -35%/+50% paper rules are frozen; the post's 50.13% is not a trading signal. Suite-growth note: by the 2026-12-06 RGK note the suite had grown to 231 pre-existing tests, so the final counts are `tests/` **234** (231 + 3 new) and `make tests` **243** (240 + 3 new); the PMetaTrader lane's own 205/214 figures remain accurate at its landing point.
+
+## 8. @rgk_degen 12-agent "zero-touch" claim (2026-12-06)
+
+Sources: `research/notes/2026-12-06-rgk-degen-grokbot-gain.md`; the @rgk_degen post `2129535724789629262` ("I GAVE GROK BOT $1 AND DIDN'T TOUCH IT FOR 72 HOURS"), the 7-day companion post `2126271880428396969` ($1 → $74,615; 2,728 trades; 1,882 wins; 43B volume; 90% win rate), the @MarkoCardoso2 17-account 7-day loop (`2129693287124164194`), and the aemdur/grok-bot-scam-analysis repo. The post text came from the cached X page and extraction cache; the live page was not reachable. Observation only.
+
+**What the claim says:** one Grok with 12 role prompts ("smart money, dev check, rug filter, X sentiment, volume flow, liq hunter, TG scanner, migration, size calc, sniper, exit manager, risk gate") reviewed 105 flips. 10/12 yes is required; 60 coins got a no; 11 trades went red; the biggest win was +$5,127.68; the equity was $1 → $24.31 → $949.12 → $40,937.09 (+4,093,609%); the post says "full log, DM me."
+
+**What checks say:**
+
+| Check | Result |
+|---|---|
+| Day 1 arithmetic | $1 → $24.31 = ×24.31 / +2,331.00%, not +2,431%. The +2,431% label is 100 points high. |
+| Day 2 | $24.31 → $949.12 = ×39.0423693953 / +3,804.24%. |
+| Day 3 | $949.12 → $40,937.09 = ×43.1316271915 / +4,213.16%. |
+| Total | ×40,937.09 / +4,093,609.00%. The dollar chain is internally consistent. |
+| 60 no / 11 red / 105 flips | 60/105 = 57.14%; 11/105 = 10.48%. The post does not define whether the 60 no's are flips or coin votes. |
+| 7-day companion win rate | 1,882 / 2,728 = 68.99% (69.0%), not 90%. A 90% rate would be 2,455 wins, not 1,882. |
+| 7-day companion volume | 43,000,000,000 over 7 days is 39.09% of the 110,000,000,000 attributed to 72 hours. The week is less than 40% of the first three days. |
+| 7-day companion size | $1 → $74,615 = ×74,615 / +7,461,400%. Fine arithmetically; not a ledger. |
+| 17-account loop | 17 × 0.015 = 0.255 SOL start. 15 flat + 2 at 0.022 = 0.269 SOL end. The post's "44.82 SOL" is 166.6× the listed ending balance; the table and total cannot both be complete. |
+| Ledger | No agent names/versions, prompts, vote records, fills, slippage, fees, or per-trade P&L. "12 agents sit around one Grok" = 12 role prompts over one model, not 12 independent voters. |
+| Counterweight | aemdur/grok-bot-scam-analysis: Grok 4.6 down ~58% on $10,000 real capital over 14 days in a controlled Nof1 Alpha Arena; Gemini 2.5 Flash about +5%. Different setup, small sample, but the closest falsification of "Grok makes 40,937× on $1." |
+
+**Verdict:** observe only. The post's own "full log, DM me" is not a public audit trail. The 10/12 threshold is a threshold, not evidence; the 40-seed bench swept 5-8 and found 7 best, and 9-10 is outside that measured range. Do not raise the paper gate from this post. The transferable rule: a consensus vote is only as good as voter independence and a fill/ledger. Ten yes's from twelve role prompts over one Grok is a correlated stack, not an ensemble. No paper-desk or threshold change; no x20 change.
+
+**Repo update:** new `tests/test_rgk_degen_note_discoverability.py` (3 tests), note + notes index + LEARNINGS + GET_STARTED, and the repo's full-suite count updates to 234/243. `make tests` **243 passed**; `uv run pytest tests -q` **234 passed**. No commit/push.
