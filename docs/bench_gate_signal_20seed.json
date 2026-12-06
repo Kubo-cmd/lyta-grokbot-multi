@@ -1,0 +1,682 @@
+{
+  "script": "/Users/test/projects/lyta-grokbot-multi/grokbot_multi.py",
+  "steps": 80,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "consensus": [
+    7
+  ],
+  "signal_gates": [
+    0.35,
+    0.6,
+    0.7
+  ],
+  "rows": [
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seeds": 20,
+      "in_band": 12,
+      "median_win_rate": 39.0,
+      "pooled_win_rate": 38.7,
+      "trades": 419,
+      "wins": 162,
+      "failures": 0
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seeds": 20,
+      "in_band": 9,
+      "median_win_rate": 34.3,
+      "pooled_win_rate": 33.5,
+      "trades": 373,
+      "wins": 125,
+      "failures": 0
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seeds": 20,
+      "in_band": 4,
+      "median_win_rate": 28.9,
+      "pooled_win_rate": 30.6,
+      "trades": 232,
+      "wins": 71,
+      "failures": 0
+    },
+    {
+      "consensus": 7,
+      "signal_gate": null,
+      "seeds": 60,
+      "in_band": 25,
+      "median_win_rate": 33.3,
+      "pooled_win_rate": 35.0,
+      "trades": 1024,
+      "wins": 358,
+      "failures": 0
+    }
+  ],
+  "cells": [
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 0,
+      "trades": 27,
+      "wins": 13,
+      "win_rate": 48.1,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 1,
+      "trades": 24,
+      "wins": 7,
+      "win_rate": 29.2,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 2,
+      "trades": 21,
+      "wins": 8,
+      "win_rate": 38.1,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 3,
+      "trades": 19,
+      "wins": 11,
+      "win_rate": 57.9,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 4,
+      "trades": 19,
+      "wins": 4,
+      "win_rate": 21.1,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 5,
+      "trades": 27,
+      "wins": 12,
+      "win_rate": 44.4,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 6,
+      "trades": 17,
+      "wins": 8,
+      "win_rate": 47.1,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 7,
+      "trades": 23,
+      "wins": 10,
+      "win_rate": 43.5,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 8,
+      "trades": 22,
+      "wins": 9,
+      "win_rate": 40.9,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 9,
+      "trades": 22,
+      "wins": 7,
+      "win_rate": 31.8,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 10,
+      "trades": 17,
+      "wins": 5,
+      "win_rate": 29.4,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 11,
+      "trades": 21,
+      "wins": 8,
+      "win_rate": 38.1,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 12,
+      "trades": 23,
+      "wins": 4,
+      "win_rate": 17.4,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 13,
+      "trades": 27,
+      "wins": 6,
+      "win_rate": 22.2,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 14,
+      "trades": 20,
+      "wins": 8,
+      "win_rate": 40.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 15,
+      "trades": 14,
+      "wins": 5,
+      "win_rate": 35.7,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 16,
+      "trades": 20,
+      "wins": 7,
+      "win_rate": 35.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 17,
+      "trades": 19,
+      "wins": 8,
+      "win_rate": 42.1,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 18,
+      "trades": 15,
+      "wins": 7,
+      "win_rate": 46.7,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.35,
+      "seed": 19,
+      "trades": 22,
+      "wins": 15,
+      "win_rate": 68.2,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 0,
+      "trades": 18,
+      "wins": 8,
+      "win_rate": 44.4,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 1,
+      "trades": 18,
+      "wins": 3,
+      "win_rate": 16.7,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 2,
+      "trades": 17,
+      "wins": 5,
+      "win_rate": 29.4,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 3,
+      "trades": 16,
+      "wins": 6,
+      "win_rate": 37.5,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 4,
+      "trades": 17,
+      "wins": 2,
+      "win_rate": 11.8,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 5,
+      "trades": 22,
+      "wins": 9,
+      "win_rate": 40.9,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 6,
+      "trades": 15,
+      "wins": 9,
+      "win_rate": 60.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 7,
+      "trades": 20,
+      "wins": 4,
+      "win_rate": 20.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 8,
+      "trades": 24,
+      "wins": 9,
+      "win_rate": 37.5,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 9,
+      "trades": 20,
+      "wins": 5,
+      "win_rate": 25.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 10,
+      "trades": 20,
+      "wins": 9,
+      "win_rate": 45.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 11,
+      "trades": 18,
+      "wins": 4,
+      "win_rate": 22.2,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 12,
+      "trades": 21,
+      "wins": 4,
+      "win_rate": 19.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 13,
+      "trades": 16,
+      "wins": 6,
+      "win_rate": 37.5,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 14,
+      "trades": 18,
+      "wins": 6,
+      "win_rate": 33.3,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 15,
+      "trades": 23,
+      "wins": 11,
+      "win_rate": 47.8,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 16,
+      "trades": 18,
+      "wins": 6,
+      "win_rate": 33.3,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 17,
+      "trades": 16,
+      "wins": 5,
+      "win_rate": 31.2,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 18,
+      "trades": 19,
+      "wins": 8,
+      "win_rate": 42.1,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.6,
+      "seed": 19,
+      "trades": 17,
+      "wins": 6,
+      "win_rate": 35.3,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 0,
+      "trades": 9,
+      "wins": 3,
+      "win_rate": 33.3,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 1,
+      "trades": 11,
+      "wins": 3,
+      "win_rate": 27.3,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 2,
+      "trades": 15,
+      "wins": 7,
+      "win_rate": 46.7,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 3,
+      "trades": 11,
+      "wins": 3,
+      "win_rate": 27.3,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 4,
+      "trades": 14,
+      "wins": 2,
+      "win_rate": 14.3,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 5,
+      "trades": 18,
+      "wins": 5,
+      "win_rate": 27.8,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 6,
+      "trades": 11,
+      "wins": 4,
+      "win_rate": 36.4,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 7,
+      "trades": 8,
+      "wins": 2,
+      "win_rate": 25.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 8,
+      "trades": 6,
+      "wins": 3,
+      "win_rate": 50.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 9,
+      "trades": 9,
+      "wins": 1,
+      "win_rate": 11.1,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 10,
+      "trades": 13,
+      "wins": 4,
+      "win_rate": 30.8,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 11,
+      "trades": 14,
+      "wins": 6,
+      "win_rate": 42.9,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 12,
+      "trades": 16,
+      "wins": 5,
+      "win_rate": 31.2,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 13,
+      "trades": 5,
+      "wins": 0,
+      "win_rate": 0.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 14,
+      "trades": 12,
+      "wins": 4,
+      "win_rate": 33.3,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 15,
+      "trades": 9,
+      "wins": 2,
+      "win_rate": 22.2,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 16,
+      "trades": 11,
+      "wins": 2,
+      "win_rate": 18.2,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 17,
+      "trades": 17,
+      "wins": 4,
+      "win_rate": 23.5,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 18,
+      "trades": 10,
+      "wins": 3,
+      "win_rate": 30.0,
+      "returncode": 0,
+      "no_trades": false
+    },
+    {
+      "consensus": 7,
+      "signal_gate": 0.7,
+      "seed": 19,
+      "trades": 13,
+      "wins": 8,
+      "win_rate": 61.5,
+      "returncode": 0,
+      "no_trades": false
+    }
+  ]
+}

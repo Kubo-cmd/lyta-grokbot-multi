@@ -12,20 +12,38 @@ unique sources.
 | [yuruyurau-2026-12-05.md](yuruyurau-2026-12-05.md) | 2026-12-05 | yuruyurau/sketch — p5.js sketch manager/CLI | Engineering/UX reference: local control plane, record/sheet spinners, package split. No trading data or order path. | Observed; docs link only |
 | [agent-desktop-2026-12-04.md](agent-desktop-2026-12-04.md) | 2026-12-04 | 0xzouzou / Vercel Labs agent-desktop — v1.0.1 | Engineering reference: accessibility-tree snapshot, stable refs, re-snapshot verification, no model inside. Same pattern as Hermes computer-use; no trading data or order path. | Observed; docs/LEARNINGS + onboarding guard |
 | [2026-12-04-kaijucode-animation-repos.md](2026-12-04-kaijucode-animation-repos.md) | 2026-12-04 | kaijucode — 20-entry animation/3D/video library list for AI coding agents (19 unique; Lenis duplicated) | General animation/visualization reference; no trading data or order path. | Observed; docs/LEARNINGS + onboarding guard |
+| [2026-12-06-pmetatrader-meteora-dlmm-lp/README.md](2026-12-06-pmetatrader-meteora-dlmm-lp/README.md) | 2026-12-06 | PMetaTrader post `2129368341139865960` — "Meteora DLMM LP \| 30 → 567 SOL in 83 days" | Third-party LP-bot decomposition: 2,075 positions, +1,208 fees / −1,074 price / +134.4 position P&L / ~31 swap costs / +81 net; 50.13% win rate; 456 SOL profile gap; the 90% / 80-pool / $6.61 card is rejected. | Observed; 13 lane tests + x20 guard; LEARNINGS.md + analysis; no x20 change |
+| [athrix-codes-2026-12-06.md](athrix-codes-2026-12-06.md) | 2026-12-06 | Athrix ☄️ (@athrix_codes) post `2129528247784481018` — "holy f\*ck how is this even opensource!?" → obsidianui.dev | React + Tailwind component library (ObsidianUI); poster calls it open source, but the page shows no repo/license. UI/component product only — no market data or order path. | Observed; no repo change |
 
 ## How to add a note
 
 1. One note per source or one coherent observation. Name the file
-   `YYYY-MM-DD-<slug>.md` and put the date in the filename and heading.
+   `YYYY-MM-DD-<slug>.md` and put the date in the filename and heading. If the
+   lane needs several artifacts (source card, analysis, dashboard JSON/screenshot),
+   use a directory named `YYYY-MM-DD-<slug>/` with a `README.md` index instead.
 2. Record: source URL/post ID, observed UTC time, the exact text you used, and
    the commit/tag you inspected. If the source is a repo, pin the commit or tag.
 3. Separate **facts** (diffstat, file counts, commit SHA) from **interpretation**
    (why it might matter to LYTA).
 4. Give a verdict: adopt / adapt / observe / reject. If it is not actionable for
    the paper desk, say "no repo change" explicitly.
+
 5. Keep the frozen x20 invariant. If you want a new source inside x20, add a
    separate lane or expand to an explicit 22/11 target with a validator change;
    do not silently break 20/10.
+
+## Triage rule (learned 2026-12-06)
+
+- A source's own claim is not a fact. If it says "opensource", "free money", or
+  "proven edge", record it as a claim and mark it unverified unless the repo,
+  license, or data proves it.
+- If the observation cannot change the paper desk (no market data, no order
+  path, no signal mapping), the verdict is **observe only** and the change is
+  **docs only**: note + index + onboarding link + a regression test so it stays
+  discoverable. Do not let an unverified "this is open source" framing promote
+  it into an action.
+- Every note must be reachable from `GET_STARTED.md`, `research/notes/README.md`,
+  and `LEARNINGS.md`, or the discovery test fails.
 
 ## Cross-links
 

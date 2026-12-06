@@ -102,8 +102,9 @@ The current research is summarized in [`LEARNINGS.md`](LEARNINGS.md) and `resear
 - **yuruyurau/sketch:** a 63-commit, 19-tag p5.js sketch manager whose latest change is a spinner UX patch. It is a local control-plane reference, not a trading signal; see `research/notes/yuruyurau-2026-12-05.md`.
 - **agent-desktop (Vercel Labs):** a ~28.1k-star accessibility-tree computer-use CLI at `v1.0.1`; it uses stable refs + re-snapshot verification, the same pattern as Hermes `computer-use`. Engineering reference only; no paper-desk change. See `research/notes/agent-desktop-2026-12-04.md`.
 - **Kaiju animation repos (2026-12-04):** a 20-entry list (19 unique; Lenis duplicated) of PixiJS/R3F/drei/Rive/Lottie/revideo/Manim/mojs/Popmotion/tween.js/auto-animate/Lenis/Animate.css/p5.js/Paper.js/Fabric.js/SVG.js/D3/PlayCanvas. General animation/3D/video reference, not a trading signal; no paper-desk change. See `research/notes/2026-12-04-kaijucode-animation-repos.md`.
+- **ObsidianUI / Athrix (2026-12-06):** a React + TypeScript + Tailwind component library by @athrix_codes ("Design less. Ship Better."). The post calls it open source, but the page shows no repo/license — treat that as unverified. UI product only, no market data or order path; observe only, no paper-desk change. See `research/notes/athrix-codes-2026-12-06.md`.
 
-**Change to repo:** new `research/x20/` lane (matrix, sources, report, validator, ADR), a new `LEARNINGS.md`, and `research/notes/` with the yuruyurau/sketch, agent-desktop, and Kaiju animation-list write-ups. No paper-trading behavior or frozen target was changed.
+**Change to repo:** new `research/x20/` lane (matrix, sources, report, validator, ADR), a new `LEARNINGS.md`, and `research/notes/` with the yuruyurau/sketch, agent-desktop, Kaiju animation-list, and Athrix/ObsidianUI write-ups, plus the discovery links and regression test. No paper-trading behavior or frozen target was changed.
 
 ---
 

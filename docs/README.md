@@ -43,6 +43,7 @@ It is observation-only and paper-only; no trades, wallets, or signing.
 |--------|---------|
 | [`test_paper_desk_simulator.py`](test_paper_desk_simulator.py) | Module resolution test |
 | [`../tests/test_research_x20.py`](../tests/test_research_x20.py) | x20 matrix/report validation tests (6) |
+| [`../tests/test_meteora_lp_research.py`](../tests/test_meteora_lp_research.py) | PMetaTrader DLMM LP lane: 12 arithmetic + 1 x20 guard (13) |
 | [`../tests/test_telemetry.py`](../tests/test_telemetry.py) | Causal-guard + eval-builder regression tests |
 | [`../tests/test_tightened_gates.py`](../tests/test_tightened_gates.py) | Tightened-lock tests (9) |
 | [`../tools/telemetry.py`](../tools/telemetry.py) | Observation-only JSONL run/trace recorder |
@@ -50,7 +51,7 @@ It is observation-only and paper-only; no trades, wallets, or signing.
 | [`scripts/multi_version_runner.py`](scripts/multi_version_runner.py) | Multi-version comparison runner |
 | [`scripts/reward_tracker.py`](scripts/reward_tracker.py) | Agent performance reward tracker |
 
-> `make tests` runs the full suite (201 passed).
+> `make tests` runs the full suite (214 passed: 205 in `tests/` + 9 paper-desk adapter).
 > `make tests-smoke` runs the 9-test simulator suite and is the green health check used by `make run-nice`.
 
 ## 📦 Configuration

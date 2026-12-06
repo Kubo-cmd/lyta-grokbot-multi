@@ -63,8 +63,13 @@ def apply_a3b_gate(pair, votes, narrative: str = "", consensus_min: int = CONSEN
     }
 
 
-def _to_signal(kind, score, tag="") -> Signal:
-    return Signal(kind=kind, score=float(score), tag=str(tag))
+def _to_signal(kind, score, name, tag="") -> Signal:
+    """Build a named Signal from a kind/score pair.
+
+    ``Signal.name`` is required (it carries attribution), so it is a required
+    argument here rather than a silently empty field.
+    """
+    return Signal(name=name, kind=kind, score=float(score), tag=str(tag))
 
 
 class PaperDesk:
@@ -96,9 +101,13 @@ class PaperDesk:
         execute_fn: Optional[Callable[[dict, str, dict], dict]] = None,
         verbose: bool = True,
         consensus_min: int = CONSENSUS_MIN,
+        signal_gate: float = SIGNAL_GATE,
+        min_equity: float = PAPER_MIN_EQUITY,
     ) -> None:
         self.name = name
         self.capital = float(capital)
+        self.min_equity = float(min_equity)
+        self.signal_gate = float(signal_gate)
         # paper-only equity (never real money)
         self.equity = float(capital)
         self.vote_fn = vote_fn or (lambda pair: {})
@@ -112,6 +121,10 @@ class PaperDesk:
         self.stand_downs = 0
         self.open_positions: dict[str, dict] = {}
         self.trades: list[dict] = []
+        # Deterministic position IDs.  A wall-clock millis timestamp in the
+        # key made two rapid buys collide and silently overwrite a position,
+        # which made the same seed produce different trade sequences.
+        self.next_pos_id = 1
 
     # -- internal ------------------------------------------------------------
 
@@ -161,8 +174,8 @@ class PaperDesk:
         }
 
     def _enough_equity(self) -> bool:
-        """Minimum-equity guard (paper-only)."""
-        return self.equity > PAPER_MIN_EQUITY
+        """Minimum-equity guard (paper-only), configurable per desk."""
+        return self.equity > self.min_equity
 
     # -- public API -----------------------------------------------------------
 
@@ -208,7 +221,8 @@ class PaperDesk:
             self._log(f"  advisory {self.name}: {float(advisory):+.3f}")
             self.signals.append({"sym": symbol, "advisory": float(advisory)})
 
-        gate = apply_a3b_gate(pair, list(votes.values()), narrative, self.consensus_min)
+        gate = apply_a3b_gate(pair, list(votes.values()), narrative,
+                              self.consensus_min, self.signal_gate)
 
         if not gate["qualified"]:
             return self._stand_down(pair, symbol, gate, advisory,
