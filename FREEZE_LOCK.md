@@ -87,9 +87,45 @@ Logs: `round10_v2_20261115.log`, `round11_v2_20261115.log`,
 `round11_baseline_20261115.log`, `round12_v2_20261115.log`,
 `round12_baseline_20261115.log`.
 
-Structured finding (final, paper window closed): under the frozen V0 baseline
+### 7a. 2026-12-05 extended adapter run (Round 13) — 60-candidate pool
+
+Log: `p2adapter_ext_20261205_173213.log` (exit 0; observation only, zero-burn).
+Cross-check: `pumpfun_phase2b_filterprobe.py` reproduces V0=0/60, V1=0/60,
+V2=18/60 (log `p2filterprobe_20261205.log`, exit 0).
+Gate: 8 distinct A3b votes; `CONSENSUS_MIN=7`; `SIGNAL_GATE=0.35`.
+Result: `candidates=60 gate_qualified=0 paper_executed=0 paper_pnl=+0.0000 paper_trades=0`.
+Stand-down: `consensus_min:31, consensus_min; signal_gate:2,
+consensus_min; signal_gate; tag:27` (27 rows carry `hidden_liquidity`).
+Consent ceiling: 6/7; 20 candidates reach 6/7. No candidate reaches 7/8.
+At 6/0.20, 18 of the 20 qualify and all 18 are untagged (scores +0.485 to
++0.562); the other two 6/7 rows are `hidden_liquidity` and below the 0.20
+gate (Obfus/OBF +0.160, Alchem/ALM +0.174). The only floor that qualifies
+anything is 6-of-8, not 7-of-8.
+
+Superseded note: the 2026-11-15 §7 rows (V1 15/45, V2 20/40) are not
+reproducible with the current build (V1=0, V2=18). Do not use those older
+rows for the current decision. The structural finding is unchanged: at the
+desk's 7-of-8 floor this pool is a stand-down; a loosened 6-of-8 floor is a
+separate gate decision, not a calibration of the frozen 7/8 baseline.
+
+Round 13 status: decision gate OPEN (2026-12-05). The Round 12 closure
+further below is historical. Evidence: 0/60 at the frozen 7/8 floor; 20
+candidates reach 6/7; 18 clear 6/0.20 and are untagged. No commit/push;
+local evidence only.
+
+- **Round 13 lever note:** the binding constraint is the 7/8 consent floor,
+  not MIN_LIQ. At 6/0.20 the pool admits 18 untagged candidates; a MIN_LIQ
+  revisit would not change that. Any 7→6 change is a separate gate decision,
+  not a calibration.
+- **Round 13 recommendation:** C — STOP at the frozen 7/8 floor. The 6/0.20
+  18-row set is not a substitute for the frozen gate; admitting it is a gate
+  decision, not a paper experiment. A (20+ more rounds) remains the only
+  path to a new sample; B (MIN_LIQ) is not the lever.
+
+**Structured finding (2026-11-15; historical — superseded for the
+60-candidate pool by §7a above):** under the frozen V0 baseline
 the pool is structurally stand-down (max consent 7/8 vs required 8). Under
-under the loosened V2 floor the qualified set GROWS with sample size (15/45 under
+the loosened V2 floor the qualified set GROWS with sample size (15/45 under
 V1 loose; 20/40 under V2 looser; both on the frozen 60-candidate pool), but every
 qualified row sits at the consent ceiling (7 vs 6/7 floor) AND carries
 `hidden_liquidity` (liquidity < 2× vol24h). The loose floor does not find healthy
@@ -97,7 +133,7 @@ liquidity — it finds green-ish candidates with thin depth. No tradable pattern
 established from paper evidence; zero trades executed across 200+ candidate
 screenings.
 
-- **Decision gate — final (for the user):** CLOSED after approval. Commit
+- **Round 12 decision gate — final (historical):** CLOSED after approval. Commit
   `b76fb3a` (+ freeze lock update) is on origin/main. Zero trades executed;
   no tradable pattern; repo stays private pending further user approval.
 - **Recommended: Option C — STOP.** Close the paper freeze with the

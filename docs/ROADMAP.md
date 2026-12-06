@@ -6,12 +6,12 @@
 | 🧊 Frozen baseline | `phase2-paper` @ `aa8a75e` frozen; research lane on top (`main` @ `5bcb15e`) | `aa8a75e` is the frozen baseline. Do not force-push or rebase it. |
 | 📦 Phase 2 — pump.fun | In-progress · parked | `pumpfun_desk_simulator.py` paper sim (no signing/wallet/capital) |
 | 🔬 Research x20 | Ready | 20 matrix rows / 10 public posts; validator + 6 tests; report generated |
-| 🥅 Freeze | 3 tight-lock slots open (**3 failed / 96 passed** on `make tests`, 99 collected) | Intentionally left open — do not strip to force green |
+| 🥅 Freeze | Tight-lock slots green (**201 passed** on `make tests`) | No open slots; do not strip settings to force green |
 | 🔒 Guardrails | On (GOVERNance) | Paper-only / zero-burn / approval gate before publishing |
 | 📁 Parked artifacts | Untracked prompt/audit/JSON artifacts | Not committed; count changes as research is added |
 
 > This index is the current freeze; the historical stage/contract content below is retained
-> unchanged. If you want the 3-tight-lock slots stripped to green, say so explicitly and
+> unchanged. If you want a stricter freeze, say so explicitly and
 > `make tests` is the gate (not me editing the tree).
 
 ## Rules of this desk (contract)
@@ -20,7 +20,7 @@
 - [x] Read-only data: verified DEX feeds only (DexScreener via RealTradeFeed).
 - [x] Multi-bot gate: 12-bot consensus (SCOUT/FILTER/ANALYST/DEV_WATCH/CONVICTION/MOMENTUM/SCALPER/CONTRARIAN/TREND/RESEARCHER/PORTFOLIO/EXECUTOR) — confirmed in code.
 - [x] Verbose rollup required: every pair prints per-bot votes, gate rollup, and one stand-down reason.
-- [x] Full-suite gate: `make tests` → **3 failed / 96 passed** (99 collected; 3 intentionally-open tight-lock slots; freeze, do not strip).
+- [x] Full-suite gate: `make tests` → **201 passed**.
 - [x] Smoke gate: `make tests-smoke` → **9 passed / 0 failed**.
 - [x] Research gate: `make research-x20` → 20 rows / 10 sources, 0 errors / 0 warnings.
 - [x] Verbose logging of votes and stand-down reasons.
@@ -43,7 +43,7 @@
   env-var-driven source (`FRONTRUN_PRO_API_KEY` style), add one test, and run
   the full `make tests` suite — paper-only, zero-burn.
 
-## Current verification (actioned this run)
+## Verification snapshot (earlier run; superseded)
 - `python3 pumpfun_phase2_verbose_run.py` → 30 observation pairs printed,
   verbose per-bot rollups + stand-down reasons, exit 0.
 - Live feed: RealTradeFeed read-only spot pairs (schema: `chain/dex/base/quote/
@@ -52,12 +52,13 @@
 - `make research-x20` → 20 matrix rows / 10 unique sources, 0 errors / 0 warnings.
 - `make research-x20-report` → writes `research/x20/REPORT.md`.
 - `make tests-smoke` → 9 passed / 0 failed.
-- `make tests` → 3 failed / 96 passed (99 collected); the 3 failures are the
+- `make tests` → 3 failed / 96 passed (99 collected); the 3 failures were the
   intentional Tightened-lock slots in `tests/test_tightened_gates.py` (paper.toml
-  / paper-settings.d.ts not stripped).
+  / paper-settings.d.ts not stripped). Those slots are now resolved; current
+  `make tests` is 201 passed / 0 failed.
 - `make run-nice` → currently blocked at step 1 in this environment:
   `bun run check` invokes the `paper` CLI, which is not on PATH
   (`/bin/bash: paper: command not found`). The smoke components (9 tests, x20
   validation, simulator) pass; the external Circuit check remains unverified here.
-- Local HEAD is `aa8a75e` on `phase2-paper`; the working tree still contains
-  uncommitted edits, so "clean tree" is not claimed.
+- Local HEAD was `aa8a75e` on `phase2-paper` with uncommitted edits at that
+  time; later commits advanced the branch and the working tree is committed.

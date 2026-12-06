@@ -15,19 +15,21 @@ Why this exists
   tightened exit rules, producing the first paper trades.
 
 Trade config (paper-only, zero-burn):
+  direction        long-only; no shorts, leverage, perps, or OTC
+  quality screen   age>=2min liq>=$50,000 24h_vol>=$500,000 rug<=0.55 fee<=1.2%
   capital          $6.00  (paper, not real)
   micro-size       $0.20–$0.85 per position
-  risk             3%     (one trade = 3% of paper capital)
-  max position     5×     (cap per position)
-  consensus        8 votes (A3b: 5 heuristic bots + 3 volume copies)
-  entry gate       quality screen + {consent >= 8 AND |score| >= 0.35}
+  risk             3%     (sizing unit: $0.18 risk budget divided by score; notional is clamped to the micro band)
+  max position     5×     (guard above the band, not the binding limit)
+  consensus        7 of 8 (A3b: 8 distinct bots: 5 heuristics + 3 axes)
+  entry gate       quality screen + {consent >= 7 AND |score| >= 0.35}
 
 Exit rules (tightened, no live capital):
-  target gain      +3%    (close for the daily win)
+  target gain      +3%    (target trigger)
   stop loss        -35%   (trigger only, never a guaranteed loss cap)
   trailing         -30%   (trailing exit below entry)
-  stall            30s    (stand down on no movement)
-  bc_drop          break-even close (paper clean-up rule)
+  stall            30s    (12 ticks at ~2.5s/tick, no new high)
+  time cap         200 ticks (~8m20s)
 
 Read-only: no wallet, no signing, no live capital — everything is simulated.
 """
@@ -55,22 +57,26 @@ from consensus_aggregator import (ConsensusAggregator, Signal, VolumeMomentumBot
 # Route C calibration knobs (paper-only)
 # ————————————————————————————————————————————————————————————————————
 CAPITAL = 6.00                    # paper capital (not real)
-MICRO_MIN = 0.20                  # minimum base per position
-MICRO_MAX = 0.85                  # maximum base per position
-RISK_PCT = 0.03                   # one trade = 3% of paper capital
+MICRO_MIN = 0.20                  # minimum notional per position (USD)
+MICRO_MAX = 0.85                  # maximum notional per position (USD)
+RISK_PCT = 0.03                   # risk fraction used in sizing (3% of paper capital)
 MAX_POSITION_MULT = 5.0           # 5× cap per position
 MIN_AGE_MINUTES = 2               # no sniper picks under 2m age
+MIN_LIQ_USD = 50_000              # liquidity floor
+MIN_VOL24_USD = 500_000           # 24h volume floor
+MAX_RUG_RISK = 0.55               # rug-screen ceiling
+MAX_FEE = 0.012                   # max fee (1.2%)
 QUOTE = "SOL"
 FLOW_LOG = []
 
 # Exit simulation knobs
-EXIT_TARGET_GAIN = 0.03           # close at +3% (daily win)
+EXIT_TARGET_GAIN = 0.03           # +3% target trigger
 STOP_LOSS = 0.35                  # -35% stop triggers
 TRAILING_LOSS = 0.30              # -30% trailing
-STALL_SECONDS = 30                 # no new high in 30s of simulated wall-clock
-STALL_TICKS = 12                   # -> 30s of simulated time (1 tick every ~2.5s)
-MAX_TICKS = 200                    # per-position position cap
-BC_DROP_PCT = 0.0                 # break-even close (paper clean-up)
+TICK_SECONDS = 2.5                # simulated seconds per price tick
+STALL_SECONDS = 30                # no new high for 30 simulated seconds
+STALL_TICKS = int(round(STALL_SECONDS / TICK_SECONDS))  # 12 ticks
+MAX_TICKS = 200                   # per-position time cap (~8m20s)
 
 # ————————————————————————————————————————————————————————————————————
 # Bots + A3b gate (same 8-DISTINCT-vote roster as Phase 2)
@@ -84,6 +90,9 @@ def build_voters() -> list:
     cast by the same model under different names.
     """
     return build_production_voters()
+
+
+BOT_COUNT = len(build_voters())   # 8 distinct voters; consent is never over a floor
 
 
 # ————————————————————————————————————————————————————————————————————
@@ -154,7 +163,7 @@ class PaperMarket:
         # trend may be None (random up/down/sideways) or a numeric drift
         if trend is not None:
             self.trend = "up" if trend > 0 else ("down" if trend < 0 else "sideways")
-            self.trend_strength = abs(trend)          # |drift| = 1.0–3.5% per 100 ticks
+            self.trend_strength = abs(trend)          # per-tick drift (0.01–0.025 = 1–2.5%/tick)
         else:
             self.trend = self.rng.choice(["up", "down", "sideways"])
             self.trend_strength = self.rng.uniform(0.001, 0.004)   # 0.1%–0.4% drift
@@ -199,15 +208,15 @@ def screen_pair(pair: dict, voters: list) -> dict:
     fee = pair.get("fee", 0.003)
     age = pair.get("age_minutes", 0)
     vol24 = pair.get("vol24_usd", 0)
-    if liq < 50_000:
-        reasons.append(f"thin_liquidity {liq:,.0f} < $50k")
-    if rug > 0.55:
+    if liq < MIN_LIQ_USD:
+        reasons.append(f"thin_liquidity {liq:,.0f} < ${MIN_LIQ_USD:,.0f}")
+    if rug > MAX_RUG_RISK:
         reasons.append(f"high_rug_risk {rug:.2f}")
-    if fee > 0.012:
+    if fee > MAX_FEE:
         reasons.append(f"high_fee {fee:.3f}")
     if age < MIN_AGE_MINUTES:
         reasons.append(f"too_new {age}m < {MIN_AGE_MINUTES}m")
-    if vol24 < 500_000:
+    if vol24 < MIN_VOL24_USD:
         reasons.append(f"low_vol24 ${vol24:,.0f}")
     if reasons:
         return {"pair": pair, "qualified": False, "reasons": reasons,
@@ -224,11 +233,16 @@ def screen_pair(pair: dict, voters: list) -> dict:
     gate_reasons = []
     if not qualified:
         if rollup["consent"] < CONSENSUS_MIN:
-            gate_reasons.append(f"consent {rollup['consent']}/{CONSENSUS_MIN}")
+            gate_reasons.append(f"consent {rollup['consent']}/{len(voters)}")
         if abs(rollup["combined_score"]) < SIGNAL_GATE:
             gate_reasons.append(f"score {rollup['combined_score']:+.3f} < {SIGNAL_GATE}")
         if rollup["tag"]:
             gate_reasons.append(f"tag {rollup['tag']}")
+        if not gate_reasons:
+            gate_reasons.append("consent/score/tag all present but unqualified")
+        reasons = gate_reasons
+        FLOW_LOG.append({"t": "STAND_DOWN",
+                         "msg": f"STAND_DOWN {pair['base']}/{pair['quote']} " + "; ".join(reasons)})
     if qualified:
         # micro-sizing: target position value in the $0.20–$0.85 micro band,
         # then convert that value into a base `size` at entry price.
@@ -238,10 +252,15 @@ def screen_pair(pair: dict, voters: list) -> dict:
         pos_value = max(MICRO_MIN, min(MICRO_MAX, risk / max(abs(rollup["combined_score"]), 0.35)))
         size = pos_value / pair.get("price", 1.0)
         size = round(size, 6)
-        # 5x cap on position value
+        # 5x cap on position value. `price` is USD per base token in this
+        # paper harness; `cap`/`position_val` are USD. The live venue is
+        # Solana/pump.fun quoting SOL, so feed normalization must convert
+        # the SOL quote to USD before it reaches this function.
         position_val = size * pair.get("price", 1.0)
-        if position_val > cap * 5:
-            size = (cap * 5) / pair.get("price", 1.0)
+        max_value = cap * MAX_POSITION_MULT
+        if position_val > max_value:
+            size = max_value / pair.get("price", 1.0)
+            position_val = max_value
         info = {
             "micro_size": size,
             "position_value": round(position_val, 2),
@@ -270,7 +289,9 @@ def run_pair(pair: dict, voters: list, sim_seed: int = 0) -> dict:
     trader = PaperMarket(seed=sim_seed, trend=market_trend, volatility=market_vol)
     trades = 0
     pnl_total = 0.0
-    for _ in range(200):  # up to 200 simulated ticks
+    ticks = 0
+    for i in range(MAX_TICKS):  # time cap; MAX_TICKS is the single source of truth
+        ticks = i + 1
         res = pos.tick(trader)
         if res["closed"]:
             pnl_total += res["pnl"]
@@ -281,7 +302,9 @@ def run_pair(pair: dict, voters: list, sim_seed: int = 0) -> dict:
     res = {
         "pair": p, "qualified": True, "screened": screen["stage"],
         "exit_reason": pos.exit_reason, "trades": trades, "pnl": round(pnl_total, 4),
-        "entry": entry, "size": size, "price": pos.price,
+        "entry": entry, "size": size, "notional": round(size * entry, 4), "price": pos.price,
+        "ticks": ticks,
+        "rollup": r, "info": screen.get("info", {}),
     }
     FLOW_LOG.append({"t": "INFO", "msg":
         f"POSITION {p['base']}/{p['quote']} closed exit={pos.exit_reason} pnl=${pnl_total:+.4f}"})
@@ -322,18 +345,23 @@ def normalize_pair(p: dict) -> dict:
         "fee": p.get("fee", p.get("creator_fee", 0.003)),
         "age_minutes": p.get("age_minutes", p.get("age_seconds", 0) / 60.0 or 0),
         "narrative": p.get("narrative", ""),
-        "price": p.get("price", 0.0),
+        "rug_risk": p.get("rug_risk", p.get("rug_screen_risk", 0.5)),
+        "trend": p.get("trend"),
+        "volatility": p.get("volatility"),
+        "price": p.get("price") or 1e-6,
     }
 
 
-def simulated_candidates() -> list:
+def simulated_candidates(seed: int = 2) -> list:
     """Deterministic simulated pool = the calibration exercise pool.
 
     Represents the mix of real-pump.fun outcomes the freeze-doc expects a
     calibrated gate to discriminate: green spot tapes vs red/rug tapes vs
-    thin-liquidity rejects. Fixed second-based seed for reproducibility.
+    thin-liquidity rejects. seed=2 is the frozen calibration draw
+    (5/13 qualified, 2/5 wins, 3 stalls); pass another int for out-of-sample.
     """
-    seed = int(datetime.now().strftime("%S")) & 0x3FF
+    # Fixed seed: the calibration pool and its per-index market paths are
+    # reproducible run to run. Do not use wall-clock time here.
     rng = random.Random(seed)
     greens = [
         {"base": "GOBLIN", "quote": "SOL", "liquidity_usd": 3_200_000, "vol24_usd": 2_400_000, "fee": 0.0025, "age_minutes": 5, "narrative": "green", "price": 0.00042},
@@ -352,14 +380,131 @@ def simulated_candidates() -> list:
         {"base": "NEON", "quote": "SOL", "liquidity_usd": 1_200_000, "vol24_usd": 900_000, "fee": 0.0025, "age_minutes": 40, "narrative": "red", "price": 0.00000092},
         {"base": "PUMP", "quote": "SOL", "liquidity_usd": 5_000_000, "vol24_usd": 2_000_000, "fee": 0.003, "age_minutes": 6, "narrative": "green", "price": 0.00016},
     ]
-    # slice deterministically so the broker always sees a mix of candidates.
+    # Fixed shuffle keeps the 13-candidate order reproducible.
     pool = greens + reds
     rng.shuffle(pool)
-    SEED_POOL = {"GOBLIN", "JADECLAW", "FIVE", "GOLD", "MOON", "TITAN", "NIGHT"}
-    pick = [p for p in pool if p["base"] in SEED_POOL]
-    if len(pick) < 5:  # fill with anything remaining for full run
-        pick += [p for p in pool if p["base"] not in SEED_POOL][: 5 - len(pick)]
-    return pick
+    return pool
+
+
+def format_verbose_log(live_now: str, live_results: list, sim_results: list, flow_log=None) -> str:
+    """Render the full audit trail for one paper-only run.
+
+    Every live and simulated pair appears exactly once in its pool block;
+    every qualified pair carries its A3b roll-up; every stand-down carries
+    its concrete reason. No prose is substituted for machine evidence.
+    """
+    flow = FLOW_LOG if flow_log is None else flow_log
+    lines = []
+
+    def add(line: str = "") -> None:
+        lines.append(line)
+
+    add("=" * 74)
+    add("  L Y T A   G R O K   T R A D I N G   D E S K")
+    add("  ROUTE C verbose run log")
+    add("  No real trades, no wallet, no signing. All paper.")
+    add("  This run is observation only. No trades executed.")
+    add("=" * 74)
+    add("  direction       long-only; no shorts, leverage, perps, or OTC")
+    add("  quality screen  age>=2min liq>=$50,000 24h_vol>=$500,000 rug<=0.55 fee<=1.2%")
+    add(f"  capital    ${CAPITAL:.2f} (paper)        micro 0.20-0.85  risk 3%  5x cap")
+    add(f"  consensus  {CONSENSUS_MIN} of {BOT_COUNT} (A3b)   |score|>={SIGNAL_GATE}")
+    add("  exits      +3% target / -35% stop / -30% trailing / 30s stall / 200-tick cap")
+    add("-" * 74)
+    add(f"  Start {live_now}")
+    add("")
+
+    def dump_pool(title: str, results: list) -> None:
+        add(title)
+        add("-" * 74)
+        for i, x in enumerate(results, start=1):
+            p = x["pair"]
+            status = "QUALIFIED -> simulated position" if x["qualified"] else "stand-down"
+            add(f"  [{i:2d}] {p['base']}/{p['quote']:9s}  {status}")
+        add("")
+
+    dump_pool("[POOL 1] LIVE DEX observation (read-only, zero-burn)", live_results)
+    dump_pool("[POOL 2] calibrated simulated pool (deterministic, zero-burn)", sim_results)
+
+    add("VERBOSE PER-VOTER ENTRIES (A3b consensus)")
+    add("-" * 74)
+    for v in flow:
+        if v["t"] == "VOTE":
+            add(f"  {v['msg']}")
+    add("")
+
+    add("OPERATIONAL EVENTS (WARN / INFO)")
+    add("-" * 74)
+    events = [v for v in flow if v["t"] in ("WARN", "INFO")]
+    if events:
+        for v in events:
+            add(f"  {v['msg']}")
+    else:
+        add("  (none)")
+    add("")
+
+    add("QUALIFIED VOTES (A3b evidence)")
+    add("-" * 74)
+    qualified = any(x["qualified"] for x in live_results) or any(x["qualified"] for x in sim_results)
+    if not qualified:
+        add("  (none)")
+    for label, results in (("LIVE", live_results), ("SIM", sim_results)):
+        for x in results:
+            if not x["qualified"]:
+                continue
+            p = x["pair"]
+            roll = x.get("rollup") or {}
+            # Always over the full roster; never over the vote floor or a
+            # signal count. A qualified pair reading 7/7 is a false consensus.
+            denom = BOT_COUNT
+            add(f"  [{label}] {p['base']}/{p['quote']}: consent={roll.get('consent')}/{denom} "
+                f"score={roll.get('combined_score', 0):+.3f} tag={roll.get('tag') or '-'}")
+    add("")
+
+    add("STANDBY / NON-QUALIFIED (evidence-based rejection)")
+    add("-" * 74)
+    standdowns = [(label, x) for label, results in (("LIVE", live_results), ("SIM", sim_results))
+                  for x in results if not x["qualified"]]
+    if not standdowns:
+        add("  (none)")
+    for label, x in standdowns:
+        p = x["pair"]
+        add(f"  [{label}] {p['base']}/{p['quote']}:")
+        for r in x["reasons"]:
+            add(f"      - {r}")
+    add("")
+
+    add("PER-PAIR RESULTS (CLOSED)")
+    add("-" * 74)
+    closed = []
+    for label, results in (("LIVE", live_results), ("SIM", sim_results)):
+        for x in results:
+            if x["qualified"] and x.get("exit_reason"):
+                closed.append((label, x))
+    if not closed:
+        add("  (none)")
+    for label, x in closed:
+        p = x["pair"]
+        roll = x.get("rollup") or {}
+        # Denominator is always the full roster (8), never the vote floor or a
+        # signal count. Consent/8 is what "7 of 8" means; consent/7 would
+        # make a qualified pair look unanimous.
+        denom = BOT_COUNT
+        add(f"  [{label}] {p['base']}/{p['quote']}: entry={x['entry']:.6e} exit={x['price']:.6e} "
+            f"notional=${x['notional']:.2f} size={x['size']:.0f}base pnl=${x['pnl']:+.4f} "
+            f"exit={x['exit_reason']} ticks={x.get('ticks')} "
+            f"score={roll.get('combined_score', 0):+.3f} "
+            f"consent={roll.get('consent')}/{denom}")
+    add("")
+    exit_counts = {r: sum(1 for _, x in closed if x.get("exit_reason") == r)
+                   for r in {x.get("exit_reason") for _, x in closed}}
+    add("EXIT REASONS (CLOSED): " +
+        (", ".join(f"{k}={exit_counts[k]}" for k in sorted(exit_counts)) if exit_counts else "none"))
+    if closed:
+        add(f"  closed trades: {len(closed)} | realized P&L: ${sum(x['pnl'] for _, x in closed):+.4f}")
+    add("")
+    add("(paper run only; no real trades, no commit/push per freeze lock)")
+    return "\n".join(lines) + "\n"
 
 
 # ————————————————————————————————————————————————————————————————————
@@ -371,9 +516,11 @@ def main() -> int:
     print("  ROUTE C — paper-only calibrated execution (observation only)")
     print("  No real trades, no wallet, no signing. All paper.")
     print("=" * 74)
+    print(f"  direction       long-only; no shorts, leverage, perps, or OTC")
+    print(f"  quality screen  age>=2min liq>=$50,000 24h_vol>=$500,000 rug<=0.55 fee<=1.2%")
     print(f"  capital    ${CAPITAL:.2f}  (paper)        micro-size {MICRO_MIN:.2f}–{MICRO_MAX:.2f}  risk 3%  5× cap")
-    print(f"  consensus  {CONSENSUS_MIN} votes (A3b)   entry gate |score|>={SIGNAL_GATE}")
-    print(f"  exits      +3% / -35% stop / -30% trailing / 30s stall / bc_drop")
+    print(f"  consensus  {CONSENSUS_MIN} of {BOT_COUNT} (A3b)   entry gate |score|>={SIGNAL_GATE}")
+    print(f"  exits      +3% target / -35% stop / -30% trailing / 30s stall / 200-tick cap")
     print("-" * 74)
     live_now = datetime.now().strftime('%H:%M:%S')
     print(f"  Start {live_now}   pools:  live DEX scan + calibrated simulated pool")
@@ -434,50 +581,7 @@ def main() -> int:
         os.path.dirname(os.path.abspath(__file__)),
         f"ROUTE_C_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log")
     with open(log_path, "w") as _lf:
-        _lf.write("=" * 74 + "\n")
-        _lf.write("  L Y T A   G R O K   T R A D I N G   D E S K\n")
-        _lf.write("  ROUTE C verbose run log\n")
-        _lf.write("  No real trades, no wallet, no signing. All paper.\n")
-        _lf.write("=" * 74 + "\n")
-        _lf.write(f"  capital    ${CAPITAL:.2f} (paper)        micro 0.20-0.85  risk 3%  5x cap\n")
-        _lf.write("  consensus  " + str(CONSENSUS_MIN) + " votes (A3b)   |score|>=" + str(SIGNAL_GATE) + "\n")
-        _lf.write("  exits      +3% target / -35% stop / -30% trailing / 30s stall / bc_drop\n")
-        _lf.write("-" * 74 + "\n")
-        _lf.write(f"  Start {live_now}\n\n")
-        _lf.write("[POOL 1] LIVE DEX observation (read-only, zero-burn)\n")
-        _lf.write("-" * 74 + "\n")
-        for i, x in enumerate(live_results, start=1):
-            status = "QUALIFIED → simulated position" if x["qualified"] else "stand-down"
-            _lf.write(f"  [{i:2d}] {x['pair']['base']}/{x['pair']['quote']:9s}  {status}\n")
-        _lf.write("\n[POOL 2] calibrated simulated pool (deterministic, zero-burn)\n")
-        _lf.write("-" * 74 + "\n")
-        for i, x in enumerate(sim_results, start=1):
-            status = "QUALIFIED → simulated position" if x["qualified"] else "stand-down"
-            _lf.write(f"  [{i:2d}] {x['pair']['base']}/{x['pair']['quote']:9s}  {status}\n")
-        _lf.write("\nVERBOSE PER-VOTER ENTRIES (A3b consensus)\n")
-        _lf.write("-" * 74 + "\n")
-        for v in FLOW_LOG:
-            if v["t"] == "VOTE":
-                _lf.write(f"  {v['msg']}\n")
-        _lf.write("\nQUALIFIED VOTES (A3b evidence)\n")
-        _lf.write("-" * 74 + "\n")
-        for x in sim_results:
-            if not x["qualified"]:
-                continue
-            roll = x.get("rollup") or {}
-            print(f"  {x['pair']['base']}/{x['pair']['quote']}: consent={roll.get('consent')}/{CONSENSUS_MIN} score={roll.get('combined_score', 0):+.3f} tag={roll.get('tag') or '-'}", file=_lf)
-        _lf.write("\nSTANDBY / NON-QUALIFIED (evidence-based rejection)\n")
-        _lf.write("-" * 74 + "\n")
-        for x in sim_results:
-            if not x["qualified"]:
-                _lf.write(f"  {x['pair']['base']}/{x['pair']['quote']}:\n")
-                for r in x["reasons"]:
-                    _lf.write(f"      - {r}\n")
-        closed = [x for x in sim_results if x["qualified"] and x.get("exit_reason")]
-        exit_counts = {r: sum(1 for x in closed if x.get("exit_reason") == r) for r in
-                       {x.get("exit_reason") for x in closed}}
-        _lf.write("\nEXIT REASONS (CLOSED): " + ", ".join(f"{k}={exit_counts.get(k, 0)}" for k in sorted(exit_counts)) + "\n")
-        _lf.write("\n(route C commit SHA 7491bac / 415fbb3 in sync with GitHub)\n")
+        _lf.write(format_verbose_log(live_now, live_results, sim_results))
     print(f"  verbose log written: {log_path}")
     return 0
 

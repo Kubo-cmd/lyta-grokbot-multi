@@ -33,6 +33,17 @@ A **12-agent spot trading desk** on **OpenBot** (local, localhost:5173), with Gr
 
 **Best option:** run **(A)** to start — it is free and returns results today. Keep **(B)** for the long-term desk (cloud stays up, real Grok-Bot advisory once a token is wired). Both read the same shared paper simulator, so switching costs nothing.
 
+## Route C — the paper-only pump.fun desk (what it trades)
+
+`pumpfun_phase3_calibrated_run.py` is the Phase 3 paper harness. Its full contract is `TRADE_SPEC.md`; the one-line version:
+
+- **Buys:** long-only, fresh pump.fun tokens that pass the quality screen (age ≥ 2 min, liquidity ≥ $50,000, 24h volume ≥ $500,000, rug risk ≤ 0.55, fee ≤ 1.2%) **and** the A3b gate (7 of 8 consent, |combined_score| ≥ 0.35, no blocking tag).
+- **Sizes:** $0.20–$0.85 notional per paper position from $6.00 paper capital (5× $30 cap as a guard above the band).
+- **Exits:** +3% target gain, −35% stop loss, −30% trailing, a 12-tick stall, or a 200-tick time cap.
+- **Does not trade:** anything that fails either gate, shorts/leverage/perps/OTC, or real capital. No order is sent anywhere; no wallet, no signing.
+
+Run it with `python3 pumpfun_phase3_calibrated_run.py` — it prints the per-pair results and writes a verbose `ROUTE_C_*.log` with every voter, stand-down reason, and closed-trade P&L. Verify the contract with `python3 -m pytest tests/test_phase3_trade_spec.py -q` (14 checks: frozen constants, the 8-distinct-bot roster, the 13-candidate composition, the 5/13 qualification, the 2/5 win count, the micro-band sizing, exit triggers, the `MAX_TICKS` cap, the observation-only log declaration, roster-sized consent (`consent/8`), the absence of `bc_drop`, and the quality-screen rejects).
+
 ## 🚀 Quick start — how this repo is run (one canonical stack)
 
 ```bash

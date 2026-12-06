@@ -21,7 +21,7 @@ Anything that could publish, schedule, sign, or move capital requires explicit
 user approval first. Paper-sim runs do not.
 
 ## Verify before trusting
-`make tests` → **3 failed / 91 passed** (94 collected). The pre-existing
-tight-lock slots in `tests/test_tightened_gates.py` are intentionally left as-is
-(do not strip settings to force green). `make tests-smoke` is the 9-test green
+`make tests` → **201 passed**. The pre-existing tight-lock slots in
+`tests/test_tightened_gates.py` are passing; do not strip settings to force green.
+`make tests-smoke` is the 9-test green
 health check; `make research-x20` validates the 20-row / 10-source matrix.
