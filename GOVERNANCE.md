@@ -5,8 +5,7 @@
 ## Mode (hard guardrails, always on)
 - **Paper-only / observation-only.** No real trades, no wallet import, no signing,
   no order execution. No capital is at risk.
-- **Zero-burn.** Every run is a tiny $0.20–$0.85 micro-position at ~3% risk
-  (~12-bot consensus). No live, no cron, no scheduled/capital-moving jobs.
+- **Zero-burn.** The active paper desk runs a tiny 0.05 SOL micro-position at 3% risk under the frozen 7/12 gate. No live, no cron, no scheduled/capital-moving jobs.
 - **Read-only, observation-first.** All token monitoring is simulation; logs are
   verbose; stand-down reasons are logged per vote.
 
@@ -21,7 +20,7 @@ Anything that could publish, schedule, sign, or move capital requires explicit
 user approval first. Paper-sim runs do not.
 
 ## Verify before trusting
-`make tests` → **201 passed**. The pre-existing tight-lock slots in
+`make tests` → **214 passed** (205 in `tests/` + 9 paper-desk adapter). The pre-existing tight-lock slots in
 `tests/test_tightened_gates.py` are passing; do not strip settings to force green.
 `make tests-smoke` is the 9-test green
 health check; `make research-x20` validates the 20-row / 10-source matrix.

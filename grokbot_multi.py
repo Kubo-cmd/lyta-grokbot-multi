@@ -33,14 +33,15 @@ Run:
   python3 grokbot_multi.py viable_test
 """
 
-import os
-import sys
-import time
-import random
 import csv
 import json
+import os
+import random
+import sys
+import time
+from collections import Counter
 from dataclasses import dataclass, field, asdict
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 from datetime import datetime
 
 # ── Shared paper-only run engine for BOTH desks (OpenBot + Grok-Bot) ─────────
@@ -54,58 +55,77 @@ if _CORE_SPEC is None:
 _CORE_MOD = _ilu.module_from_spec(_CORE_SPEC)
 sys.modules["lyta_grok_desk_paper_core"] = _CORE_MOD
 _CORE_SPEC.loader.exec_module(_CORE_MOD)
-from lyta_grok_desk_paper_core import PaperDesk, Signal
+from lyta_grok_desk_paper_core import PaperDesk, Signal, PAPER_MAX_POSITIONS
 
 # === Branding ===
 BRAND = "LYTA GROKBOT MULTI • AUTONOMOUS PAPER TRADER"
 MODE = "MULTI-BOT GROK SYSTEM — PAPER ONLY (ZERO BURN)"
 
 # === Shared constants (from desk logic) ===
-START_EQUITY = 280.0
+# Paper-run capital. The video/spec pilot is a $2-$6 micro desk; 6.0 is the
+# top of that band and keeps a tradeable sample without risking real capital.
+START_EQUITY = 6.0
 MAX_POSITION_PCT = 0.08  # Video-aligned: 8% max size
+# One committee position is capped at a $0.85 micro lot. At START_EQUITY=6 the
+# 8% profile size ($0.48) is already under the cap; the cap only matters if
+# someone raises the desk capital, so a single token can never become a
+# $8 position on a $100 pilot by accident.
+MAX_COMMITTEE_NOTIONAL = 0.85
+# The shared core defaults to a $25 floor for the $100 OpenBot pilot. This
+# desk is $6, so its floor must scale down (half of opening capital) or the
+# first buy is silently blocked by a guard written for a different desk.
+MIN_EQUITY_GROKBOT = min(25.0, START_EQUITY * 0.5)
+# Position floor scales with capital: ~1% of equity, never below a $0.20 micro
+# lot. An absolute $5 floor silently disabled small-sizing bots (and any
+# $100-capital run) while looking like a legitimate minimum.
+MIN_PAPER_NOTIONAL = 0.20
+MIN_POSITION_PCT = 0.01
+# Exit targets are expressed as R multiples of the hard stop, not fixed percent
+# moves. 1.5R keeps a micro-cap paper desk in a realistic win-rate band (roughly
+# 40% wins with a 6% stop) instead of needing a 40-75% rally to exit.
+TP_R_MULTIPLE = 1.5
+
+# Gate knobs: the desk requires 7 of 12 buy votes by default; the 5+ rule is
+# a floor, so PAPER_CONSENSUS_MIN=5 is the documented loosest setting.
+PAPER_CONSENSUS_MIN = int(os.environ.get("PAPER_CONSENSUS_MIN", "7"))
+PAPER_SIGNAL_GATE = float(os.environ.get("PAPER_SIGNAL_GATE", "0.35"))
 
 # === Bot-specific risk parameters (multi-bot core) ===
 # Tuned closer to video: baseline ~ -6% hard stop, strict 8% sizing
-# Expanded to 9 personalities for fuller autonomous desk
+# Expanded to 12 personalities for a fuller autonomous desk
 BOT_PROFILES = {
     "SCOUT": {
         "hard_stop": -0.065,   # close to video -6%
-        "chatbot_tp": 0.52,
         "trailing_trigger": 0.09,
         "max_rug_tolerance": 0.55,
         "position_mult": 1.10
     },
     "FILTER": {
         "hard_stop": -0.055,
-        "chatbot_tp": 0.42,
         "trailing_trigger": 0.14,
         "max_rug_tolerance": 0.22,
         "position_mult": 0.70   # very conservative
     },
     "ANALYST": {
         "hard_stop": -0.06,
-        "chatbot_tp": 0.50,
         "trailing_trigger": 0.15,
         "max_rug_tolerance": 0.32,
         "position_mult": 0.80
     },
     "DEV_WATCH": {
         "hard_stop": -0.06,
-        "chatbot_tp": 0.52,
         "trailing_trigger": 0.11,
         "max_rug_tolerance": 0.52,
         "position_mult": 1.0
     },
     "CONVICTION": {
         "hard_stop": -0.05,
-        "chatbot_tp": 0.48,
         "trailing_trigger": 0.17,
         "max_rug_tolerance": 0.35,
         "position_mult": 0.85
     },
     "MOMENTUM": {
         "hard_stop": -0.062,
-        "chatbot_tp": 0.58,
         "trailing_trigger": 0.10,
         "max_rug_tolerance": 0.45,
         "position_mult": 0.95
@@ -113,21 +133,18 @@ BOT_PROFILES = {
     # === NEW: even more bots per user request ===
     "SCALPER": {
         "hard_stop": -0.045,   # tighter for quick scalps
-        "chatbot_tp": 0.22,    # small fast targets
         "trailing_trigger": 0.08,
         "max_rug_tolerance": 0.40,
         "position_mult": 0.65
     },
     "CONTRARIAN": {
         "hard_stop": -0.07,
-        "chatbot_tp": 0.65,    # waits for bigger moves against crowd
         "trailing_trigger": 0.20,
         "max_rug_tolerance": 0.50,
         "position_mult": 0.75
     },
     "TREND": {
         "hard_stop": -0.055,
-        "chatbot_tp": 0.75,    # rides stronger trends longer
         "trailing_trigger": 0.12,
         "max_rug_tolerance": 0.42,
         "position_mult": 1.05
@@ -135,21 +152,18 @@ BOT_PROFILES = {
     # === Oren-inspired agentic bots (tokenized stock / portfolio / execution focus) ===
     "RESEARCHER": {
         "hard_stop": -0.055,
-        "chatbot_tp": 0.68,
         "trailing_trigger": 0.18,
         "max_rug_tolerance": 0.35,
         "position_mult": 0.90
     },
     "PORTFOLIO": {
         "hard_stop": -0.08,
-        "chatbot_tp": 0.45,
         "trailing_trigger": 0.15,
         "max_rug_tolerance": 0.60,
         "position_mult": 0.55   # acts as risk overlay / smaller sizing
     },
     "EXECUTOR": {
         "hard_stop": -0.04,
-        "chatbot_tp": 0.38,
         "trailing_trigger": 0.10,
         "max_rug_tolerance": 0.30,
         "position_mult": 0.85
@@ -168,6 +182,7 @@ class Position:
     liquidity_usd: float = 4500.0
     volume_5m: float = 1200.0
     bot: str = "GROK"
+    voters: Tuple[str, ...] = ()
 
 
 @dataclass
@@ -177,6 +192,7 @@ class DeskState:
     trades: List[Dict] = field(default_factory=list)
     logs: List[str] = field(default_factory=list)
     grok_committee_advice: List[float] = field(default_factory=list)
+    next_pos_id: int = 1
 
 
 def realistic_price_move(liquidity_usd: float = 5000.0, volume_5m: float = 1000.0) -> float:
@@ -327,8 +343,18 @@ def _grok_committee_score(survivor: dict) -> Optional[float]:
     return _grokbot.GROK_BOT_SCORE(survivor.get("symbol", ""), survivor)
 
 
-def paper_buy(state: DeskState, survivor: dict, bot_name: str) -> bool:
-    if len(state.open_positions) >= 4 or state.equity <= 25:
+def paper_buy(state: DeskState, survivor: dict, bot_name: str,
+              voters: Tuple[str, ...] = ()) -> bool:
+    """Open the committee's one position for `survivor`.
+
+    `bot_name` is the lead (the highest-conviction buy voter); `voters` records
+    every bot that voted buy on the same token. A committee position is one
+    shared risk, not one small position per voter — otherwise a 7/12 vote opens
+    seven independent 8% bets and "consensus" becomes eight unregulated
+    concentrated bets.
+    """
+    voters = tuple(voters) or (bot_name,)
+    if len(state.open_positions) >= PAPER_MAX_POSITIONS or state.equity <= MIN_EQUITY_GROKBOT:
         return False
 
     liq = float(survivor.get("liquidity", 2500.0))
@@ -337,28 +363,43 @@ def paper_buy(state: DeskState, survivor: dict, bot_name: str) -> bool:
 
     max_liq_size = liq * 0.035
     base_size = state.equity * MAX_POSITION_PCT * prof.get("position_mult", 1.0)
-    size = min(base_size, max_liq_size, 45.0)
+    size = min(base_size, max_liq_size, MAX_COMMITTEE_NOTIONAL, 45.0)
+    # The $0.85 committee cap makes an absolute 5%-of-equity floor impossible
+    # on a larger desk, so scale the floor down to half the cap. It never
+    # exceeds the cap and still rejects dust on the micro pilot.
+    min_size = max(
+        MIN_PAPER_NOTIONAL,
+        min(state.equity * MIN_POSITION_PCT, MAX_COMMITTEE_NOTIONAL * 0.5),
+    )
 
-    if size < 5.0:
+    if size < min_size:
         return False
 
     price = max(0.0000001, survivor.get("price", 0.00001) or random.uniform(0.000005, 0.0008))
 
     slippage = random.uniform(0.02, 0.08)
-    fee_pct = 0.015
-    effective_size = size * (1 - slippage - fee_pct)
-
-    pos_id = f"{survivor['symbol']}_{int(time.time()*1000)}_{bot_name[:3]}"
+    # `size` is the gross capital allocated. The entry slippage is in
+    # entry_price; the 1.5% entry fee is charged with the exit PnL so the
+    # equity roll-forward balances exactly (no silent per-trade leak).
+    if hasattr(state, "next_pos_id"):
+        pos_id = f"{survivor['symbol']}_{state.next_pos_id}_{bot_name[:3]}"
+        state.next_pos_id += 1
+    else:
+        # Standalone DeskState: count open + closed entries, which is monotonic
+        # for this engine (closed positions move to state.trades, never vanish).
+        pos_id = (f"{survivor['symbol']}_"
+                  f"{len(state.open_positions) + len(state.trades) + 1}_{bot_name[:3]}")
     state.open_positions[pos_id] = Position(
         symbol=survivor["symbol"],
         entry_price=price * (1 + slippage),
-        size=effective_size,
+        size=size,
         high_water=price * (1 + slippage),
         entry_time=datetime.now().isoformat(),
         analyst_score=survivor.get("analyst_score", 0.8),
         liquidity_usd=liq,
         volume_5m=vol,
-        bot=bot_name
+        bot=bot_name,
+        voters=voters
     )
     state.equity -= size
     return True
@@ -372,41 +413,73 @@ def manage_risk_autonomous(state: DeskState):
 
         liq = getattr(pos, "liquidity_usd", 4500.0)
         vol = getattr(pos, "volume_5m", 1200.0)
+        # Ticks are the unit of time. A tick that gaps through the stop is
+        # filled at the stop price (paper model), and a tick that overshoots
+        # the target is filled at the target, so the risk limits are real.
+        stop_pct = prof["hard_stop"]
+        target_pct = abs(stop_pct) * TP_R_MULTIPLE
         move = realistic_price_move(liquidity_usd=liq, volume_5m=vol)
-        current_price = pos.entry_price * (1 + move)
-        pnl_pct = (current_price - pos.entry_price) / pos.entry_price
-        pos.high_water = max(pos.high_water, current_price)
+        end_price = pos.entry_price * (1 + move)
+        pnl_pct = (end_price - pos.entry_price) / pos.entry_price
+        pos.high_water = max(pos.high_water, end_price)
 
         exit_reason = ""
-        if pnl_pct <= prof["hard_stop"]:
-            exit_reason = f"hard stop {int(prof['hard_stop']*100)}%"
-        elif pnl_pct >= prof["chatbot_tp"]:
-            exit_reason = "chatbot 1.5x TP"
-        elif pnl_pct >= prof["trailing_trigger"] and current_price < pos.high_water * 0.94:
+        fill_pct = pnl_pct
+        if pnl_pct <= stop_pct:
+            fill_pct = stop_pct
+            exit_reason = f"hard stop {int(stop_pct*100)}%"
+        elif pnl_pct >= target_pct:
+            fill_pct = target_pct
+            exit_reason = f"{TP_R_MULTIPLE:g}R target"
+        elif pnl_pct >= prof["trailing_trigger"] and end_price < pos.high_water * 0.94:
+            fill_pct = pnl_pct
             exit_reason = "trailing stop"
         elif random.random() < 0.08:
+            fill_pct = pnl_pct
             exit_reason = "take profit"
 
         if exit_reason:
             exit_slip = random.uniform(0.01, 0.05)
             exit_fee = 0.01
-            adjusted_pnl_pct = pnl_pct * (1 - exit_slip - exit_fee)
-            pnl = pos.size * adjusted_pnl_pct
+            exit_price = pos.entry_price * (1 + fill_pct)
+            # Net of the 1.5% entry fee and both exit costs. The position size
+            # is the gross allocation, so this is the true PnL on capital.
+            entry_fee = 0.015
+            net_pnl_pct = fill_pct - entry_fee - exit_slip - exit_fee
+            # Round once and credit that same ledger amount to equity; otherwise
+            # a trade report can disagree with the equity roll-forward by a cent.
+            pnl = round(pos.size * net_pnl_pct, 2)
 
             state.equity += pos.size + pnl
             state.trades.append({
                 "symbol": pos.symbol,
-                "pnl": round(pnl, 2),
-                "pnl_pct": round(adjusted_pnl_pct * 100, 1),
+                "pnl": pnl,
+                "pnl_pct": round(net_pnl_pct * 100, 1),
                 "reason": exit_reason,
                 "entry_price": round(pos.entry_price, 8),
-                "exit_price": round(current_price, 8),
+                "exit_price": round(exit_price, 8),
                 "bot": bot_name,
+                "voters": list(pos.voters) if pos.voters else (bot_name,),
                 "simulated_fees_slippage_applied": True
             })
             to_close.append(pid)
     for pid in to_close:
         state.open_positions.pop(pid, None)
+
+
+def open_position_cost(state: DeskState) -> float:
+    """Cost basis of all open positions (paper-only; no fabricated marks)."""
+    return sum(p.size for p in state.open_positions.values())
+
+
+def equity_at_cost(state: DeskState) -> float:
+    """Cash plus open positions at cost basis.
+
+    The cash balance alone drops when a position is opened, so a step line that
+    prints only cash makes a healthy open position look like a loss. Report
+    total equity at cost, and keep the cash balance visible next to it.
+    """
+    return state.equity + open_position_cost(state)
 
 
 def export_equity_curve(state: DeskState, start_equity: float):
@@ -443,13 +516,17 @@ def export_grok_signals(state: DeskState, bots: list):
         }
         signals.append(signal)
 
-    final_equity = START_EQUITY + sum(float(t["pnl"]) for t in state.trades)
+    final_equity = equity_at_cost(state)
+    cash_equity = state.equity
+    open_cost = open_position_cost(state)
     _grok_board = [float(s) for s in state.grok_committee_advice if s is not None]
     with open("grok_signals_for_real_bot.json", "w") as f:
         json.dump({
             "generated": datetime.now().isoformat(),
             "total_trades": len(state.trades),
             "current_equity": round(final_equity, 2),
+            "cash_equity": round(cash_equity, 2),
+            "open_position_cost": round(open_cost, 2),
             "agents": [b.name for b in bots],
             "signals": signals,
             "grok_committee_board": _grok_board,
@@ -459,9 +536,74 @@ def export_grok_signals(state: DeskState, bots: list):
     print(f"[export] grok_signals_for_real_bot.json ({len(bots)} agents)")
 
 
-def run_autonomous_grok_bots(steps: int = 18):
-    START_EQUITY = 100.0
-    desk = PaperDesk(name="GrokBot", capital=START_EQUITY)
+def build_votes(bots, survivor: dict) -> Dict[str, Signal]:
+    """Build one vote per bot, all against the SAME survivor.
+
+    Every bot must see the same token. Sampling a fresh survivor per bot would
+    turn a per-token consensus into twelve unrelated opinions, and the A3b
+    gate would be averaging a vote across coins nobody traded.
+    """
+    votes: Dict[str, Signal] = {}
+    for bot in bots:
+        decided = bot.decide(survivor)
+        votes[bot.name] = Signal(
+            name=bot.name,
+            kind="buy" if decided else "pass",
+            score=1.0 if decided else 0.0,
+        )
+    return votes
+
+
+def _committee_lead(buy_bots: List[GrokBot]) -> GrokBot:
+    """One lead bot per token, chosen by conviction then position size.
+
+    The lead's profile governs the committee position's risk. Recording every
+    voter is what makes the vote auditable; opening a position for each voter
+    would turn consensus into many independent bets.
+    """
+    return max(
+        buy_bots,
+        key=lambda b: (round(b.conviction, 6),
+                       BOT_PROFILES.get(b.name, {}).get("position_mult", 1.0)),
+    )
+
+
+def execute_buys(desk: DeskState, pair: dict, bots, votes: Dict[str, Signal]) -> list:
+    """Execute the buy votes for `pair` as ONE committee position.
+
+    Returns the name of the lead bot that opened the position (empty list if
+    the committee stood down or the size floor/position cap blocked it).
+    """
+    buy_bots = [
+        b for b in bots
+        if votes.get(b.name) is not None and votes[b.name].kind == "buy"
+    ]
+    if not buy_bots:
+        return []
+
+    lead = _committee_lead(buy_bots)
+    voters = tuple(b.name for b in buy_bots)
+    if not paper_buy(desk, pair, lead.name, voters=voters):
+        return []
+    lead.trades_made += 1
+    return [lead.name]
+
+
+def run_autonomous_grok_bots(steps: int = 80):
+    """Run a short autonomous paper session and print a full report.
+
+    The seed makes the simulation reproducible: the same step count and
+    PAPER_SEED produce the same trade sequence, so a paper run can be audited
+    instead of being a one-off sample.
+    """
+    seed = int(os.environ.get("PAPER_SEED", "0"))
+    random.seed(seed)
+    desk = PaperDesk(name="GrokBot", capital=START_EQUITY,
+                     min_equity=MIN_EQUITY_GROKBOT,
+                     consensus_min=PAPER_CONSENSUS_MIN,
+                     signal_gate=PAPER_SIGNAL_GATE)
+    print(f"=== AUTONOMOUS GROK BOTS | {steps} steps | paper seed {seed} | "
+          f"gate {PAPER_CONSENSUS_MIN} votes @ {PAPER_SIGNAL_GATE:g} | PAPER ONLY ===")
 
     bots = [
         GrokBot("SCOUT", "scout", conviction=0.70),
@@ -481,76 +623,67 @@ def run_autonomous_grok_bots(steps: int = 18):
 
     for step in range(steps):
         survivors = load_survivors(10)
-
-        # One shared vote from all 12 bots (each samples one survivor).
-        votes = {}
-        for bot in bots:
-            surv = random.choice(survivors) if survivors else {}
-            decided = bot.decide(surv)
-            votes[bot.name] = Signal(name=bot.name, kind="buy" if decided else "pass",
-                                      score=1.0 if decided else 0.0)
+        # One market pair per tick: every bot votes on the SAME token and every
+        # buy executes on that same token. Sampling a fresh survivor per bot
+        # would make "consensus" a vote across different coins.
+        current_pair = survivors[0] if survivors else {"symbol": "GOBLIN"}
+        votes = build_votes(bots, current_pair)
 
         # Shared engine: BOTH desks call the SAME PaperDesk.run_tick. Only the
         # advisory source differs vs OpenBot — here it is the Grok-Bot committee
         # plug, which stands down (None) when no token is configured and never
         # fabricates. Neutral on stand-down; bot heuristics still run.
-        def _vote_fn(pair):
+        def _vote_fn(pair_arg):
+            # A vote set is only valid for the token it was taken on.
+            if pair_arg.get("symbol") != current_pair.get("symbol"):
+                return {}
             return votes
 
-        def _advice_fn(pair, votes=None):
-            board = [_grok_committee_score(s) for s in survivors]
-            board = [s for s in board if s is not None]
-            if not board:
+        def _advice_fn(pair_arg, votes=None):
+            # The committee may only score the token the desk is about to
+            # execute. Averaging committee scores across unrelated survivors
+            # would be another cross-coin "consensus" and could stand down or
+            # advise a pair the bots never voted on.
+            if pair_arg.get("symbol") != current_pair.get("symbol"):
                 return None
-            return round(sum(board) / len(board), 4)
+            score = _grok_committee_score(pair_arg)
+            return None if score is None else round(score, 4)
 
-        def _execute_fn(pair, direction, gate):
-            _act = []
-            for bot in bots:
-                if votes.get(bot.name) and votes[bot.name].kind == "buy":
-                    surv = random.choice(survivors) if survivors else {}
-                    if paper_buy(desk, surv, bot.name):
-                        bot.trades_made += 1
-                        _act.append(bot.name)
+        def _execute_fn(pair_arg, direction, gate):
+            if pair_arg.get("symbol") != current_pair.get("symbol"):
+                return {"executed": False, "source": "paper", "reason": "pair mismatch"}
+            _act = execute_buys(desk, current_pair, bots, votes)
             if _act:
                 return {"executed": True, "source": "paper", "bots": _act,
-                        "trade": {"symbol": pair.get("symbol", "GOBLIN")}}
+                        "trade": {"symbol": current_pair.get("symbol", "GOBLIN")}}
             return {"executed": False, "source": "paper", "reason": "no buy vote"}
 
-        pair = survivors[0] if survivors else {"symbol": "GOBLIN"}
         result = desk.run_tick(
-            pair,
+            current_pair,
             narrative="Grok-Bot committee advisory plug (paper-only, stand-down w/o token)",
             vote_fn=_vote_fn,
             advice_fn=_advice_fn,
             execute_fn=_execute_fn,
         )
 
-        if result.get("executed"):
-            _act = result.get("bots") or []
-            desk.trades.append({
-                "bot": _act[0] if _act else "GROK-BOT",
-                "symbol": pair.get("symbol", "GOBLIN"),
-                "pnl": 0.0,
-                "pnl_pct": 0.0,
-                "entry_price": pair.get("price", 0),
-                "exit_price": pair.get("price", 0),
-                "reason": "paper buy",
-                "bot_name": _act,
-            })
-        else:
+        # run_tick already counts gate/guard stand-downs. Only an executor-level
+        # decline (position cap filled, equity floor) needs this extra count.
+        if not result.get("executed") and result.get("gate_passed"):
             desk.stand_downs += 1
 
         # Re-run unsupervised risk management on the shared state.
         manage_risk_autonomous(desk)
 
         is_pump_count = sum(1 for s in survivors if s.get("is_pump"))
-        print(f"Step {step+1}/{steps} | Equity ${desk.equity:.2f} | "
-              f"Open: {len(desk.open_positions)} | Agents: {len(bots)} | is_pump: {is_pump_count}")
+        print(f"Step {step+1}/{steps} | Equity ${equity_at_cost(desk):.2f} | "
+              f"Cash ${desk.equity:.2f} | Open: {len(desk.open_positions)} | "
+              f"Agents: {len(bots)} | is_pump: {is_pump_count}")
 
         if step % 3 == 0 and desk.trades:
             last = desk.trades[-1]
-            print(f"  Last: {last['bot']} {last['symbol']} {last['reason']} PnL {last['pnl']:+.2f}")
+            voters = last.get("voters") or (last["bot"],)
+            print(f"  Last: {last['bot']} {last['symbol']} {last['reason']} "
+                  f"PnL {last['pnl']:+.2f} | voters {len(voters)}")
 
         # Enhanced terminal desk dashboard (Oren-style agentic terminal feel)
         if (step + 1) % 5 == 0:
@@ -560,10 +693,13 @@ def run_autonomous_grok_bots(steps: int = 18):
                 active[b] = active.get(b, 0) + 1
             status = " | ".join(f"{k[:4]}:{v}" for k, v in sorted(active.items())[:7])
             open_count = len(desk.open_positions)
-            equity_str = f"${desk.equity:.2f}"
-            print(f"  [DESK] Agents active: {status} | Open:{open_count} | Equity {equity_str}")
+            equity_str = f"${equity_at_cost(desk):.2f}"
+            print(f"  [DESK] Agents active: {status} | Open:{open_count} | Equity {equity_str} (cash ${desk.equity:.2f})")
 
-        time.sleep(0.4)
+        # 0.4s/step makes a live-feel 80-step walk 32s. Batch/tuning runs set
+        # PAPER_FAST=1 to skip the cadence; paper results are identical.
+        if not os.environ.get("PAPER_FAST"):
+            time.sleep(0.4)
 
     # Exports (pure stdlib)
     if desk.trades:
@@ -579,30 +715,35 @@ def run_autonomous_grok_bots(steps: int = 18):
     # Summary
     wins = sum(1 for t in desk.trades if t["pnl"] > 0)
     total_pnl = sum(t["pnl"] for t in desk.trades)
-    one_five_x = sum(1 for t in desk.trades if "1.5x" in t["reason"])
+    tp_label = f"{TP_R_MULTIPLE:g}R target"
+    tp_hits = sum(1 for t in desk.trades if t["reason"] == tp_label)
 
     print(f"\n=== AUTONOMOUS GROK BOTS COMPLETE ({len(bots)} agents) ===")
     print(f"Total paper trades: {len(desk.trades)} | Wins: {wins} | Win rate: {wins/len(desk.trades)*100:.1f}%" if desk.trades else "No trades")
-    print(f"Total paper PnL: ${total_pnl:.2f}")
-    calculated_final = START_EQUITY + total_pnl
-    print(f"Final equity: ${calculated_final:.2f} (start ${START_EQUITY})")
-    print(f"1.5x TPs: {one_five_x}")
+    print(f"Total paper PnL (closed trades): ${total_pnl:+.2f}")
+    print(f"Cash equity: ${desk.equity:.2f} | Open positions: {len(desk.open_positions)} "
+          f"(cost ${open_position_cost(desk):.2f})")
+    print(f"Final equity at cost: ${equity_at_cost(desk):.2f} (start ${START_EQUITY})")
+    print(f"{TP_R_MULTIPLE:g}R TPs: {tp_hits}")
 
-    print("\nPer-bot:")
+    print("\nPer-bot (lead / supporter on committee trades):")
+    lead_counts = Counter(t.get("bot") for t in desk.trades)
+    supporter_counts: Counter = Counter()
+    for t in desk.trades:
+        for name in (t.get("voters") or (t.get("bot"),)):
+            supporter_counts[name] += 1
     for bot in bots:
-        bot_trades = [t for t in desk.trades if t.get("bot", "").upper() == bot.name.upper()]
-        if bot_trades:
-            b_wins = sum(1 for t in bot_trades if t["pnl"] > 0)
-            print(f"  {bot.name}: {len(bot_trades)} trades | {b_wins/len(bot_trades)*100:.0f}% win | PnL ${sum(t['pnl'] for t in bot_trades):.2f}")
-        else:
-            print(f"  {bot.name}: 0 trades")
+        print(f"  {bot.name}: lead {lead_counts.get(bot.name, 0)} | "
+              f"supporter {supporter_counts.get(bot.name, 0)}")
 
     print("\nAll activity was PAPER ONLY. PATTERN PERSISTS.")
     return desk
 
 
 if __name__ == "__main__":
-    steps = 18
+    # 80 steps gives a usable sample for the 35-55% win-rate band; the old
+    # 18-step default was too noisy to judge the multi-bot paper desk.
+    steps = 80
     if len(sys.argv) > 1:
         arg = sys.argv[1]
         if arg == "viable_test":

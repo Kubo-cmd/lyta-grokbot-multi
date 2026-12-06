@@ -2,7 +2,7 @@
 
 **Status:** local update, observation only. No trades, no wallets, no signing. Repo update: research lane committed to `phase2-paper`.
 **Updated:** 2026-12-05
-**Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list.
+**Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list + the Athrix / ObsidianUI note.
 
 ## TL;DR
 
@@ -10,6 +10,7 @@
 - The yuruyurau/sketch post is about a **p5.js sketch manager/CLI**, not a trading product. HEAD `de0221f` is a small UX patch (spinners and progress strings) after 20 commits / +1,588/-397 since `v0.1.14`, and 37 commits / +4,165/-2,501 since `v0.1.10`. Its transferable lesson is a clean local control plane, not a trading signal.
 - The agent-desktop post is a Vercel Labs accessibility-tree computer-use CLI (`v1.0.1`, ~28.1k stars). It uses stable refs and re-snapshot verification — the same pattern as Hermes `computer-use` — and is an engineering reference only. No paper-desk change.
 - The Kaiju post is a 20-entry list (19 unique repositories; `darkroomengineering/lenis` duplicated) of animation, 3D, video, and data-visualization libraries for AI coding agents. It is a general frontend/visualization reference, not a trading signal; no paper-desk change.
+- The Athrix post is a one-line hype post about **ObsidianUI**, a React + TypeScript + Tailwind component library built by Atharva (@athrix_codes, 16). The "how is this even opensource?!" framing is unverified — the page shows no repo URL or license. It is a UI/component product with no market data or order path: observe only, no repo change.
 - Net effect on LYTA: keep the paper desk frozen and zero-burn. Adopt process habits (verify, evidence, spec reconciliation); do not change the 7/12 or 0.05 SOL paper rules from these posts.
 
 ## 1. x20 research lane
@@ -92,7 +93,8 @@ Next step: none for the paper desk. Repo update is research-lane docs only: this
 - `research/notes/yuruyurau-2026-12-05.md` — standalone source note with the post metadata, diffstats, spinner details, repo state, and verdict.
 - `research/notes/agent-desktop-2026-12-04.md` — standalone external-tool note with the post text, `v1.0.1` facts, privacy caveats, and the "no paper-desk change" verdict.
 - `research/notes/2026-12-04-kaijucode-animation-repos.md` — standalone note with the post text, the 20-entry list resolved to 19 unique repositories, the general animation/3D/video/data-viz classification, and the "no paper-desk change" verdict.
-- `research/notes/README.md` — index and note-writing rules; now carries the agent-desktop and Kaiju rows.
+- `research/notes/README.md` — index and note-writing rules; now carries the agent-desktop, Kaiju, and Athrix rows.
+- `research/notes/athrix-codes-2026-12-06.md` — standalone note for the Athrix/ObsidianUI post: React + Tailwind component library, open-source claim unverified (no repo/license on the page), and the explicit "observe only; no repo change" verdict.
 - `research/x20/` — the full lane: `matrix.csv`, `sources.json`, `validator.py`, `build_report.py`, `REPORT.md`, `ADR-001.md`.
 
 ## 6. Open reconciliation (do not mix)
@@ -103,3 +105,17 @@ The repo has two simulator tracks:
 - `pumpfun_desk_simulator.py` — the legacy 100x/600-SOL adapter; in the current tree it is still the file that defines `TelegramAlert`.
 
 The docs mix them: the README Phase 2 status still names the legacy file, and the Telegram wiring block also names it. The ADR-001 reconciliation caveat already says the frozen local desk is 7/12, 0.05 SOL, 3% risk, -35%/+50%, while the Circuit prompt memory says 5+ consensus and $0.20–$0.85. Do not describe the platform prompt as byte-for-byte identical. Finish the migration and add a test that fails if the active config drifts.
+
+---
+
+## 7. PMetaTrader METEORA DLMM LP post (2026-12-06)
+
+Source: PMetaTrader post `2129368341139865960` ("Meteora DLMM LP | 30 → 567 SOL in 83 days"). The lane is `research/notes/2026-12-06-pmetatrader-meteora-dlmm-lp/` with `POST.md`, `analysis.md`, `analysis.json`, `README.md`, and `card_raw_lp_agent.jpg`.
+
+**Facts:** 2,075 positions = 2,074 closed + 1 open. 965 up / 942 down; 167 closed + 1 open unclassified. 965 / +126.6 / 0.66 / mean 0.131192; 942 / −4.8 / 0.39 / mean −0.005096; 1,907 / +121.8 / 52.6628%; 167 / +12.6 / 21.2073% closed (21.0811% total). Fee/price bridge: +1,208 / −1,074 / +134.0 / +0.4 / +134.4. Cost bridge: 134.4 − 31 − 22.4 = +81; 60.2679% retention. Profile: 30 → 567; 30 + 81 = 111; 456 gap; 80.4167% of 567; 202.5 implied base. The post's 50.13% is an overall/per-position win-rate KPI, not a per-position edge; the classified ladder is 52.6628% / 21.2073% / 21.0811%. The 120.0 / 14.5 / 134.5 row is internally consistent; 134.4 − 119 = 15.4 is the only residual, and 262 − 143 = 119 is the declared-fee case. Image: 113,110 / 918,035.36 = 0.123209; × 2,074 = 255.54, not 262 (+6.46). 2,880 / 918,035.36 = 0.003137, not 1.52; the 1.52 is 2,074 × 0.000733. The 2,880 figure is per-open-position allocation (0.7136 open positions per position, 13.05% of 2,075), not total swaps. The 90% / 80-pool / $6.61 card is rejected: 90% is a KPI/viability summary, 80 is the 80/20 ratio, and $6.61 is a conditional per-open-position figure.
+
+**Reconciliation:** 262 vs 255.54 (+6.46) and 119 vs 134.4 (−15.4) are unreconciled; the 15.4 is a label mismatch (declared fees + gross mismatch), not a fee computation. The 567 is the profile headline; 30 + 81 = 111; 456 gap; 80.4167% of 567; 202.5 implied base.
+
+**Adopt / adapt / observe / reject:** adopt the lane (position decomposition, bridge, profile-gap arithmetic, 80/20 and 6-second rotation as paper parameters); observe the 567 headline, the 456 gap, the 202.5 implied base, and the 83-day / 8-week gap; reject the 90% card, "80 pools," "$6.61," and 567 as a P&L expectation. No live-trading signal. The post's 2–13 SOL / 80–290 SOL deployment and 16.5-hour hold are paper-test parameters only.
+
+**Repo update:** lane README + analysis + JSON + image; notes index row and directory-note rule; 13 new tests in `tests/test_meteora_lp_research.py` (12 arithmetic + 1 x20 guard); README two-track note and layout labels, README full-suite count 178 → 214; `docs/ROADMAP.md`, `docs/README.md`, `GOVERNANCE.md` `tests/` 192 → 205 and the lane row. `tests/` **205 passed** (192 pre-existing + 13 new); `make tests` **214 passed** (adds 9 paper-desk adapter tests); x20 unchanged at 20 rows / 10 sources, 0 warnings. No commit, no push, no capital. The active 7/12, 0.05 SOL, 3% risk, -35%/+50% paper rules are frozen; the post's 50.13% is not a trading signal.
