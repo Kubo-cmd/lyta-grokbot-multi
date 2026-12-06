@@ -27,6 +27,7 @@ lyta-grok-desk/paper-sdk.d.ts
 
 # Local scratch and cloned reference repos (never commit)
 .cache/
+scratch/
 
 # OS
 .DS_Store
