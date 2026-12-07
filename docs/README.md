@@ -9,6 +9,7 @@ trading desk built on OpenBot (local agent execution) + Grok Bot (server router)
 | Document | Purpose |
 |----------|---------|
 | [`PAPER_COMPLETE.md`](PAPER_COMPLETE.md) | Paper run status, frozen rules, v3 evidence log |
+| [`REPO_MAP.md`](REPO_MAP.md) | Canonical vs legacy vs experiment map; where new files belong |
 | [`STRATEGY_FINALIZE.md`](STRATEGY_FINALIZE.md) | The "bet" document — entry/exit strategy spec |
 | [`CAUSAL-GUARD.md`](CAUSAL-GUARD.md) | Causality policy: pre-trade features, no target/verdict leaks |
 | [`MULTI_VERSION_REPORT.md`](MULTI_VERSION_REPORT.md) | Version comparison (v2/v3/v9/v10) |

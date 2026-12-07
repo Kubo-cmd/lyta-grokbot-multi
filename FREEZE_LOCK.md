@@ -6,6 +6,10 @@
 Filter-sensitivity probe executed on the frozen 24-candidate pool (V0 baseline /
 V1 loose / V2 looser / V3 tight). Remote stays PRIVATE unless user approval.
 
+**Update (2026-12-07):** PR #13 merged `phase2-paper` into `main`; Dependabot
+PRs #14–#16 merged after it. The snapshot below is the historical
+2026-12-01 record and is kept unchanged.
+
 ## 1. Freeze state (as of commit 636c8d7)
 - **Remote (2026-12-01):** `origin/main` / `origin/phase2-paper` are **PUBLIC**
   (`Kubo-cmd/lyta-grokbot-multi`; GitHub shows 0 stars / 0 forks / 0 watchers, 11
