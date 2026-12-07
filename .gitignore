@@ -54,3 +54,10 @@ guard_audit.jsonl
 
 # Runtime state, regenerated locally
 pumpfun_pipeline_output/state.json
+
+# Generated run outputs (regeneratable; summaries belong in research notes)
+pumpfun_guardian_results_*.json
+pumpfun_reverse_output/round_*.json
+
+# Test cache
+.pytest_cache/

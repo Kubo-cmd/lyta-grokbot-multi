@@ -1,0 +1,58 @@
+# Repo map — canonical, legacy, and experiment surfaces
+
+> Paper-only throughout. This map says where things belong so the repo root
+> stops reading like a dump of every run. **No file moves happen without
+> a reference search** (`pumpfun_guardian.py` writes guardian results by path,
+> `SKILL.md` and the nightclose JSON reference `pumpfun_reverse_output/` paths,
+> and docs/tests link many filenames directly).
+
+## Canonical entrypoints (start here)
+
+| Surface | Path | Notes |
+|---|---|---|
+| Verified results | `RESULTS.md` | What was run, what it does not claim |
+| Safety/freeze rules | `GOVERNANCE.md`, `FREEZE_LOCK.md` | Approval gate; historical freeze record |
+| Quick start | `GET_STARTED.md` | Circuit prompt + local simulator |
+| Active paper desk | `paper_desk_simulator.py` | Frozen 7/12, 0.05 SOL Phase 2 desk |
+| Gate demo | `consensus_aggregator.py` | QUALIFIED BUY only on scan #3 |
+| Fair-value replay | `paper_fair_value.py` | Deterministic replay (`--demo`) |
+| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` → 243 passed |
+| CI | `.github/workflows/ci.yml` | tests + guard + x20 + secret scan |
+| Research matrix | `research/x20/` | 20 rows / 10 sources, `make research-x20` |
+| Research notes | `research/notes/` | Claim checks (RGK, PMetaTrader, Athrix) |
+| Agent workspace | `lyta-grok-desk/` | OpenBot TS agents + `paper.toml` |
+
+## Legacy / adapters (keep, labeled)
+
+| Surface | Path | Notes |
+|---|---|---|
+| 100x comparison adapter | `pumpfun_desk_simulator.py` | 100x / 600 SOL legacy adapter — **not** the Phase 2 quick start |
+| Dashboard | `web_dashboard.py` | Guard-gated runner (`make guard` e2e) |
+| Platform comparison | `ARCHITECTURE.md`, `docs/` | Grok Bot vs OpenBot history |
+
+## Experiments and tracked outputs (historical evidence)
+
+Root-level seed CSVs (`seed*_v10.csv`, `v10_tuning_baseline.csv`), guardian
+result dumps (`pumpfun_guardian_results_*.json`), and reverse-engineer rounds
+(`pumpfun_reverse_output/round_*.json`) are **tracked historical outputs**.
+They are evidence for past runs, not entrypoints. New dumps of these shapes
+are now git-ignored (see `.gitignore`); summaries belong in `research/notes/`.
+
+**Deferred move:** relocating these outputs under `research/artifacts/` is a
+separate follow-up PR. It needs a full reference update first — code
+(`pumpfun_guardian.py` `DATA_DIR` writes, `pumpfun_paper_gate.py` wire paths),
+`SKILL.md`, nightclose JSON `source_file` fields, docs, and tests — then
+`make tests` green. Labeling them here (done) precedes moving them.
+
+## Local-only (ignored, never commit)
+
+`*.log` run logs, `.cache/`, `scratch/`, `config/` overrides, `.pytest_cache/`,
+`lyta-grok-desk/node_modules/`, `.paper/` state, generated `*.d.ts`, and
+`pumpfun_pipeline_output/state.json`. Regenerable or machine-local by design.
+
+## Where new work goes
+
+- New desk behavior → canonical entrypoints above + tests in `tests/`
+- New claim checks → `research/notes/` + index row + discoverability test
+- New generated outputs → ignored paths; summarize in a research note
+- Anything live/capital/signing → **not in this repo** (see `GOVERNANCE.md`)

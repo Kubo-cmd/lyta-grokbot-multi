@@ -1,9 +1,9 @@
 # Phase 2 Roadmap — pump.fun Paper Trading Desk (zero-burn)
 
-## Status at a glance (verified against `phase2-paper` @ `b4b829b`; lane files uncommitted; `main` @ `5bcb15e`)
+## Status at a glance (verified 2026-12-07: PR #13 merged `phase2-paper` into `main`; Dependabot PRs #14–#16 merged; `make tests` **243 passed**)
 | Lane | State | Grounded fact |
 |---|---|---|
-| 🧊 Frozen baseline | `phase2-paper` @ `b4b829b` (lane files uncommitted); `main` @ `5bcb15e` | `aa8a75e` is the frozen pre-lane baseline. Do not force-push or rebase it. |
+| 🧊 Baseline | `main` (PR #13 merge; Dependabot #14–#16) | `aa8a75e` is the frozen pre-lane baseline ancestor — do not force-push or rebase it. `phase2-paper` is merged; fast-forward it to `main` before new work. |
 | 📦 Phase 2 — pump.fun | In-progress · parked | Active `paper_desk_simulator.py` (7/12, 0.05 SOL, $6 default); legacy `pumpfun_desk_simulator.py` is the 100x / 600-SOL comparison adapter. No signing/wallet/capital. |
 | 🔬 Research x20 | Ready | 20 matrix rows / 10 public posts; validator + 6 tests; report generated |
 | 🔬 PMetaTrader DLMM LP | Ready (2026-12-06) | 13 new lane tests (12 + 1 x20 guard); at lane time `tests/` **205** / `make tests` **214**; LEARNINGS.md updated; no x20 change |
