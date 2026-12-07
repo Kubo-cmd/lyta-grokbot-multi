@@ -1,0 +1,51 @@
+# Results and verification — LYTA Trading Desk
+
+> **Paper-only, observation-only.** This page records what was verified by
+> running the repository's own checks. It is not a live-trading record, not
+> investment advice, and not a performance claim. No real trades, wallets,
+> signing, or capital are involved anywhere in this project.
+
+## Verified locally (2026-12-06)
+
+| Check | Command | Result |
+|---|---|---|
+| Smoke suite | `make tests-smoke` | **9 passed** |
+| Full suite | `make tests` | **243 passed** (234 in `tests/` + 9 paper-desk adapter) |
+| Research matrix | `make research-x20` | **OK** — 20 rows, 10 sources, 0 warnings (`adapt=7, adopt=1, observe=6, reject=6`) |
+| Consensus gate demo | `python3 consensus_aggregator.py` | exit 0; qualified BUY only on scan #3 (`consent>=7` and `|score|>=0.35`), all others stand down with a logged reason |
+| Fair-value replay demo | `python3 paper_fair_value.py --demo --busy-ticks 2` | exit 0; `ticks=17 fills=4 edge_captured=2.7000 final_state=IDLE` |
+| Secret pattern scan | high-confidence token/key patterns (see `.github/workflows/ci.yml`) | clean |
+
+## What these results do and do not mean
+
+- **They mean:** the code runs deterministically offline, the gate arithmetic
+  matches the frozen spec, stand-down reasons are logged, and the research
+  matrix is structurally valid.
+- **They do not mean:** any token, strategy, or vendor claim is profitable.
+  Paper simulations here use deterministic/synthetic or read-only spot data;
+  they are not evidence of live edge.
+- **Viral profit claims are checked, not copied.** See
+  `research/notes/2026-12-06-rgk-degen-grokbot-gain.md` for a worked example:
+  internal arithmetic and companion-post totals were reconciled before any
+  conclusion was drawn, and the verdict stayed observe-only.
+
+## Reproduce it yourself
+
+```bash
+python3 -m pip install -r requirements-dev.txt
+make tests-smoke   # 9 passed
+make tests         # 243 passed
+make research-x20  # 20 rows / 10 sources / 0 warnings
+python3 consensus_aggregator.py
+```
+
+> Note: `make check` / `bun run check` additionally requires the external
+> Circuit `paper` CLI on PATH; it is not a repository dependency. The
+> repo-only gates above are the portable verification path.
+
+## Claim discipline for future results
+
+Any future benchmark number added here must state: seed range (dev vs holdout),
+trade count, pooled (count-weighted) rate, in-band count for the 35–55% pass
+band, and the exact command/log it came from. A number without that context
+does not belong on this page.

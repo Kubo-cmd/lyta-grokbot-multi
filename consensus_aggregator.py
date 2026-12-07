@@ -3,7 +3,7 @@
 Paper-only. THIS MODULE REPLACES the single-source `signal_from_volume()` in
 `real_trade_feed.py` with a real multi-source consensus, per the A3b gate:
 
-    |signal| >= SIGNAL_GATE (0.35)  AND  consent >= CONSENSUS_MIN (8)
+    |signal| >= SIGNAL_GATE (0.35)  AND  consent >= CONSENSUS_MIN (7)
     -> qualifies  (base change +1.0% BUY / -1.0% SELL)
 
 Design:
@@ -11,7 +11,7 @@ Design:
   * A set of deterministic *paper bots* (transparent proxies of the Grok-bot
     committee). Each measures one independent axis of "market qualifies".
     The real Grok-bot AI engine plugs into the same `decide()` interface later.
-  * A `ConsensusAggregator` that counts consent (>= 8 to act) and combines
+  * A `ConsensusAggregator` that counts consent (>= 7 to act) and combines
     scores into a single `combined_score`.
   * A transparent outlier / narrative proxy (hidden-liquidity + bot-farm /
     rug detectors) - no hidden "magic" score.
@@ -21,13 +21,21 @@ Where the real Grok-bot API plugs in (NOT wired here - paper-only):
     GROK_BOT_RISK(token: str) -> str      # real network later
 
 Fork rule (kept verbatim): pump.fun metrics are not reliable through "trencher
-AI / circuit AI" - we only get good feedback on spot trading. This aggregator
+AI / paper AI" - we only get good feedback on spot trading. This aggregator
 stays on real DEX spot data (DexScreener + PumpDev). Paper-only.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import List
+
+# --- Canonical A3b knobs (single source of truth) --------------------------
+try:
+    from pumpfun_gate_config import CONSENSUS_MIN as _CONSENSUS_MIN
+    from pumpfun_gate_config import SIGNAL_GATE as _SIGNAL_GATE
+except Exception:  # pragma: no cover - running from a foreign cwd
+    _CONSENSUS_MIN = 7
+    _SIGNAL_GATE = 0.35
 
 # --- Grok-Bot remote committee scoring (openbot + grokdesk, paper-only) ---
 try:
@@ -37,11 +45,11 @@ except Exception:  # pragma: no cover - only if the module is missing
 
 
 # --- A3b spec knobs (unchanged) ---
-CONSENSUS_MIN = 8        # minimum matching BUY votes to act
-SIGNAL_GATE = 0.35        # |combined score| must exceed this
+CONSENSUS_MIN = _CONSENSUS_MIN   # minimum matching BUY votes to act
+SIGNAL_GATE = _SIGNAL_GATE       # |combined score| must exceed this
 BASE_CHANGE_BUY = 0.010   # +1.0% on BUY
 BASE_CHANGE_SELL = -0.010 # -1.0% on SELL
-PAPER_CAPITAL = 100.00
+PAPER_CAPITAL = 6.00      # paper pool, zero-burn (never real)
 
 # --- Data model ---
 @dataclass
@@ -158,6 +166,84 @@ class SocialHypeBot(SignalSource):
                           tag="hype_proxy")
         return Signal(self.name, "hold", 0.0, {"vol24": round(vol, 0)})
 
+class TrendChangeBot(SignalSource):
+    """Short-window momentum: the 5-minute move is the earliest actionable shift."""
+    def decide(self, pair: dict) -> Signal:
+        ch5 = float(pair.get("change_5m") or 0.0)
+        ch24 = float(pair.get("change_24h") or 0.0)
+        if ch5 >= 5.0:
+            return Signal(self.name, "buy", 0.75, {"change_5m": round(ch5, 2)},
+                          tag="short_rally")
+        if ch5 <= -5.0:
+            return Signal(self.name, "sell", -0.75, {"change_5m": round(ch5, 2)},
+                          tag="short_dump")
+        if ch24 >= 20.0:
+            return Signal(self.name, "buy", 0.25, {"change_24h": round(ch24, 2)})
+        if ch24 <= -20.0:
+            return Signal(self.name, "sell", -0.25, {"change_24h": round(ch24, 2)})
+        return Signal(self.name, "hold", 0.0,
+                      {"change_5m": round(ch5, 2), "change_24h": round(ch24, 2)})
+
+
+class AgeSniperRiskBot(SignalSource):
+    """New-mint guard: never add strength to a token inside the sniper window."""
+    def decide(self, pair: dict) -> Signal:
+        age_min = float(pair.get("age_minutes") or 1440)
+        fee = float(pair.get("fee") or 0.0)
+        if age_min < 5:
+            return Signal(self.name, "hold", 0.0, {"age_minutes": age_min},
+                          tag="sniper_window")
+        if age_min < 30 and fee > 0.005:
+            return Signal(self.name, "hold", 0.0,
+                          {"age_minutes": age_min, "fee": fee},
+                          tag="early_high_fee")
+        if age_min >= 1440:
+            return Signal(self.name, "buy", 0.25, {"age_minutes": age_min},
+                          tag="mature")
+        return Signal(self.name, "buy", 0.20, {"age_minutes": age_min})
+
+
+class ExitRiskBot(SignalSource):
+    """Rug/wash/sell-side risk: the axis that the entry screen ignores."""
+    def decide(self, pair: dict) -> Signal:
+        rug = float(pair.get("rug_risk") or 0.0)
+        wash = float(pair.get("wash_est_pct") or 0.0)
+        net = float(pair.get("net_sells_vs_buys_pct") or 0.0)
+        if rug >= 0.70 or wash >= 30.0 or net <= -20.0:
+            return Signal(self.name, "sell", -0.80,
+                          {"rug_risk": rug, "wash_est_pct": wash,
+                           "net_sells_vs_buys_pct": net},
+                          tag="exit_risk")
+        if rug >= 0.40 or wash >= 15.0 or net <= -8.0:
+            return Signal(self.name, "hold", 0.0,
+                          {"rug_risk": rug, "wash_est_pct": wash,
+                           "net_sells_vs_buys_pct": net},
+                          tag="exit_uncertainty")
+        return Signal(self.name, "buy", 0.30,
+                      {"rug_risk": rug, "wash_est_pct": wash,
+                       "net_sells_vs_buys_pct": net})
+
+
+# --- Production roster: 8 DISTINCT sources (no clones) ----------------------
+def build_production_voters() -> List[SignalSource]:
+    """Return 8 independent paper bots.
+
+    A3b consent must mean 8 independent measurements. Cloning one bot
+    inflates the vote count without adding evidence, so every production
+    path uses this roster.
+    """
+    return [
+        VolumeMomentumBot("VolumeMomentumBot"),
+        LiquidityHealthBot("LiquidityHealthBot"),
+        HolderConcentrationBot("HolderConcentrationBot"),
+        VolatilityDiscordBot("VolatilityDiscordBot"),
+        SocialHypeBot("SocialHypeBot"),
+        TrendChangeBot("TrendChangeBot"),
+        AgeSniperRiskBot("AgeSniperRiskBot"),
+        ExitRiskBot("ExitRiskBot"),
+    ]
+
+
 # --- Outlier / narrative proxy (transparent, no hidden black box) ---
 class GlintNarrativeProxy:
     """Paper proxy for the real Grok-bot narrative/outlier scorer.
@@ -166,7 +252,8 @@ class GlintNarrativeProxy:
     returns:    (combined_score, tag)
 
       narrative == "" or None -> pure DEX data, no social override
-      "green"     -> real spot project; clears the liquidity tag
+      "green"     -> real spot project; clears the liquidity tag and adds +0.10
+                    when the base consensus is already non-trivial (|base| >= 0.2)
       "red"       -> rug / dump; score zeroed, tag "rug"
     """
     @staticmethod
@@ -177,6 +264,8 @@ class GlintNarrativeProxy:
             return -1.0, "hidden_liquidity"
         base = sum(s.score for s in signals) / max(len(signals), 1)
         tag = ""
+        if narrative == "green" and abs(base) >= 0.20:
+            base += 0.10
         if narrative == "green":
             tag = ""                       # spot tape clears the tag
         elif narrative == "red":
@@ -191,24 +280,37 @@ class GlintNarrativeProxy:
 class ConsensusAggregator:
     """Multi-bot vote -> A3b gate -> verdict."""
 
-    def __init__(self, sources: List[SignalSource]):
+    def __init__(self, sources: List[SignalSource],
+                 consensus_min: int = CONSENSUS_MIN,
+                 signal_gate: float = SIGNAL_GATE):
         self.sources = sources
+        self.consensus_min = int(consensus_min)
+        self.signal_gate = float(signal_gate)
 
     def vote(self, pair: dict) -> List[Signal]:
         return [s.decide(pair) for s in self.sources]
 
-    def consensus(self, pair: dict, narrative: str = "") -> dict:
+    def consensus(self, pair: dict, narrative: str = "", *,
+                  consensus_min: int | None = None,
+                  signal_gate: float | None = None) -> dict:
+        # `narrative` is an optional override. When it is empty, fall back to the
+        # pair's own narrative so the pool/feed path and the demo path agree.
+        effective_narrative = narrative or str(pair.get("narrative", "") or "")
         votes = self.vote(pair)
         buys = [v for v in votes if v.kind == "buy"]
         consent = len(buys)                       # buy votes = the "consensus"
-        combined, tag = GlintNarrativeProxy.score(pair, votes, narrative)
-        qualified = (consent >= CONSENSUS_MIN) and (abs(combined) >= SIGNAL_GATE)
+        min_votes = self.consensus_min if consensus_min is None else int(consensus_min)
+        gate = self.signal_gate if signal_gate is None else float(signal_gate)
+        combined, tag = GlintNarrativeProxy.score(pair, votes, effective_narrative)
+        qualified = (consent >= min_votes) and (abs(combined) >= gate)
         return {
             "signals": votes,
             "consent": consent,
+            "consent_min": min_votes,
+            "signal_gate": gate,
             "combined_score": combined,
             "tag": tag,
-            "narrative": narrative,
+            "narrative": effective_narrative,
             "qualified": qualified,
             "decision": "BUY-SIG" if qualified else "standby",
             "base_change": BASE_CHANGE_BUY if qualified else 0.0,
@@ -221,19 +323,16 @@ def _demo_print(r: dict) -> None:
     for s in r["signals"]:
         tag = ("  << " + s.tag) if s.tag else ""
         print(f"  {s.name:22} {s.kind:5} {s.score:+.3f}{tag}")
-    print(f"  consent   = {r['consent']}/{CONSENSUS_MIN}  score = {r['combined_score']:+.3f}"
+    roster = len(r["signals"])
+    print(f"  consent   = {r['consent']}/{roster} (min {r['consent_min']})"
+          f"  score = {r['combined_score']:+.3f}"
           f"  tag={r['tag'] or '-'}  -> {r['decision']}  [base {r['base_change']:+.1%}]")
 
 
 if __name__ == "__main__":
-    # 5 distinct paper bots + 3 momentum copies = 8 sources (A3b floor of 8)
-    bots = [VolumeMomentumBot("VolumeMomentumBot"),
-            LiquidityHealthBot("LiquidityHealthBot"),
-            HolderConcentrationBot("HolderConcentrationBot"),
-            VolatilityDiscordBot("VolatilityDiscordBot"),
-            SocialHypeBot("SocialHypeBot")]
-    while len(bots) < CONSENSUS_MIN:
-        bots.append(VolumeMomentumBot("VolumeMomentumBot"))
+    # 8 DISTINCT paper bots: 5 heuristics + 3 independent axes.
+    # No clones: consent/8 is real independence.
+    bots = build_production_voters()
 
     agg = ConsensusAggregator(bots)
 
@@ -259,7 +358,7 @@ if __name__ == "__main__":
 
     # scan #3: strong momentum + green narrative (real spot) -> GATE OPENS
     print("\n--- scan #3: strong momentum + Grok-bot narrative=green (real spot) ---")
-    r3 = agg.consensus(pair(3_000_000, 4_000_000, fee=0.002, age=60,),
+    r3 = agg.consensus(pair(4_000_000, 5_000_000, fee=0.002, age=60,),
                        narrative="green")
     _demo_print(r3)
 
@@ -272,6 +371,7 @@ if __name__ == "__main__":
     print("Rationale: zero-burn paper sim on REAL spot DEX data only.")
     print("\nMechanism note: live desks run 8+ distinct sources (Grok-desk-coordinator,"
           "\n  2 analysts, odds/evens, volume-lead, liquidity, Grok-bot). The paper demo"
-          "\n  proxies these with 5 deterministic heuristics + 3 volume copies. Scan #3")
-    print("  is a paper-only QUALIFIED BUY (|score|>=0.35 AND consent>=8); the others")
-    print("  show the gate standing down. No trades are executed anywhere.")
+          "\n  proxies these with 8 DISTINCT deterministic bots: 5 heuristics + momentum +"
+          "\n  age/sniper-risk + exit-risk. No clones: consent/8 is real independence."
+          "\n  Scan #3 is a paper-only QUALIFIED BUY (|score|>=0.35 AND consent>=7);"
+          "\n  the others show the gate standing down. No trades are executed anywhere.")

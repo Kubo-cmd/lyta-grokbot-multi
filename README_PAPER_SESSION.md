@@ -17,15 +17,15 @@
 | **Open positions** | 0 |
 | **Total votes cast** | 8,011 |
 | **Session duration** | 60 minutes |
-| **Assets traded** | GOBLIN (Circuit AI paper market) |
+| **Assets traded** | GOBLIN (Paper AI paper market) |
 
-**Bottom line:** A 60-minute paper session on Circuit AI (GOBLIN) closed at **$35.10 on a $100 paper account** (-64.9%). The session logged **358 ticks** and **8,011 bot votes** across **12 specialized agents** running in hard-handoff consensus. No trades were executed. Paper only.
+**Bottom line:** A 60-minute paper session on Paper AI (GOBLIN) closed at **$35.10 on a $100 paper account** (-64.9%). The session logged **358 ticks** and **8,011 bot votes** across **12 specialized agents** running in hard-handoff consensus. No trades were executed. Paper only.
 
 ---
 
-## 📐 Phase 1 Paper-Trading Architecture (Circuit AI)
+## 📐 Phase 1 Paper-Trading Architecture (Paper AI)
 
-### Circuit / trencher.ai paper perimeters
+### Paper / trencher.ai paper perimeters
 
 The paper-only envelope is enforced at the **agent level**, not the chat level:
 
@@ -65,7 +65,7 @@ From the @0xDezo "INSIDER" post (Grok Bot memecoin desk, 6-agent hard handoff ar
 > "Create 6 specialized agents with hard handoffs (Scout, Filter, Analyst, Executor, Risk, Logger)."
 
 **Action:** The 12-bot roster in this repo already encodes hard roles:
-- SCOUT: scan new pairs on Circuit
+- SCOUT: scan new pairs on Paper
 - FILTER: hard kills (mint, LP, holders, volume, dev wallet)
 - ANALYST: score 0–1, under 0.6 = no trade
 - CONVICTION: confidence gate on analyst score
@@ -117,7 +117,7 @@ From the @0xDezo "INSIDER" post (Grok Bot memecoin desk, 6-agent hard handoff ar
 $100.00 paper → $35.10 on paper (-64.9%)
 358 ticks · 8,011 bot votes · 0 live trades · 0 positions
 
-12-bot consensus on Circuit AI (GOBLIN paper market)
+12-bot consensus on Paper AI (GOBLIN paper market)
 ✅ Hard-handoff consensus ✓
 ✅ Realistic costs (0.02% fees, 0.05% slippage) ✓
 ✅ Verbose logging of every vote ✓

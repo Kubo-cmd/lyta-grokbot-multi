@@ -4,7 +4,7 @@
 (local trail, not live, not published).  Sources: real trade feed + live pump.dev WS + DexScreener REST.**
 ================================================================================================
 
-## 1. Route A — Extended Circuit paper run (Phase 1)
+## 1. Route A — Extended Paper paper run (Phase 1)
 - Ticks: **42** (PAPER_ROUND_02.log: 12 ticks + PAPER_ROUND_03.log: 30 ticks)
 - Market trend distribution: 12 market-down / 2 market-up (note: data skew)
 - All 42 pairs rejected at the A3b 5+-bot consensus entry gate ("A3b gate not met")
@@ -20,7 +20,7 @@
 
 ## 3. Cross-route verdict
 - Both routes ran observation-only, zero-cost, with real live sources each round.
-- The A3b multi-bot gate rejected **100% of 191 live pairs** scanned (42 Circuit ticks
+- The A3b multi-bot gate rejected **100% of 191 live pairs** scanned (42 Paper ticks
   + 149 pump.fun pairs) across 8 observation-only rounds — no candidate reached the
   required consensus/score floor during the paper window.
 - No tradable pattern emerged. Gate is working as designed (defense-first stance).

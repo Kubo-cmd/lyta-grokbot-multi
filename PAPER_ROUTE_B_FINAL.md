@@ -1,7 +1,7 @@
 # Route B — pump.fun Phase 2 Paper Evidence (Final, consolidated)
 
 **Status: observation only · zero trades · zero burn** (paper freeze applies)
-**Route:** B — pump.fun memecoin Phase 2 on Circuit
+**Route:** B — pump.fun memecoin Phase 2 on Paper
 **Sources:** real pump.dev WS + DexScreener REST, pulled live each round
 
 ## Evidence set

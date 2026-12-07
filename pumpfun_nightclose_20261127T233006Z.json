@@ -1,0 +1,211 @@
+{
+  "tag": "phase2_nightclose",
+  "date": "20261127T233006Z",
+  "desk": "lyta-grokbot-multi / pumpfun paper trading desk",
+  "zero_burn": "observation only, no trades executed",
+  "consolidated_verdict": "stand_down (advance=0)",
+  "desk_state": {
+    "rounds": 52,
+    "candidates": 52,
+    "advance": 0,
+    "stand_down": 52,
+    "mean_consent": 1.52,
+    "mean_abs_score": 0.1183,
+    "top_picks": [
+      {
+        "round": "pumpfun_pipeline_round_15",
+        "consent": 7,
+        "score": 0.2313,
+        "decision": "standby",
+        "tag": "hidden_liquidity"
+      },
+      {
+        "round": "pumpfun_pipeline_round_34",
+        "consent": 7,
+        "score": 0.2313,
+        "decision": "standby",
+        "tag": "hidden_liquidity"
+      },
+      {
+        "round": "pumpfun_pipeline_round_18",
+        "consent": 6,
+        "score": 0.0994,
+        "decision": "standby",
+        "tag": "hidden_liquidity"
+      }
+    ],
+    "tag_counts": {
+      "hidden_liquidity": 17
+    },
+    "latest_ids": [
+      "uniswap|PRIVASIUM",
+      "pumpswap|Maebashi",
+      "meteora|SPEC"
+    ]
+  },
+  "state": {
+    "rounds": 52,
+    "watchlist": 26,
+    "seen_ids": 26,
+    "latest_ids": []
+  },
+  "gate": {
+    "tag": "paper_gate",
+    "date": "20261127T230212Z",
+    "reverse_engineer_input": "round_20261127T230212Z.json",
+    "surviving_candidates": [
+      {
+        "asset": "Maebashi",
+        "mode": "MIXED",
+        "consent": 1,
+        "combined_score": 0.0638,
+        "tag": "",
+        "decision": "standby",
+        "base_change": 0.0,
+        "stand_down_reasons": [
+          "green_spot",
+          "thin",
+          "thin_volume"
+        ],
+        "micro_budget_ok": false,
+        "source_round": "paper"
+      },
+      {
+        "asset": "Hyperball",
+        "mode": "MIXED",
+        "consent": 6,
+        "combined_score": 0.224,
+        "tag": "hidden_liquidity",
+        "decision": "standby",
+        "base_change": 0.0,
+        "stand_down_reasons": [
+          "active_volume",
+          "green_spot",
+          "hidden_liquidity",
+          "thin"
+        ],
+        "micro_budget_ok": false,
+        "source_round": "paper"
+      },
+      {
+        "asset": "SPEC",
+        "mode": "MIXED",
+        "consent": 1,
+        "combined_score": 0.0831,
+        "tag": "",
+        "decision": "standby",
+        "base_change": 0.0,
+        "stand_down_reasons": [
+          "green_spot",
+          "thin",
+          "thin_volume"
+        ],
+        "micro_budget_ok": false,
+        "source_round": "paper"
+      },
+      {
+        "asset": "Compute",
+        "mode": "MIXED",
+        "consent": 2,
+        "combined_score": 0.0727,
+        "tag": "",
+        "decision": "standby",
+        "base_change": 0.0,
+        "stand_down_reasons": [
+          "green_spot",
+          "high_fee_new",
+          "thin",
+          "thin_volume"
+        ],
+        "micro_budget_ok": false,
+        "source_round": "paper"
+      },
+      {
+        "asset": "Sol",
+        "mode": "MIXED",
+        "consent": 3,
+        "combined_score": 0.0661,
+        "tag": "hidden_liquidity",
+        "decision": "standby",
+        "base_change": 0.0,
+        "stand_down_reasons": [
+          "green_spot",
+          "hidden_liquidity",
+          "high_fee_new",
+          "thin",
+          "thin_volume"
+        ],
+        "micro_budget_ok": false,
+        "source_round": "paper"
+      }
+    ],
+    "zero_burn": "observation only, no trades executed",
+    "commitment": "advance on explicit ADVANCE; stand down on STAND DOWN",
+    "top_advance": {
+      "asset": "Hyperball",
+      "mode": "MIXED",
+      "consent": 6,
+      "combined_score": 0.224,
+      "tag": "hidden_liquidity",
+      "decision": "standby",
+      "base_change": 0.0,
+      "stand_down_reasons": [
+        "active_volume",
+        "green_spot",
+        "hidden_liquidity",
+        "thin"
+      ],
+      "micro_budget_ok": false,
+      "source_round": "paper"
+    }
+  },
+  "reverse_engineer": [
+    {
+      "file": "round_20261125T234937Z.json",
+      "size": 57563
+    },
+    {
+      "file": "round_20261125T234955Z.json",
+      "size": 57610
+    },
+    {
+      "file": "round_20261127T220311Z.json",
+      "size": 75940
+    },
+    {
+      "file": "round_20261127T230212Z.json",
+      "size": 19079
+    },
+    {
+      "file": "round_20261127T232901Z.json",
+      "size": 17005
+    }
+  ],
+  "files": {
+    "state_json": "pumpfun_pipeline_output/state.json",
+    "gate_json": "pumpfun_gate_output/latest_gate.json",
+    "reverse_pack": [
+      {
+        "file": "round_20261125T234937Z.json",
+        "size": 57563
+      },
+      {
+        "file": "round_20261125T234955Z.json",
+        "size": 57610
+      },
+      {
+        "file": "round_20261127T220311Z.json",
+        "size": 75940
+      },
+      {
+        "file": "round_20261127T230212Z.json",
+        "size": 19079
+      },
+      {
+        "file": "round_20261127T232901Z.json",
+        "size": 17005
+      }
+    ]
+  },
+  "notes": "Phase 2 observation-only night close. All candidates stood down; no ADVANCE signal on this pool."
+}

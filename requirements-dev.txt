@@ -1,0 +1,3 @@
+# Test-only dependencies. Runtime code is Python standard library only;
+# the desk scripts are run from the repository root.
+pytest>=8.4,<9

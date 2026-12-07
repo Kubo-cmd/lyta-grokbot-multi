@@ -1,0 +1,6 @@
+# Pytest configuration for the LYTA paper desk.
+# Bare `pytest` collects the full suite: tests/ plus the root paper-desk
+# adapter module, so the count matches `make tests`.
+# Runtime code is standard-library only; see requirements-dev.txt.
+[tool.pytest.ini_options]
+testpaths = ["tests", "test_paper_desk_simulator.py"]

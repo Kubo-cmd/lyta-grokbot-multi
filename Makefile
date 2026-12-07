@@ -1,14 +1,49 @@
 # Zero-burn desk health targets. All modes are paper-only / read-only by default.
-.PHONY: run-nice check tests simulator
+.PHONY: run-nice check tests tests-smoke simulator guard research-x20 research-x20-report
 
-run-nice: check tests simulator
+run-nice: check tests-smoke guard research-x20 simulator
 	@echo "═══ LYTA desk health: ALL STEPS OK ═══"
 
 check:
+	@command -v paper >/dev/null 2>&1 || { \
+		echo "check: 'paper' CLI (Circuit paper harness) not found on PATH."; \
+		echo "       It is an external tool, not a repo dependency."; \
+		echo "       Repo-only checks: 'make check-repo'"; \
+		exit 127; }
 	cd lyta-grok-desk && bun run check
 
+check-repo:
+	cd lyta-grok-desk && bunx tsc --noEmit
+	cd lyta-grok-desk && bun test
+	python3 -m pytest tests/test_guard.py tests/test_guard_wiring.py -q
+
 tests:
+	python3 -m pytest tests/ test_paper_desk_simulator.py -q
+
+tests-smoke:
 	python3 -m pytest test_paper_desk_simulator.py -q
 
 simulator:
 	python3 pumpfun_desk_simulator.py --quiet
+
+guard:
+	python3 -m pytest tests/test_guard.py tests/test_guard_wiring.py -q
+	@python3 guard/hook.py --tool shell --args-json '{"command":"import solana"}' >/dev/null; \
+		code=$$?; test "$$code" -eq 2 || { echo "guard FAILED: expected block, got $$code"; exit 1; }
+	@python3 guard/hook.py --tool file_write --args-json '{"path":"trading_desk.html","content":"x"}' >/dev/null; \
+		code=$$?; test "$$code" -eq 0 || { echo "guard FAILED: expected allow, got $$code"; exit 1; }
+	@tmp=$$(mktemp -d); \
+		printf '{"policy_version":1,"rules":[{"id":"block_all","tools":["subprocess"],"pattern":".*"}]}' > $$tmp/policy.json; \
+		if LYTA_GUARD_POLICY=$$tmp/policy.json timeout 20 python3 web_dashboard.py --no-open --port 8098 > $$tmp/dash.log 2>&1; then \
+			echo "guard FAILED: dashboard launched with a blocking policy"; cat $$tmp/dash.log; exit 1; \
+		fi; \
+		grep -q "Blocked by the paper-only guard" $$tmp/dash.log || { \
+			echo "guard FAILED: dashboard did not report a guard block"; cat $$tmp/dash.log; exit 1; }; \
+		rm -rf $$tmp; \
+		echo "e2e: dashboard blocked by guard (exit 1)"
+
+research-x20:
+	python3 research/x20/validator.py --matrix research/x20/matrix.csv --sources research/x20/sources.json
+
+research-x20-report:
+	python3 research/x20/build_report.py --matrix research/x20/matrix.csv --sources research/x20/sources.json --out research/x20/REPORT.md

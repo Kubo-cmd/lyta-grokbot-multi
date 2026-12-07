@@ -1,0 +1,34 @@
+name: Bug report
+description: A paper-only desk bug (no secrets, wallets, or keys in reports)
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Describe the unexpected behavior. Paper-sim output only — never paste tokens, keys, wallet data, or private logs.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: "Exact command(s), e.g. `make tests` or `python3 consensus_aggregator.py`."
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Environment
+      description: "OS, Python version, branch/commit. Check: `python3 --version`"
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Paper-only confirmation
+      options:
+        - label: This report contains no credentials, tokens, wallet addresses, or private data.
+          required: true

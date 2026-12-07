@@ -1,11 +1,11 @@
-// Circuit SDK ambient declarations (resolved by Circuit runtime at load time)
-/// <reference path="circuit.d.ts" />
+// Paper SDK ambient declarations (resolved by Paper runtime at load time)
+/// <reference path="paper.d.ts" />
 // === LYTA GrokBot Analyst Agent ===
 // Rigorous risk evaluator: checks rug risks, liquidity depth, supply spread,
 // and price action before the desk commits. Returns a pass/fail score.
 // Never calls positions.open.
 
-import type { RunFunction } from "circuit:sdk";
+import type { RunFunction } from "paper:sdk";
 
 export const run: RunFunction = async (agent: any) => {
   await agent.log(`=== 🔬 LYTA GROKBOT ANALYST — rug/liquidity/safety evaluation ===`);

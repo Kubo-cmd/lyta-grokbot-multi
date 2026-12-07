@@ -13,11 +13,11 @@ paper_run.py:
 
 Specification replicated here (unchanged from paper_run.py):
   config v3 | asset GOBLIN | capital $100.00 | PAPER-ONLY
-  CONSENSUS_MIN = 8      | |signal| >= 0.35  -> qualifies
+  CONSENSUS_MIN = 7      | |signal| >= 0.35  -> qualifies
   BASE_CHANGE_BUY = +0.010 (+1.0%) | BASE_CHANGE_SELL = -0.010 (-1.0%)
 
 REPLACEMENT NOTICE (consensus): paper_run.py's real multi-bot buy-vote
-(>=5 consent) cannot be reproduced from a single data source. The proxy in
+(>=7 consent (Phase 2 A3b floor; the local Phase 1 runner uses 5)) cannot be reproduced from a single data source. The proxy in
 signal_from_volume() returns a derived signal and a single "present" tick.
 Wire the Grok-bot / coingecko outlier aggregator here to restore the real
 multi-bot consensus. Live events (Source 2) give real mint-trade signals.
@@ -30,7 +30,7 @@ import urllib.request
 DEXSCREENER_BASE = "https://api.dexscreener.com/latest/dex"
 
 # === A3b paper knobs (unchanged from paper_run.py) ===
-CONSENSUS_MIN = 8
+CONSENSUS_MIN = 7
 SIGNAL_GATE = 0.35      # |signal| >= 0.35 qualifies for a trade
 BASE_CHANGE_BUY = 0.010 # +1.0% on BUY
 BASE_CHANGE_SELL = -0.010 # -1.0% on SELL

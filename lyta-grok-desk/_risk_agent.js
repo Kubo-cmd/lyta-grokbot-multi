@@ -1,5 +1,5 @@
-// Circuit SDK ambient declarations (resolved by Circuit runtime at load time)
-/// <reference path="circuit.d.ts" />
+// Paper SDK ambient declarations (resolved by Paper runtime at load time)
+/// <reference path="paper.d.ts" />
 // === LYTA GrokBot Risk Agent ===
 // Stand-down manager. Monitors for instability, low collateral, or consensus
 // collapse. Commands the desk to stand down when risk exceeds thresholds.

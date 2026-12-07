@@ -18,7 +18,7 @@ simulator. Both templates replicate the exact spec and committed code
 
 > Use this prompt verbatim on any parameter-testing platform to run the paper-only
 > desk over a grid of parameter sets, using real DEX spot pairs only.
-> Trenchher AI / Circuit AI are neutral test surfaces: no special reliability
+> Trencher AI / Circuit AI are neutral test surfaces: no special reliability
 > assumptions; spot-only data feeds are trusted.
 
 ```text
@@ -30,8 +30,8 @@ else is a transparent paper proxy of the Grok-bot committee.
 SPEC (replicate exactly):
 - Data: real pairs only via real_trade_feed.py (DexScreener REST + PumpDev WS).
   Pump.fun metrics are NOT trusted on this surface; spot-only feeds are used.
-- Gate (A3b, 8-vote floor): 5 distinct paper bots + 3 momentum copies.
-  |score| >= 0.35 AND consent >= 8  ->  QUALIFIED BUY (paper fill)
+- Gate (A3b, 7-vote floor): 5 distinct paper bots + 2 momentum copies.
+  |score| >= 0.35 AND consent >= 7  ->  QUALIFIED BUY (paper fill)
   Else  ->  STAND-DOWN, log the reason (thin data / low confidence / red flag).
 - Paper sizing: PAPER_CAPITAL=6.0; BUY_SIZE=0.05 SOL; PO_STOP_LOSS=0.82
   (trigger-only); PO_TRAIL_DD=0.15; PO_STALE=90; PO_DEAD=240; PAPER_TICK=1.0.
@@ -64,8 +64,8 @@ You must reproduce the EXACT committed behavior of consensus_aggregator.py
 and paper_trade_exec.py. Zero real capital, zero real orders.
 
 SPEC (hard constraints, do not change):
-- Gate (A3b 8-vote): 5 distinct bots + 3 momentum copies.
-  |score| >= 0.35 AND consent >= 8  ->  QUALIFIED-BUY (paper fill only)
+- Gate (A3b 7-vote): 5 distinct bots + 2 momentum copies.
+  |score| >= 0.35 AND consent >= 7  ->  QUALIFIED-BUY (paper fill only)
   Else  ->  STAND-DOWN (thin data / low confidence / red flag / stale).
 - Paper sizing: PAPER_CAPITAL=6.0; BUY_SIZE=0.05 SOL; PO_STOP_LOSS=0.82
   (trigger-only); PO_TRAIL_DD=0.15; PO_STALE=90; PO_DEAD=240; PAPER_TICK=1.0.
@@ -113,7 +113,7 @@ WIRING TEMPLATE (paper-only):
    quote="SOL", price_usd=0.0287, vol24_usd=3_000_000,
    liquidity_usd=4_000_000, fee=0.002, age_minutes=60.
 2. ConsensusAggregator(augmented, narrative="green") -> decide_pair().
-3. If decision == BUY-SIG (consent >= 8 AND |score| >= 0.35):
+3. If decision == BUY-SIG (consent >= 7 AND |score| >= 0.35):
       enter_live_pair() -> paper fill at entry_price, size = BUY_SIZE (0.05 SOL).
       drift_to_exit() -> paper trajectory: ramp -> peak -> sell-off below
       85% of peak -> trailing exit (PO_TRAIL_DD=0.15).
@@ -154,8 +154,8 @@ SCHEMA (replicate exactly):
 - Data: real DEX spot pairs via real_trade_feed.py (live) or a documented paper
   construction. Pump.fun metrics are NOT trusted through Trencher/Circuit AI;
   spot-only feeds are used.
-- Gate (A3b, 8-vote floor): 5 distinct paper bots + 3 momentum copies.
-  |score| >= 0.35 AND consent >= 8 -> QUALIFIED BUY (paper fill).
+- Gate (A3b, 7-vote floor): 5 distinct paper bots + 2 momentum copies.
+  |score| >= 0.35 AND consent >= 7 -> QUALIFIED BUY (paper fill).
   Else -> STAND-DOWN, log reason.
 - Paper sizing: PAPER_CAPITAL=100.0; min(capital*0.01, 5.0) per paper trade.
 - Output: paper_desk_<yourdesk>_record.json + trading_desk.html
@@ -198,7 +198,7 @@ cd /Users/test/projects/lyta-grokbot-multi/lyta-grok-desk
 python3 pumpfun_desk_simulator.py
 ```
 
-- **What it runs:** 12 local OpenBot agents (circuit paper, spot, signal, analyst, trader, risk, scout, devwatch, trencher, grok-bot, …) via `lyta-grok-desk/circuit.toml` (`paper_only = true`).
+- **What it runs:** 12 local OpenBot agents (circuit paper, spot, signal, analyst, trader, risk, scout, devwatch, trencher, grok-bot, …) via `lyta-grok-desk/paper.toml` (`paper_only = true`).
 - **Cost:** $0. **Always-on:** No (local only).
 - **Today's result:** exit 0, full diagnostics, 20-cycle run; both desks verified on real paper data.
 
@@ -231,7 +231,7 @@ python3 pumpfun_phase2_verbose_run.py
 ```
 
 What the paper-only output shows per pair: the per-bot A3b gate rollup (8 votes:
-5 heuristics + 3 momentum copies), consent out of 8, `|combined|`, gate tag,
+5 heuristics + 2 momentum copies), consent out of 7, `|combined|`, gate tag,
 decision, and one stand-down reason (consensus_min / signal_gate / tag). Exit
 code is always 0.
 

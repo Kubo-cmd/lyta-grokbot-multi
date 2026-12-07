@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Governance & safety rules
+    url: https://github.com/Kubo-cmd/lyta-grokbot-multi/blob/main/GOVERNANCE.md
+    about: Paper-only guardrails, freeze posture, and the approval gate.
+  - name: Security policy
+    url: https://github.com/Kubo-cmd/lyta-grokbot-multi/blob/main/SECURITY.md
+    about: How to report a vulnerability without exposing secrets. Do not open a public issue for secrets or keys.
+  - name: Verified results
+    url: https://github.com/Kubo-cmd/lyta-grokbot-multi/blob/main/RESULTS.md
+    about: What has actually been run and verified, with reproduce commands.

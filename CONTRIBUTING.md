@@ -12,14 +12,14 @@ lyta-grokbot-multi/
 ├── scripts/                    # Auxiliary scripts (runners, monitors, plotters)
 ├── config/                     # LOCAL config (git-ignored, example in .env.example)
 ├── legacy/                     # Experimental / superseded artifacts
-├── lyta-grok-desk/             # OpenBot agent workspace (12 agents + Circuit SDK)
+├── lyta-grok-desk/             # OpenBot agent workspace (12 agents + Paper SDK)
 └── docs/                       # Design & strategy documentation
 ```
 
 ## How to Add a Trading Rule
 
 1. Put the rule in `paper_desk_simulator.py`.
-2. If the rule is agent-facing, add a trigger to `lyta-grok-desk/circuit.toml`.
+2. If the rule is agent-facing, add a trigger to `lyta-grok-desk/paper.toml`.
 3. Register the agent in the 12-agent table in `lyta-grok-desk/AGENTS.md`.
 4. Document the rule in `README.md` (Trading Desk Parameters).
 

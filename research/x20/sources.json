@@ -1,0 +1,99 @@
+{
+  "target_id": "lyta-x20-2026-12-04",
+  "created_utc": "2026-12-04T23:10:00Z",
+  "objective": "Decide which of ten public X posts (and their linked repos/tools) are worth changing LYTA's paper-only desk, and which should be rejected or monitored only.",
+  "scope": "Zero-burn, read-only research. No live trading, no wallet keys, no execution. All evidence is public-post or repository metadata unless labeled self-reported.",
+  "matrix_rows": 20,
+  "sources": [
+    {
+      "post_id": "2128556047543509352",
+      "handle": "zostaff",
+      "url": "https://x.com/zostaff/status/2128556047543509352",
+      "published_utc": "2026-12-03T18:24:43Z",
+      "post_title": "Top 100 free open-source quant & trading repos on GitHub (by stars)",
+      "post_summary": "Points to quantleak.zip/open-hf. The page title says 187 entries, not 194; selected categories include Engine, Live bot, Backtest, Research, Prediction and On-chain. Cards show stars, language, license, recency. The post says 'top 100'; the index is broader and self-curated.",
+      "notes": "Catalog is a discovery index, not a trading system. Post count (100/194) differs from the page title (187); use the page and verify each repo independently. Featured cards include multi-model trading desk and grok-agents."
+    },
+    {
+      "post_id": "2128623133166817568",
+      "handle": "Naiivy9",
+      "url": "https://x.com/Naiivy9/status/2128623133166817568",
+      "published_utc": "2026-12-03T22:51:17Z",
+      "post_title": "Opus 5.5 Hyperliquid system: regime, probe, order flow",
+      "post_summary": "1,112/1,296 BTC entries short; 137 small losses / 34 wins in October (-$17,866); later 20% win rate and +$220,805; 14.31 BTC short from $69,959 to $54,125, +$226,648 unrealized; 40x cross, liquidation $68,474; public wallet link.",
+      "notes": "Self-reported public wallet; no audited ledger. 40x cross and no-TP hold are tail-risk features, not a template."
+    },
+    {
+      "post_id": "2128934866381152750",
+      "handle": "8no0x8",
+      "url": "https://x.com/8no0x8/status/2128934866381152750",
+      "published_utc": "2026-12-04T19:30:00Z",
+      "post_title": "Order-flow and Kelly math for a 5.1-minute hold",
+      "post_summary": "lambda(t)=mu+sum alpha*exp(-beta*(t-ti)); 174 trades/hour, avg hold 3.7 min, 51 wins / 6 losses, +$6,621; calm +0.8% flow scores 0.43 vs bursty 0.77; f*=(p*b-q)/b; rank=f*sqrt(S)/tau; variance recurrence sigma2_t=omega+alpha*epsilon2_t-1+beta*sigma2_t-1; fee kill at +0.8%; 34x wallet turnover in a day.",
+      "notes": "Formulas are standard; the performance and 34x claims are unverified. No code or dataset is linked in the post."
+    },
+    {
+      "post_id": "2128823699214422133",
+      "handle": "trending_repos",
+      "url": "https://x.com/trending_repos/status/2128823699214422133",
+      "published_utc": "2026-12-04T12:08:16Z",
+      "post_title": "Trending repository of the day: skills by mattpocockuk",
+      "post_summary": "mattpocock/skills: post says 743 stars in 24 hours and 338,943 total at 12:08 UTC. GitHub API checked 2026-12-04 23:12 UTC: 339,493 stars, 28,677 forks, MIT, Shell, updated 2026-12-04. Description: 'Skills for Real Engineers. Straight from my .agents directory.'",
+      "notes": "Live repo metadata; strong operational/tooling relevance, no trading content."
+    },
+    {
+      "post_id": "2128897506385760546",
+      "handle": "evanmori",
+      "url": "https://x.com/evanmori/status/2128897506385760546",
+      "published_utc": "2026-12-04T17:01:33Z",
+      "post_title": "Six classic trading rules and eight repos to test them with",
+      "post_summary": "Six bots, each one classic rule: SMA 20/50 crossover, RSI 35/60 reversion, RSI dip 1% below close, trend pullback 1%, breakout 20-day high / 10-day low, 5% stop; 25 years of daily data. Eight repos listed: freqtrade, hummingbot, jesse, nautilus_trader, backtesting.py, vectorbt, Lean, TradingAgents. Paper first; good backtests do not guarantee live results.",
+      "notes": "The post is sometimes summarized as 'nine repos', but the visible list has eight. Repo metadata checked 2026-12-04. Suitability is a judgment call; no independent backtest results are provided."
+    },
+    {
+      "post_id": "2128601650042450011",
+      "handle": "mojunel",
+      "url": "https://x.com/mojunel/status/2128601650042450011",
+      "published_utc": "2026-12-03T21:25:55Z",
+      "post_title": "26 skills for Fable 5.2 and Opus 5.5",
+      "post_summary": "Five groups: design/motion; docs/content; marketing; dev/tools; testing/verification. Testing/verification includes Webapp Testing, Systematic Debugging, TDD, Requesting Code Review, Verification Before Completion. Process: design -> package -> market -> build -> verify.",
+      "notes": "Curated list; no repo or license visible in the post. Use as a checklist, not a validated benchmark."
+    },
+    {
+      "post_id": "2128898138333155594",
+      "handle": "quantscience_",
+      "url": "https://x.com/quantscience_/status/2128898138333155594",
+      "published_utc": "2026-12-04T17:04:03Z",
+      "post_title": "Prediction-market bot: GFS ensemble + BTC microstructure, Kelly sizing",
+      "post_summary": "Repo suislanchez/polymarket-kalshi-weather-bot: 31-member GFS ensemble + BTC 5-min microstructure, signal calibration, Kelly sizing, React dashboard; KXHIGH + Polymarket; highest profits $1.8k. GitHub checked 2026-12-04: 857 stars, 210 forks, Python, created 2026-02-10; license not shown on the repo page. README says 100% free to run, fractional Kelly 15%, and includes paper-trading mode.",
+      "notes": "No independent P&L; high-water claim. Prediction-market rules and data licensing differ from LYTA's desk. No license metadata was shown on the repo page, so treat reuse as legally unverified until confirmed."
+    },
+    {
+      "post_id": "2128829280155259246",
+      "handle": "ishanxtwt",
+      "url": "https://x.com/ishanxtwt/status/2128829280155259246",
+      "published_utc": "2026-12-04T12:30:26Z",
+      "post_title": "Introducing learnsystem.design. Free forever",
+      "post_summary": "Short launch post with a video from an AI/tech creator; no product details, pricing, or independent evidence. The demo says the system learns in real time by reading its own output; no numbers.",
+      "notes": "Promotional launch; treat as no-signal unless independent benchmarks or code appear."
+    },
+    {
+      "post_id": "2128835706965651752",
+      "handle": "akshay_pachaar",
+      "url": "https://x.com/akshay_pachaar/status/2128835706965651752",
+      "published_utc": "2026-12-04T12:55:59Z",
+      "post_title": "PixelRAG: one parser drops 40%+ of a page; pixel-native retrieval",
+      "post_summary": "A single HTML-to-text parser can drop 40%+ of a page; tables/charts flattened; parser swap can move accuracy about 10 points. PixelRAG: screenshots instead of HTML, 30M+ screenshots, vision model, FAISS, search API, Claude Code plugin; 11,387 stars, 1,033 forks, Python, Apache-2.0; 18.1% gain on text-only QA; updated 2026-12-04.",
+      "notes": "Author's benchmark; independent replication not checked. Retrieval quality is not market data."
+    },
+    {
+      "post_id": "2128933477907103992",
+      "handle": "explosss1ve",
+      "url": "https://x.com/explosss1ve/status/2128933477907103992",
+      "published_utc": "2026-12-04T19:24:29Z",
+      "post_title": "Free 6-engine setup: paste into Grok Bot and it builds itself",
+      "post_summary": "6 trading engines, 11 files, every line of code, exit rules, copy-paste config; 'people pay $5,000 in private alpha groups, I'm giving you the whole thing for free'; paste into Grok Bot and it builds itself; no code/link/guardrails visible.",
+      "notes": "Marketing framing with no audit. Unverified code execution is a supply-chain and risk-control red flag."
+    }
+  ]
+}

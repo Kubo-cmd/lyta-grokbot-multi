@@ -1,18 +1,31 @@
 # Phase 2 Roadmap — pump.fun Paper Trading Desk (zero-burn)
 
-## Position
-This is a **paper-only, observation-only** Phase-2 pump.fun demonstration.
-No live capital, no live Grok Bot execution, no trade execution anywhere.
-Exit code is always `0`, even when nothing qualifies.
+## Status at a glance (verified against `phase2-paper` @ `b4b829b`; lane files uncommitted; `main` @ `5bcb15e`)
+| Lane | State | Grounded fact |
+|---|---|---|
+| 🧊 Frozen baseline | `phase2-paper` @ `b4b829b` (lane files uncommitted); `main` @ `5bcb15e` | `aa8a75e` is the frozen pre-lane baseline. Do not force-push or rebase it. |
+| 📦 Phase 2 — pump.fun | In-progress · parked | Active `paper_desk_simulator.py` (7/12, 0.05 SOL, $6 default); legacy `pumpfun_desk_simulator.py` is the 100x / 600-SOL comparison adapter. No signing/wallet/capital. |
+| 🔬 Research x20 | Ready | 20 matrix rows / 10 public posts; validator + 6 tests; report generated |
+| 🔬 PMetaTrader DLMM LP | Ready (2026-12-06) | 13 new lane tests (12 + 1 x20 guard); at lane time `tests/` **205** / `make tests` **214**; LEARNINGS.md updated; no x20 change |
+| 📝 RGK note (2026-12-06) | Ready | 3 note/linkage tests in `tests/test_rgk_degen_note_discoverability.py`; `tests/` **234** / `make tests` **243**; LEARNINGS.md updated; no x20 change |
+| 🥅 Freeze | Tight-lock slots green (**243 passed** on `make tests` — 234 in `tests/` + 9 paper-desk adapter) | No open slots; do not strip settings to force green |
+| 🔒 Guardrails | On (GOVERNANCE) | Paper-only / zero-burn / approval gate before publishing |
+| 📁 Parked artifacts | Untracked prompt/audit/JSON artifacts | Not committed; count changes as research is added |
+
+> This index is the current freeze; the historical stage/contract content below is retained
+> unchanged. If you want a stricter freeze, say so explicitly and
+> `make tests` is the gate (not me editing the tree).
 
 ## Rules of this desk (contract)
 - [x] Observation only — no trades executed (this run and every run).
 - [x] Zero-burn: no API keys, no wallet extensions, no live credentials.
 - [x] Read-only data: verified DEX feeds only (DexScreener via RealTradeFeed).
-- [x] Multi-bot gate (A3b): 5 heuristic paper bots + 3 volume copies = 8 votes.
-- [x] Full-suite gate: `pytest tests/ -q` → **31 passed / 0 failed**, every run.
-- [x] Verbose rollup required: every pair prints per-bot votes, gate rollup,
-      and one stand-down reason. Aggregate-only output is rejected on review.
+- [x] Multi-bot gate: 12-bot consensus (SCOUT/FILTER/ANALYST/DEV_WATCH/CONVICTION/MOMENTUM/SCALPER/CONTRARIAN/TREND/RESEARCHER/PORTFOLIO/EXECUTOR) — confirmed in code.
+- [x] Verbose rollup required: every pair prints per-bot votes, gate rollup, and one stand-down reason.
+- [x] Full-suite gate: `make tests` → **243 passed** (234 in `tests/` + 9 paper-desk adapter).
+- [x] Smoke gate: `make tests-smoke` → **9 passed / 0 failed**.
+- [x] Research gate: `make research-x20` → 20 rows / 10 sources, 0 errors / 0 warnings.
+- [x] Verbose logging of votes and stand-down reasons.
 
 ## Stage 1 — Current: verbose Phase-2 paper run (this PR)
 - `pumpfun_phase2_verbose_run.py`
@@ -23,20 +36,31 @@ Exit code is always `0`, even when nothing qualifies.
   - Live fallback (`RealTradeFeed`) and a deterministic simulation table for
     offline runs with zero credentials.
 - `docs/ROADMAP.md`, `PROMPTS.md` run prompt — ready to paste, observation only.
-- Green: 31/31 suite preserved.
+- Green smoke: `make run-nice` (when the `paper` CLI is on PATH; see current verification).
 
 ## Stage 2 — Later: new signal API (only if a real spec is supplied)
 - A live-trading wallet-extension credential (e.g. Frontrun.pro browser
   extension) is not a repo-compatible signal API.
 - If the user supplies an endpoint + payload/response shape, wire it as a new
   env-var-driven source (`FRONTRUN_PRO_API_KEY` style), add one test, and run
-  the full 31/31 suite — paper-only, zero-burn.
+  the full `make tests` suite — paper-only, zero-burn.
 
-## Current verification (actioned this run)
+## Verification snapshot (earlier run; superseded)
 - `python3 pumpfun_phase2_verbose_run.py` → 30 observation pairs printed,
   verbose per-bot rollups + stand-down reasons, exit 0.
 - Live feed: RealTradeFeed read-only spot pairs (schema: `chain/dex/base/quote/
   liquidity_usd/vol24_usd`) — pump.dev ticket fields (fee/age/narrative) not
   present in spot table; missing fields reported as observed, never fabricated.
-- `pytest tests/ -q` → 31 passed, exit 0; local `main` == `origin/main`
-  (5eaeb7bc5685419b4b4d3a52f721e0589bee5bd9), clean tree.
+- `make research-x20` → 20 matrix rows / 10 unique sources, 0 errors / 0 warnings.
+- `make research-x20-report` → writes `research/x20/REPORT.md`.
+- `make tests-smoke` → 9 passed / 0 failed.
+- `make tests` → 3 failed / 96 passed (99 collected); the 3 failures were the
+  intentional Tightened-lock slots in `tests/test_tightened_gates.py` (paper.toml
+  / paper-settings.d.ts not stripped). Those slots are now resolved; current
+  `make tests` is 243 passed / 0 failed (234 in `tests/` + 9 paper-desk adapter).
+- `make run-nice` → currently blocked at step 1 in this environment:
+  `bun run check` invokes the `paper` CLI, which is not on PATH
+  (`/bin/bash: paper: command not found`). The smoke components (9 tests, x20
+  validation, simulator) pass; the external Circuit check remains unverified here.
+- Local HEAD was `aa8a75e` on `phase2-paper` with uncommitted edits at that
+  time; later commits advanced the branch and the working tree is committed.

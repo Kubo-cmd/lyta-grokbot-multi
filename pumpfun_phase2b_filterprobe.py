@@ -4,13 +4,13 @@
 Phase 2b - freeze re-open: filter-sensitivity probe (observation only).
 Zero-burn. No trades, no live capital, no live Grok Bot, no exchange writes.
 
-Re-runs the SAME deterministic pump.dev-format pool (24 candidates, frozen
+Re-runs the SAME deterministic pump.dev-format pool (60 candidates, expanded
 lane-2 evidence) through the verified consensus engine under deliberately
 DIFFERENT gate floors, to learn whether the 100% stand-down is structural
 (data-level) or an artifact of the floor parameters.
 
-Variants (engine gate knobs only; narrative pass-through fixed to "" as in the
-frozen adapter run):
+Variants (engine gate knobs only; each candidate's own narrative is used via
+the engine's pair fallback):
   V0  baseline engine   : CONSENSUS_MIN=8  SIGNAL_GATE=0.35   (frozen evidence)
   V1  loose floor       : CONSENSUS_MIN=7  SIGNAL_GATE=0.25
   V2  looser floor      : CONSENSUS_MIN=6  SIGNAL_GATE=0.20
@@ -37,14 +37,14 @@ VARIANTS = [
 
 
 def verdicts_for(cons, gate):
-    ca.CONSENSUS_MIN = cons
-    ca.SIGNAL_GATE = gate
-    agg = ConsensusAggregator(adapter.build_voters())
+    agg = ConsensusAggregator(adapter.build_voters(),
+                             consensus_min=cons, signal_gate=gate)
     out = []
     for p in POOL:
         r = agg.consensus(adapter.to_engine_pair(p), narrative="")
         out.append({
             "name": p["name"],
+            "roster": len(r.get("signals", [])),
             "consent": r.get("consent", 0),
             "score": r.get("combined_score", 0.0),
             "tag": r.get("tag", ""),
@@ -62,8 +62,8 @@ for label, cons, gate in VARIANTS:
     print(f"   candidates screened : {len(rows)}   gate_qualified : {len(qualified)}   stand-down: {len(stand)}")
     if stand:
         for r in stand:
-            print(f"     stand-down  {r['name']:14} consent={r['consent']}/{cons} score={r['score']:+.3f} tag={r['tag']}")
+            print(f"     stand-down  {r['name']:14} consent={r['consent']}/{r['roster']} (min {cons}) score={r['score']:+.3f} tag={r['tag']}")
     if qualified:
         for r in qualified:
-            print(f"     >>> qualified {r['name']:14} consent={r['consent']}/{cons} score={r['score']:+.3f} tag={r['tag']}")
+            print(f"     >>> qualified {r['name']:14} consent={r['consent']}/{r['roster']} (min {cons}) score={r['score']:+.3f} tag={r['tag']}")
     print()

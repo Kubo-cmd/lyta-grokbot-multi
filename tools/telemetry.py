@@ -152,7 +152,7 @@ def decision(
         verdict=verdict,
         latency_ok=latency_s <= 0.100,
         cost_ok=cost_tokens <= 6000,
-        pnl_ok=(pnl_pct if pnl_pct is not None else 0.0) >= 0.0,
+        pnl_ok=(pnl_pct is not None and pnl_pct >= 0.0),
         decision=decision,
         consent=consent,
         combined_score=combined_score,

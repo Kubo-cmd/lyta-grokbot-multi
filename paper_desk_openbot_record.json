@@ -1,23 +1,31 @@
 {
   "desk": "OpenBot",
   "paper_only": true,
-  "start": "2026-11-27T13:12:41-08:00",
-  "duration_min": 8.0,
+  "start": "2026-12-05T00:56:01-08:00",
+  "duration_min": 0.1,
   "tick_interval_s": 1.0,
-  "ticks_processed": 429,
-  "final_paper_capital": 100.0,
-  "trades_executed": 0,
-  "stand_downs": 429,
+  "ticks_processed": 6,
+  "final_paper_capital": 100.94,
+  "trades_executed": 1,
+  "stand_downs": 5,
   "advisory_samples": [
-    0.7007641602278942,
-    0.6346067889146646,
-    0.6708468224479476,
-    0.6977032660326407,
-    0.5690579633880268
+    0.06188824720673633,
+    0.0,
+    0.0,
+    0.5897283524388056,
+    0.6020865546199261
   ],
   "last_signal": {
-    "sym": "GOBLIN#35",
-    "advisory": 0.5690579633880268
+    "sym": "GOBLIN#56",
+    "advisory": 0.6020865546199261
   },
-  "trades": []
+  "trades": [
+    {
+      "symbol": "GOBLIN#44",
+      "tick": 5,
+      "side": "LONG",
+      "size": 10.0,
+      "pnl_pct": 0.0
+    }
+  ]
 }

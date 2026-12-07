@@ -48,7 +48,7 @@ from lyta_grok_desk_paper_core import PaperDesk, Signal   # shared engine
 import paper_run as pr                      # market + signal + bots
 
 BOT_NAMES = pr.BOT_NAMES
-CONSENSUS_MIN = pr.CONSENSUS_MIN           # 8 (A3b gate)
+CONSENSUS_MIN = _core_mod.CONSENSUS_MIN       # 7 (A3b gate; core floor)
 SIGNAL_GATE = pr.SIGNAL_GATE               # 0.35
 BASE_BUY = pr.BASE_CHANGE_BUY              # 0.010 (from paper_run constants)
 BASE_SELL = pr.BASE_CHANGE_SELL            # -0.010

@@ -7,9 +7,9 @@
 # RULES
 # ─────────────────────────────────────────────
 # 1. PAPER ONLY. No real capital, no wallet import, no signing, no order execution.
-# 2. Spot trading only — NOT pump/fun perimeters on trencher or circuit AI.
+# 2. Spot trading only — NOT pump/fun perimeters on trencher or paper AI.
 # 3. No live swaps. All trades are simulated. Fees counted as cash costs on SOL P&L.
-# 4. 12-bot consensus required to act on any candidate.
+# 4. At least 7 of 12 bot votes required to act on any candidate
 # 5. Stop loss: sell whole position at -35% from entry price
 # 6. Take profit: sell whole position at +50% from entry price
 # 7. Skip coins already up >100% in the past hour
@@ -43,13 +43,16 @@
 # ─────────────────────────────────────────────
 # QUICK START
 # ─────────────────────────────────────────────
-# 1. python3 pumpfun_desk_simulator.py --paper-only --capital 100
-# 2. python3 paper_run.py --minutes 30  (terminal runner, 12-bot consensus)
-# 3. python3 lyta-grok-desk/trading_desk_cli.py --once  (single HTML render)
+# 1. python3 paper_desk_simulator.py --collateral 6
+#    (continuous paper loop; one 60s tick; Ctrl+C to stop)
+# 2. python3 paper_desk_simulator.py --collateral 6 --no-verbose
+#    (same frozen rules, quiet screen; use the verbose default for audit)
+# 3. python3 -m pytest tests/test_onboarding_docs.py -q
+#    (checks this quick start against the frozen simulator constants)
 # 4. Telegram: set TELEGRAM_BOT_TOKEN in .env to enable real push
 #
 # ─────────────────────────────────────────────
-# PAPERP APPARENT
+# PAPER APPARATUS
 # ─────────────────────────────────────────────
 # - No wallet import: no 'import solana', 'sellers', 'web3', 'eth_account'
 # - No signing: no 'send_transaction', 'sign_transaction', 'place_order', 'execute_swap'

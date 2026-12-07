@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-07
 **Status:** v2 — Grok Bot server + OpenBot agents separation
-**Platform:** OpenBot + Grok Bot + Circuit + Trencher AI
+**Platform:** OpenBot + Grok Bot + Paper + Trencher AI
 
 ---
 
@@ -13,7 +13,7 @@ The trading desk uses a **dual-platform separation**:
 | Component | Platform | Role | Always-On? |
 |-----------|----------|------|------------|
 | **Grok Bot (server)** | Managed cloud VM (xAI) | Coordination, routing, persistent state, task orchestration | ✅ Yes — cloud stays up even when laptop closes |
-| **OpenBot (agents)** | Local desktop workspace (nightly-labs) | 12 trading agents — circuit paper, signal, analyst, trader, risk, scout, devwatch, trencher, spot, grok-bot | Runs on local machine; agents active when machine is on |
+| **OpenBot (agents)** | Local desktop workspace (nightly-labs) | 12 trading agents — paper paper, signal, analyst, trader, risk, scout, devwatch, trencher, spot, grok-bot | Runs on local machine; agents active when machine is on |
 
 **Why this split:**
 - Grok Bot provides **always-on availability** — the server stays running when your laptop closes
@@ -69,8 +69,8 @@ The trading desk uses a **dual-platform separation**:
 **What OpenBot agents do:**
 | Agent | Role | Status |
 |-------|------|--------|
-| `lyta-grok-desk-paper` | Circuit BTC/ETH papertrade (Phase 1) | Active |
-| `lyta-grok-desk-spot` | Circuit Papertrade spot trading (paper-only, 12-bot consensus) | Active |
+| `lyta-grok-desk-paper` | Paper BTC/ETH papertrade (Phase 1) | Active |
+| `lyta-grok-desk-spot` | Paper Papertrade spot trading (paper-only, 12-bot consensus) | Active |
 | `lyta-grok-desk-signal` | Scanner — market signal aggregation | Active |
 | `lyta-grok-desk-analyst` | Rug risk, liquidity, score evaluation | Active |
 | `lyta-grok-desk-trader` | Micro-sizing execution ($0.20–$0.85) | Active |
@@ -97,7 +97,7 @@ flowchart TB
 
     subgraph OpenBot["💻 OpenBot (Local Agents)"]
         direction TB
-        Paper["paper<br/>Circuit BTC/ETH"]
+        Paper["paper<br/>Paper BTC/ETH"]
         Spot["spot<br/>Phase 1"]
         Signal["signal<br/>Scanner"]
         Analyst["analyst<br/>Risk/Liquidity"]
@@ -110,8 +110,8 @@ flowchart TB
         pubState["Dispatch (FIFO queue)"]
     end
 
-    subgraph Circuit["⚙️ Circuit AI"]
-        Direction["Parameter engine<br/>circuit.toml"]
+    subgraph Paper["⚙️ Paper AI"]
+        Direction["Parameter engine<br/>paper.toml"]
         PaperMode["📄 PAPER mode"]
     end
 
@@ -154,15 +154,15 @@ flowchart TB
 
     style Grok fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
     style OpenBot fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
-    style Circuit fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    style Paper fill:#fff3e0,stroke:#f57c00,stroke-width:2px
     style Trencher fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
 ```
 
-### 2.3 Circuit AI
+### 2.3 Paper AI
 
 | Aspect | Detail |
 |--------|--------|
-| **Role** | Parameter engine — holds `circuit.toml`, publishes platform parameters |
+| **Role** | Parameter engine — holds `paper.toml`, publishes platform parameters |
 | **Mode** | `PAPER` — paper-only trading |
 
 ### 2.4 Trencher AI
@@ -192,7 +192,7 @@ flowchart TB
 ┌─────────────────────────────────────────────────────────────────┐
 │  OPENBOT (AGENTS) — local desktop workspace                     │
 │                                                                 │
-│  Agent 1: lyta-grok-desk-paper  (Circuit paper trading)         │
+│  Agent 1: lyta-grok-desk-paper  (Paper paper trading)         │
 │  Agent 2: lyta-grok-desk-paper (spot trading, paper)    │
 │  Agent 3: lyta-grok-desk-signal  (Signal generation)            │
 │  Agent 4: lyta-grok-desk-analyst (Analyst evaluation)           │
@@ -209,8 +209,8 @@ flowchart TB
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│  CIRCUIT AI (parameter engine)                                  │
-│  - circuit.toml config                                          │
+│  PAPER AI (parameter engine)                                  │
+│  - paper.toml config                                          │
 │  - Platform parameters (BTC/ETH papertrade, consensus, etc.)    │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -241,8 +241,8 @@ This table separates **host capability** from **application architecture**.
 | Component | Purpose |
 |-----------|---------|
 | `paper_desk_simulator.py` | Paper trading simulation engine (config v3 + 12-bot consensus) |
-| `lyta-grok-desk/` | OpenBot agent workspace (index.ts, circuit.toml, prompts) |
-| `circuit_ai_prompt.txt` | Circuit AI parameter configuration |
+| `lyta-grok-desk/` | OpenBot agent workspace (index.ts, paper.toml, prompts) |
+| `paper_ai_prompt.txt` | Paper AI parameter configuration |
 | `Trencher AI` | Secondary paper-only fixed-size copy |
 | `AGENTS.md` | OpenBot agent operating rules |
 | `pumpfun_desk_simulator.py` | Phase 2 pump.fun memecoin simulator (paper-only) |
@@ -254,13 +254,13 @@ This table separates **host capability** from **application architecture**.
 ## 5b. Phase 2 — Pump.fun Memecoin Trading (Paper-Only)
 
 The Phase 2 pump.fun Solana memecoin desk is **paper-only** and mirrors the existing
-circuit paper trading setup. It is fully simulated, with Telegram alerts wired for
+paper paper trading setup. It is fully simulated, with Telegram alerts wired for
 instant signal/entry/exit visibility.
 
 ### Paper-Only Guarantees
 
 - **No real capital** — $100 paper balance hardcoded in `_paper_agent.ts` and
-  `collateral = 100.0` fallback in `circuit.toml`
+  `collateral = 100.0` fallback in `paper.toml`
 - **No wallet import** — `no_wallet_import` guard blocks `import solana`,
   `sellers`, `web3`, `eth_account`
 - **No signing/order execution** — `no_signing_or_order_execution` guard blocks
@@ -285,7 +285,7 @@ instant signal/entry/exit visibility.
 | RESEARCHER | On-chain research agent (liq >$50k + rugScore <0.28) |
 | PORTFOLIO | Position sizing manager (3% risk, 5x max) |
 | EXECUTOR | Final micro-sizing executor ($0.20–$0.85) |
-| PAPER | Paper trading agent (Circuit BTC/ETH) |
+| PAPER | Paper trading agent (Paper BTC/ETH) |
 
 ### Trading Rules (Phase 2)
 
@@ -357,7 +357,7 @@ the same alerts for the overall summary view.
 | v1 | Conflated all platforms into one table | Original comparison had 1 agent vs 12 agents, conflating host with application |
 | v2 | **Grok Bot (server) + OpenBot (agents)** | Grok Bot = always-on cloud server; OpenBot = local multi-agent execution; Hermes as migration target if needed |
 | v10 | **Tightened paper parameters** | PO_STOP_LOSS 0.82, PO_TRAIL 3.0, PO_MIN_BUYS 4, PO_MAX_POOL_FEE 0.04, PO_POSITION_MULT 1.2, PO_ENTRY_MAX 72; trial_mode v10_tuned (v9 historical) |
-| v11 | **Repo health pass** | Removed "What Needs Wiring" section; agent roster updated to 12 agents across README, ARCHITECTURE, AGENTS.md, README_circuit.md; docs index added; BOT-COMPARE reworded to yes/no contrast with no "winner" column |
+| v11 | **Repo health pass** | Removed "What Needs Wiring" section; agent roster updated to 12 agents across README, ARCHITECTURE, AGENTS.md, README_paper.md; docs index added; BOT-COMPARE reworded to yes/no contrast with no "winner" column |
 | v12 | **Platform comparison corrected** | Grok Bot confirmed to have mobile app, voice, backup models, teams/roles, chat/human-in-loop, schedule automation, source code (was incorrectly marked as lacking these) |
 | v13 | **Build stack documented** | Added Solar Mini4, Grok 4.7, inkling, chatgpt sol to repo documentation |
 | v14 | **Both ways documented** | README + ARCHITECTURE + OPTIONS.md present the repo as two ways: (A) OpenBot local 12-agent paper desk (cheapest, runs now) and (B) Grok-Bot cloud committee + OpenBot execution (best long-term). Best option runs day-to-day; the other stays available for comparison. |
