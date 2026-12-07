@@ -10,8 +10,10 @@
   verbose; stand-down reasons are logged per vote.
 
 ## Freeze & commit posture
-- Local `main` (@ 5bcb15e) is the frozen, clean baseline. Do **not** commit or
-  push anything without explicit approval — external mirror/publication is gated.
+- `main` is the current default-branch baseline (Phase 2 promotion merged via
+  PR #13); the pre-lane frozen snapshot `aa8a75e` remains an ancestor. Do **not**
+  force-push or rebase either. Do not commit or push anything new without
+  explicit approval — external mirror/publication is gated.
 - In-progress phase-2 artifacts (e.g. `lyta-grok-desk/paper.toml`, generated
   `*.d.ts` SDK files, audit logs) are parked as untracked/ignored and never staged.
 

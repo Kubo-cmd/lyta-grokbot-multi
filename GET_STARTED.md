@@ -64,7 +64,7 @@ The loop is continuous, not a one-shot: it prints the frozen config and stand-do
 - Liquidity gate: skip coins with liquidity < $50,000.
 - Plenty: no coin up >100% in the past hour.
 - Exits: stop-loss -35% / take-profit +50% (plus rug spike, score collapse, 25% first-hour drop, time exit, contrarian).
-- Freeze-lock: `lyta-grok-desk/paper.toml` untouched; the 3 Tightened-lock pytest slots fail by design (freeze: leave that lock, do not strip settings to go green).
+- Freeze-lock: `lyta-grok-desk/paper.toml` untouched; the Tightened-lock slots in `tests/test_tightened_gates.py` pass in the full suite (freeze: leave that lock, do not strip settings to go green).
 
 > **Reconciliation note:** the frozen local desk uses 7/12 and a 0.05 SOL buy size. The Part A Circuit prompt uses $0.20–$0.85 sizing. They are both paper-only, but they are not byte-for-byte identical. Treat the frozen simulator as the local source of truth; do not describe the pair as exactly equal until the sizing is reconciled.
 
