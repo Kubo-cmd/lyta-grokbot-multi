@@ -8,7 +8,7 @@ FOLDER STRUCTURE
 ══════════════════════════════════════════════════════════════════════
 lyta-grokbot-multi/
 ├── trenches_ai_prompt_reconciled.txt    ← THE main TrenchersAI prompt (v4)
-├── circuit_ai_prompt_reconciled.txt     ← TrenchersAI reference (v4)
+├── paper_ai_prompt_reconciled.txt     ← TrenchersAI reference (v4)
 ├── skills/
 │   ├── shared_memory_format.md          ← coin_evaluations.log format
 │   ├── friday_review_template.md        ← Friday post-run review
@@ -21,7 +21,7 @@ WHAT CHANGED (this session)
 ══════════════════════════════════════════════════════════════════════
 
 1. trenches_ai_prompt_reconciled.txt (NEW v4)
-   ✅ TrenchersAI-only platform (not CircuitAI)
+   ✅ TrenchersAI-only platform (not PaperAI)
    ✅ TrenchersAI terminal references (paper pool, 12 SOL, snipe tools)
    ✅ GROMO 5-agent pipeline (Scanner/Auditor/Analyst/Executor/Risk)
    ✅ zostaff 3-sniper copying strategy reference
@@ -29,10 +29,10 @@ WHAT CHANGED (this session)
    ✅ Shared memory integration (source rule, charter)
    ✅ Friday post-run review reference
 
-2. circuit_ai_prompt_reconciled.txt (UPDATED)
+2. paper_ai_prompt_reconciled.txt (UPDATED)
    ✅ Renamed to TrenchersAI-only
    ✅ Updated to reference TrenchersAI terminal
-   ✅ Fixed incorrect circuit references
+   ✅ Fixed incorrect paper references
 
 3. skills/shared_memory_format.md (NEW)
    ✅ Source rule format for coin_evaluations.log

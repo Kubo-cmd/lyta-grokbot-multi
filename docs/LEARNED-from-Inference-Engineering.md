@@ -19,7 +19,7 @@ Inference serving power runs through a **three-layer map** — runtime, infrastr
 |---|---|---|
 | **Runtime** (the thing that serves) | `paper_desk_simulator.py` — entry, trailing exit, stale/dead exits, `PO_*` params | latency of a single paper execution, cost per leg, exit discipline |
 | **Infrastructure** (scaling, routing, gates) | `consensus_aggregator.py`, `real_trade_feed.py`, `pumpfun_phase2_paper_run.py` | how many pairs are screened, how the 8/8 consent gate scales |
-| **Tooling** (the abstraction layer) | `lyta-grok-desk/` (14 OpenBot agents, `.circuit` engine, `CIRCUIT_*.TXT` prompts) | the right control/productivity trade-off per agent |
+| **Tooling** (the abstraction layer) | `lyta-grok-desk/` (14 OpenBot agents, `.paper` engine, `PAPER_*.TXT` prompts) | the right control/productivity trade-off per agent |
 
 ### The lesson for Lyta
 These three layers optimize differently and must be tuned separately.
@@ -62,7 +62,7 @@ The author's own spec warns that ~60k tokens is too much to feed into an
 agent as a single chunk.
 
 ### What LYTA already does
-- Each of the 14 agents gets its own scoped `CIRCUIT_*.TXT` prompt/JSON.
+- Each of the 14 agents gets its own scoped `PAPER_*.TXT` prompt/JSON.
 - Phase-2 has a separate `pumpfun_phase2_adaptation.txt` rather than one
   giant briefing.
 
@@ -96,7 +96,7 @@ on exit; 0 in paper mode).
 ```python
 # lyta_budget.py — shared, zero-burn, no live orders, no live API reads
 BUDGET_DECISION_LATENCY_S = 0.100      # per-decision wall clock
-BUDGET_COST_TOKENS = 6000              # inference+tooling proxy per circuit cycle
+BUDGET_COST_TOKENS = 6000              # inference+tooling proxy per paper cycle
 BUDGET_PNL_PCT = 0.0                   # accept >= 0% per closed paper trade
 
 evaluate_budget(latency_s, cost_tokens, pnl_pct) -> verdict
@@ -137,9 +137,9 @@ latency and cost proxies are logged as paper proxies only; real Grok-bot
 scoring is a documented future cost line pending vault key + funding
 approval.
 
-## Appendix B — Circuit papertrade window context (external reference)
+## Appendix B — Paper papertrade window context (external reference)
 > Grounded in the file attached to this conversation (`pasted_content
-_2026-11-15_11-09-52-911_8cfc9a.txt`), a Circuit AI platform papertrade analytics
+_2026-11-15_11-09-52-911_8cfc9a.txt`), a Paper AI platform papertrade analytics
 > post. Reference data only; cited, not quoted.
 >
 > **Market window (Nov 8 - Nov 15):** BTC ~ $73,400 -> $64,000 (-13%), ETH ~ $2,139

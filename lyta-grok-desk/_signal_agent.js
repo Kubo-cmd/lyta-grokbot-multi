@@ -1,5 +1,5 @@
-// Circuit SDK ambient declarations (resolved by Circuit runtime at load time)
-/// <reference path="circuit.d.ts" />
+// Paper SDK ambient declarations (resolved by Paper runtime at load time)
+/// <reference path="paper.d.ts" />
 // === LYTA GrokBot Signal Agent ===
 // Scans for incoming opportunities: new market signals, trending tokens,
 // unusual momentum, and feeds signals to the desk.
@@ -9,7 +9,7 @@ export const run = async (agent) => {
     const signals = [];
     // 1. New market signals (paper-only first)
     try {
-        // placeholder — paper-only signals from circuit terminal
+        // placeholder — paper-only signals from paper terminal
         if (launches && Array.isArray(launches) && launches.length > 0) {
             for (const l of launches.slice(0, 5)) {
                 const age = l.ageSeconds ?? l.age ?? 120;
@@ -28,7 +28,7 @@ export const run = async (agent) => {
         }
     }
     catch (_) { }
-    // 2. Trending / momentum scanner (Circuit Papertrade)
+    // 2. Trending / momentum scanner (Paper Papertrade)
     try {
         const markets = await agent.papertrade?.markets?.list?.();
         if (markets && Array.isArray(markets)) {

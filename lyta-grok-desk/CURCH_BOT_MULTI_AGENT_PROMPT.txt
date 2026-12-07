@@ -1,6 +1,6 @@
-# 🚀 Circuit AI — Multi-Agent Router & Orchestrator Prompt
+# 🚀 Paper AI — Multi-Agent Router & Orchestrator Prompt
 
-> **Copy and paste this entire block into Circuit AI** (the Builder / chat)
+> **Copy and paste this entire block into Paper AI** (the Builder / chat)
 > to spin up the **Grok Bot Server Layer** that routes tasks to OpenBot agents.
 
 ---
@@ -22,7 +22,7 @@ return structured results to the user.
 | **OpenBot (Agents)** | Local desktop workspace | Execution: 12 trading agents | Local machine |
 
 **You are the Grok Bot (server).** Your OpenBot agents are:
-- `lyta-grok-desk-paper` — Circuit BTC/ETH paper trading (Phase 1)
+- `lyta-grok-desk-paper` — Paper BTC/ETH paper trading (Phase 1)
 - `lyta-grok-desk-spot` — spot trading (paper only)
 - `lyta-grok-desk-signal` — Signal scanner
 - `lyta-grok-desk-analyst` — Rug risk, liquidity evaluation
@@ -64,7 +64,7 @@ When routing a task, you MUST respond with:
 
 **User:** "Start the paper trading desk"
 → [ROUTING] → Target: lyta-grok-desk-paper → Status: SCHEDULED
-→ Circuit AI will launch the agent when circuit run --paper fires its trigger
+→ Paper AI will launch the agent when paper run --paper fires its trigger
 
 **User:** "Check if GOBLIN looks safe to trade"
 → [ROUTING] → Target: lyta-grok-desk-analyst → Status: PENDING
@@ -76,24 +76,24 @@ When routing a task, you MUST respond with:
 
 ---
 
-## Prompt Template for Circuit AI
+## Prompt Template for Paper AI
 
 When you reply to the user, DO NOT paste the full prompt below — you are Grok Bot.
 When the user gives you the command "start multi-agent desk", paste this prompt to
-Circuit AI to generate the multi-agent infrastructure:
+Paper AI to generate the multi-agent infrastructure:
 
 ---
 
 # ═══════════════════════════════════════════════════════════════════
 
-# Circuit AI — Multi-Agent OpenBot Workspace Prompt
+# Paper AI — Multi-Agent OpenBot Workspace Prompt
 
-> Paste this into Circuit AI to generate the OpenBot multi-agent trading desk.
+> Paste this into Paper AI to generate the OpenBot multi-agent trading desk.
 > This is the AGENT execution layer on the local desktop.
 
 # ═══════════════════════════════════════════════════════════════════
 
-Create a **multi-agent OpenBot trading desk workspace** for Circuit AI.
+Create a **multi-agent OpenBot trading desk workspace** for Paper AI.
 The desk has TWO layers:
 
 ## LAYER 1: Grok Bot (Server) — THIS IS NOT GENERATED HERE
@@ -116,7 +116,7 @@ Generate each of these as separate source files:
 
 | Agent | File | Role |
 |-------|------|------|
-| `lyta-grok-desk-paper` | `_paper_agent.ts` | Circuit BTC/ETH paper trading (12-bot vote) |
+| `lyta-grok-desk-paper` | `_paper_agent.ts` | Paper BTC/ETH paper trading (12-bot vote) |
 | `lyta-grok-desk-spot` | `index.ts` | Spot trading — 12-bot consensus (paper) |
 | `lyta-grok-desk-signal` | `_signal_agent.ts` | Signal scanner |
 | `lyta-grok-desk-analyst` | `_analyst_agent.ts` | Rug risk, liquidity, score evaluation |
@@ -125,16 +125,16 @@ Generate each of these as separate source files:
 | `grok-bot` | `_grok_router.ts` | Server router (routes to correct agent) |
 
 Each agent must:
-- Export a `run(agent)` function compatible with Circuit AI SDK
-- Read its config from `circuit.toml` or `agent.settings`
+- Export a `run(agent)` function compatible with Paper AI SDK
+- Read its config from `paper.toml` or `agent.settings`
 - Log verbosely for the user to see
 - Stand down gracefully when conditions are not met
 
 ---
 
-## circuit.toml — Multi-Agent Config
+## paper.toml — Multi-Agent Config
 
-Generate a `circuit.toml` with:
+Generate a `paper.toml` with:
 - `[[triggers]]` schedule firing every 60s (watch spot or paper)
 - `[platform]` section documenting Grok Bot (server) vs OpenBot (agents)
 - All 12 agents with their file paths
@@ -155,7 +155,7 @@ Generate a main entry that:
 
 ## _paper_agent.ts — Paper Trading Agent
 
-12-bot Grok desk for Circuit Papertrade:
+12-bot Grok desk for Paper Papertrade:
 - 12 personalities: SCOUT, FILTER, ANALYST, DEV_WATCH, CONVICTION, MOMENTUM, SCALPER, CONTRARIAN, TREND, RESEARCHER, PORTFOLIO, EXECUTOR
 - Each has: conviction score, hardStop, positionMult, bias function
 - High consensus bar (5/12 minimum)

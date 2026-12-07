@@ -1,14 +1,16 @@
-// Circuit SDK ambient declarations (resolved by Circuit runtime at load time)
-/// <reference path="circuit.d.ts" />
+// Paper SDK ambient declarations (resolved by Paper runtime at load time)
+/// <reference path="paper.d.ts" />
+import { tallyVotes, type Vote } from "./consensus";
+
 // === LYTA GrokBot Multi — Phase 1 Paper Agent ===
-// Circuit Papertrade BTC/ETH paper-only trading (Phase 1 baseline).
-// This agent runs the 12-bot Grok desk on Circuit Papertrade.
+// Paper Papertrade BTC/ETH paper-only trading (Phase 1 baseline).
+// This agent runs the 12-bot Grok desk on Paper Papertrade.
 // Paper-only, no live wallet, no signing, no real capital.
 
-import type { RunFunction, AgentContext } from "circuit:sdk";
+import type { RunFunction, AgentContext } from "paper:sdk";
 
 type BotName =
-  | "SCOUT" | "FILTER" | "ANALYST" | "FILTER" | "CONVICTION"
+  | "SCOUT" | "FILTER" | "ANALYST" | "CONVICTION"
   | "MOMENTUM" | "SCALPER" | "CONTRARIAN" | "TREND"
   | "RESEARCHER" | "PORTFOLIO" | "EXECUTOR"
   | "DEV_WATCH";
@@ -37,8 +39,6 @@ const BOTS: BotProfile[] = [
     bias: (m) => m.change24h > 1.5 && m.volume > 80000 },
   { name: "ANALYST",   conviction: 0.60, hardStop: -0.06, positionMult: 0.90,
     bias: (m) => m.change24h > 0   && m.rugScore < 0.40 },
-  { name: "FILTER",conviction: 0.85, hardStop: -0.09, positionMult: 1.25,
-    bias: (m) => m.change24h > 8   && m.volume > 120000 },
   { name: "CONVICTION",conviction: 0.55, hardStop: -0.05, positionMult: 0.80,
     bias: (m) => m.rugScore < 0.35 && m.change24h > -2 },
   { name: "MOMENTUM",  conviction: 0.70, hardStop: -0.06, positionMult: 1.05,
@@ -98,7 +98,7 @@ function decideAction(bot: BotProfile, market: MarketState): { shouldOpen: boole
 // ── TELEGRAM ALERTS (inline — no external deps) ─────────────────────────────
 async function sendTelegramAlert(agent: any, message: string) {
   try {
-    // Telegram getUpdates webhook hook: the Circuit runtime sends logs to
+    // Telegram getUpdates webhook hook: the Paper runtime sends logs to
     // stdout; the paper_desk_simulator.sh reads them and fires webhooks.
     // For local-only paper mode, we log the alert too so the terminal shows it.
     await agent.log(`📲 [TG ALERT] ${message}`);
@@ -108,7 +108,7 @@ async function sendTelegramAlert(agent: any, message: string) {
 }
 
 export const run: RunFunction = async (agent: any) => {
-  await agent.log("=== LYTA GrokBot Multi (12-agent desk) — Circuit Papertrade paper trading | $100 paper capital | Telegram alerts ON ===");
+  await agent.log("=== LYTA GrokBot Multi (12-agent desk) — Paper Papertrade paper trading | $100 paper capital | Telegram alerts ON ===");
   let collateral = 0;
   try {
     const acct = await (agent as any).papertrade?.account?.retrieve?.();
@@ -143,30 +143,29 @@ export const run: RunFunction = async (agent: any) => {
   const consensusBar = (agent.settings?.consensus_bar as number) ?? 7;
   await agent.log(`[MARKET] ${market.asset} | Price ~${market.price.toFixed(0)} | 24h: ${market.change24h.toFixed(1)}%`);
 
-  const activeBots: string[] = [];
-  let longVotes = 0, shortVotes = 0, totalConviction = 0;
+  const votes: Vote[] = [];
   for (const bot of BOTS) {
     const action = decideAction(bot, market);
     if (action) {
-      activeBots.push(bot.name);
-      if (action.side === "long") longVotes++;
-      else shortVotes++;
-      totalConviction += bot.conviction * action.sizeMult;
+      votes.push({ side: action.side, conviction: bot.conviction, positionMult: action.sizeMult });
       await agent.log(`  ${bot.name} → ${action.side.toUpperCase()}`);
     } else {
+      votes.push({ side: "pass", conviction: 0, positionMult: 0 });
       await agent.log(`  ${bot.name} → PASS`);
     }
   }
-  await agent.log(`[TALLY] long=${longVotes} short=${shortVotes} pass=${12 - activeBots.length}`);
+  const tally = tallyVotes(votes, consensusBar);
+  await agent.log(`[TALLY] long=${tally.long} short=${tally.short} pass=${tally.pass} (total ${tally.total})`);
 
-  if (activeBots.length < consensusBar) {
-    await agent.log(`[STAND DOWN] Only ${activeBots.length}/12 agree on one side (need ${consensusBar}+).`);
+  const side = tally.side;
+  if (side === "pass") {
+    const leading = Math.max(tally.long, tally.short);
+    await agent.log(`[STAND DOWN] Only ${leading}/${tally.total} agree on one side (long=${tally.long}, short=${tally.short}; need ${consensusBar}+).`);
     await agent.log("Reason: Insufficient consensus");
     return;
   }
 
-  const side = longVotes > shortVotes ? "long" : "short";
-  const conviction = Math.min(totalConviction / activeBots.length, 1.0);
+  const conviction = tally.conviction;
   const lev = Math.max(2, Math.min(Math.floor(3 + conviction * (maxLev - 3)), maxLev));
 
   // ─── Position sizing (paper capital: $100) ────────────────────────────────
@@ -223,10 +222,10 @@ export const run: RunFunction = async (agent: any) => {
       asset: market.asset, side, margin: margin.toFixed(2), leverage: lev,
     });
     await agent.log(
-      `✅ TINY OPEN ${side} ${market.asset} | margin $${margin.toFixed(2)} @ ${lev}x | ${activeBots.length}/12 bots | collateral $${collateral.toFixed(2)} | (optimized for tiny budget)`
+      `✅ TINY OPEN ${side} ${market.asset} | margin $${margin.toFixed(2)} @ ${lev}x | ${tally.sideVotes}/${tally.total} bots | collateral $${collateral.toFixed(2)} | (optimized for tiny budget)`
     );
     // ── TELEGRAM ALERT: Trade Opened ─────────────────────────────────────────
-    await sendTelegramAlert(agent, `🚀 OPEN ${side} ${market.asset} @ ${lev}x | margin $${margin.toFixed(2)} | ${activeBots.length}/12 bots | collateral $${collateral.toFixed(2)}`);
+    await sendTelegramAlert(agent, `🚀 OPEN ${side} ${market.asset} @ ${lev}x | margin $${margin.toFixed(2)} | ${tally.sideVotes}/${tally.total} bots | collateral $${collateral.toFixed(2)}`);
   } catch (e: any) {
     await agent.log(`Papertrade open failed: ${e?.message ?? e}`, { error: true });
   }

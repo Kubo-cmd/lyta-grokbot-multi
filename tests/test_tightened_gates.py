@@ -20,8 +20,8 @@ def test_paper_desk_simulator_tightened_constants():
     assert re.search(r"^TAKE_PROFIT_PCT = 0\.50\b", src, re.M)
 
 
-def test_circuit_toml_tightened_keys():
-    src = _read("lyta-grok-desk/circuit.toml")
+def test_paper_toml_tightened_keys():
+    src = _read("lyta-grok-desk/paper.toml")
     assert "consensus_bar = { type = \"integer\", default = 7, min = 7, max = 12 }" in src
     assert "stop_loss_pct = { type = \"percentage\", default = 35, min = 35, max = 50 }" in src
     assert "take_profit_pct = { type = \"percentage\", default = 50, min = 50, max = 100 }" in src
@@ -40,9 +40,9 @@ def test_index_ts_consensus_bar_locked():
     assert "Math.min((agent.settings?.max_leverage as number) ?? 5, 5)" in src
 
 
-def test_circuit_toml_non_lock_schema_fields():
-    """UUID / category / papertrade / align — the four fields circuit check accepted."""
-    src = _read("lyta-grok-desk/circuit.toml")
+def test_paper_toml_non_lock_schema_fields():
+    """UUID / category / papertrade / align — the four fields paper check accepted."""
+    src = _read("lyta-grok-desk/paper.toml")
     assert 'category = "experimental"' in src
     assert 'network = "papertrade"' in src
     assert 'align = "rolling"' in src
@@ -51,9 +51,9 @@ def test_circuit_toml_non_lock_schema_fields():
     uuid.UUID(match.group(1))
 
 
-def test_circuit_toml_settings_lock_not_stripped_for_cli():
-    """circuit check wants 1-3 settings; freeze keeps the Tightened table."""
-    src = _read("lyta-grok-desk/circuit.toml")
+def test_paper_toml_settings_lock_not_stripped_for_cli():
+    """paper check wants 1-3 settings; freeze keeps the Tightened table."""
+    src = _read("lyta-grok-desk/paper.toml")
     keys = re.findall(r"^([a-z0-9_]+) = \{ type", src, re.M)
     assert len(keys) > 3
     for key in (
@@ -67,8 +67,8 @@ def test_circuit_toml_settings_lock_not_stripped_for_cli():
         assert key in keys
 
 
-def test_circuit_settings_dts_lists_tightened_keys():
-    src = _read("lyta-grok-desk/circuit-settings.d.ts")
+def test_paper_settings_dts_lists_tightened_keys():
+    src = _read("lyta-grok-desk/paper-settings.d.ts")
     for key in (
         "consensus_bar",
         "stop_loss_pct",

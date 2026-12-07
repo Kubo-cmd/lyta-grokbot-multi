@@ -6,10 +6,10 @@ The user owns a 12-agent Grok Bot trading desk that trades memecoins on spot. Th
 GOAL: Configure the Trencher AI platform for the paper-only spot trading desk. Set the paper copy settings and note which controls are NOT available on Trencher.
 
 PLATFORM CONTEXT:
-- Trencher AI is the secondary platform. It has NO user-editable circuit.toml, index.ts, or YAML config file.
+- Trencher AI is the secondary platform. It has NO user-editable paper.toml, index.ts, or YAML config file.
 - Trencher supports only: mode = PAPER, allowed_sources, max_open_positions, buy_slippage, stop_loss.
 - Trencher does NOT support: leverage, risk_per_trade, 7-of-12 consensus, configurable polling/API timeouts, network-only retry rules, code-import/call blocking, score-collapse exits, dynamic percentage or USD sizing.
-- Therefore paper_only = true files and execution restrictions CANNOT be enforced on Trencher — they are enforced on OpenBot (core desk) and Circuit (circuit.toml), not on Trencher.
+- Therefore paper_only = true files and execution restrictions CANNOT be enforced on Trencher — they are enforced on OpenBot (core desk) and Paper (paper.toml), not on Trencher.
 
 CONFIGURE THESE SETTINGS ON TRENCHER:
 
@@ -39,7 +39,7 @@ EXPECTED OUTPUT:
   - network-only retry rules are not available
   - code-import/call blocking is not available
   - score-collapse exits are not available
-  - paper_only = true files and execution restrictions are enforced on OpenBot and Circuit, NOT on Trencher
+  - paper_only = true files and execution restrictions are enforced on OpenBot and Paper, NOT on Trencher
 - A note that the 0.05 SOL buy size is fixed and must be changed by checking the bot's displayed paper balance first
 
 CONSTRAINTS:

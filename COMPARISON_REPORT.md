@@ -12,7 +12,7 @@
 | Path | File(s) | Role | Status |
 |---|---|---|---|
 | **Grok-Bot committee** (12-bot committee) | `grokbot_multi.py`, `grokbot_scorer.py`, `consensus_aggregator.py` | Grok-bot committee plug point + advisory loop + state + JSON exporter | ✅ DONE |
-| **OpenBot 12-agents** (local paper desk) | `lyta-grok-desk/` (circuit.toml → 12 agents) | OpenBot 12-agent paper desk + `pumpfun_desk_simulator.py` (20-cycle loop) | ✅ DONE |
+| **OpenBot 12-agents** (local paper desk) | `lyta-grok-desk/` (paper.toml → 12 agents) | OpenBot 12-agent paper desk + `pumpfun_desk_simulator.py` (20-cycle loop) | ✅ DONE |
 | **OpenBot paper executor** (cheapest) | `paper_trade_exec.py` + `consensus_aggregator.py` | Paper console desk, 8-consent gate, trailing exit | ✅ DONE |
 
 Grok-Bot scoring interface (`grokbot_scorer.py`) is the **only** plug: `GROK_BOT_SCORE(token, pair)` / `GROK_BOT_RISK(token, pair)`.  
@@ -45,7 +45,7 @@ Both desks ran on paper data. Full command logs captured (exit 0 everywhere).
 - **Paper capital:** $6.00 (the "$2–6" micro-sizing)
 - **Qualifying pair:** GOBLIN/SOL, trailing exit +**0.498%** (paper, trailing exit)
 - **Live scan:** 30 live pump pairs fetched → **0/30 qualified** → **0 trades** on live data (honest zero-trade observation)
-- **Customer note:** pump.fun perimeters do **not** carry through the "trencher AI" / "circuit AI" parameter-test platforms — only the verified spot trading signal (GOBLIN/SOL) was used, per the repo's documented constraint.
+- **Customer note:** pump.fun perimeters do **not** carry through the "trencher AI" / "paper AI" parameter-test platforms — only the verified spot trading signal (GOBLIN/SOL) was used, per the repo's documented constraint.
 
 ---
 
@@ -74,7 +74,7 @@ Give the secure-vault Grok-Bot key + funding approval (out of assistant control)
 
 ## 6. Verified OpenBot paper run (this session — 2026-11-13, America/Los_Angeles)
 
-**Scope:** OpenBot 12-agent paper desk (`lyta-grok-desk/`, `circuit.toml` → 12 agents). Paper-only: no real orders, no real capital, no fabricated signals. The OpenBot paper agent source (`_paper_agent.ts`) executes only inside the Circuit desktop app; here it is verified through its faithful Python paper mirror (`paper_run.py`, a 12-agent vote desk) and the OpenBot 12-agent paper simulator (`pumpfun_desk_simulator.py`).
+**Scope:** OpenBot 12-agent paper desk (`lyta-grok-desk/`, `paper.toml` → 12 agents). Paper-only: no real orders, no real capital, no fabricated signals. The OpenBot paper agent source (`_paper_agent.ts`) executes only inside the Paper desktop app; here it is verified through its faithful Python paper mirror (`paper_run.py`, a 12-agent vote desk) and the OpenBot 12-agent paper simulator (`pumpfun_desk_simulator.py`).
 
 **Run 1 — 12-agent vote desk (`paper_run.py --once`):**
 - Command: `python3 paper_run.py --once`
@@ -101,6 +101,6 @@ Give the secure-vault Grok-Bot key + funding approval (out of assistant control)
 **Final state (2026-11-13, after this session):**
 - OpenBot paper path verified end-to-end: `paper_run.py --once` (real 12-bot vote tally + stand-down), `paper_run.py --minutes 0.34 --interval 10` (per-tick verbose stand-down logging), `pumpfun_desk_simulator.py` (20 cycles, exit 0).
 - No real capital, no real orders, no fabricated Grok-Bot advisory. The only registered output is the honest paper-only record above.
-- OpenBot paper agent source (`_paper_agent.ts`) executes only inside the Circuit desktop app; this repo verifies the desk through its faithful Python paper mirror, keeping the paper-only guarantee.
+- OpenBot paper agent source (`_paper_agent.ts`) executes only inside the Paper desktop app; this repo verifies the desk through its faithful Python paper mirror, keeping the paper-only guarantee.
 
 ## 8. Next decision

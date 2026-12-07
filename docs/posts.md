@@ -15,7 +15,7 @@ Two-week update posts for the lyta-grokbot-multi repository. Format: 3–4 posts
 
 4/6 the desk is a 12-bot trading desk that trades memecoins on pump.fun.
 
-5/6 it uses a dual-platform separation: i only tested the platform trencher and circuit ai.
+5/6 it uses a dual-platform separation: i only tested the platform trencher and paper ai.
 
 6/6 why? because you can make your own agent with your own perimeters so using it as a another way to paper trade.
 
@@ -32,14 +32,14 @@ ver: lyta-grokbot-multi
 the desk is a 12-bot trading desk that trades memecoins on pump.fun.
 
 it uses a dual-platform separation:
-- tested trencher and circuit ai
+- tested trencher and paper ai
 - each platform can have its own agent with its own perimeters
 - using it as another way to paper trade
 
 what we found:
 ✅ paper-only, no live capital
 ✅ 12-bot consensus desk
-✅ trencher and circuit ai tested
+✅ trencher and paper ai tested
 ✅ each platform has its own parameters
 ✅ public GitHub repo, transparent docs
 
@@ -61,7 +61,7 @@ i made the architecture, did the research, and tested other platforms with ai ag
 
 what we found:
 ✅ a 12-bot trading desk that trades memecoins on pump.fun
-✅ dual-platform separation (trencher + circuit ai)
+✅ dual-platform separation (trencher + paper ai)
 ✅ each platform can have its own agent with its own perimeters
 ✅ paper-only trading, no live capital
 ✅ public GitHub repo, transparent docs

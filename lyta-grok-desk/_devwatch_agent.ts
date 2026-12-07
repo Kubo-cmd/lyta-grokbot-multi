@@ -6,8 +6,8 @@
 // Dev watches: dev holds >5% → NO BUY; supply to fresh wallets → SELL FIRST;
 //              supply to exchange → WATCH.
 
-/// <reference path="circuit.d.ts" />
-import type { RunFunction, Agent } from "circuit:sdk";
+/// <reference path="paper.d.ts" />
+import type { RunFunction, Agent } from "paper:sdk";
 
 let standDownTriggered = false;
 

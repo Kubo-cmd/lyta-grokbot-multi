@@ -1,0 +1,195 @@
+{
+  "schema": "lyta-lane/pmetatrader-meteora-dlmm-lp/v1",
+  "created_utc": "2026-12-06T00:12:28Z",
+  "lane": "2026-12-06-pmetatrader-meteora-dlmm-lp",
+  "source": {
+    "post_id": "2129368341139865960",
+    "author": "PMetaTrader",
+    "profile_bio": "Meteora DLMM LP | 30 -> 567 SOL in 83 days",
+    "url": "https://x.com/PMetaTrader/status/2129368341139865960",
+    "created_utc": "2026-12-06T00:12:28Z",
+    "engagement": {
+      "likes": 175,
+      "reposts": 12,
+      "replies": 15
+    },
+    "image": "card_raw_lp_agent.jpg",
+    "image_sha256": "88244691ff3e67ae9b6498c53224bb0b0de7bc4585dcf591e6e51c3dfc66aba4",
+    "image_bytes": 119394
+  },
+  "counts": {
+    "positions_total_post": 2075,
+    "positions_closed_image": 2074,
+    "positions_open_image": 1,
+    "pools": 275,
+    "tokens": 199,
+    "classified_up_sol": 965,
+    "classified_down_token": 942,
+    "classified_total": 1907,
+    "unclassified_closed": 167,
+    "unclassified_total": 168,
+    "positions_per_pool_closed": 7.5418,
+    "positions_per_token_closed": 10.4221,
+    "swaps_total": 2013
+  },
+  "flip_buckets": {
+    "up_holding_sol": {
+      "entry_mix": "80% SOL / 20% token",
+      "range": "-40% to +14%",
+      "positions": 965,
+      "pnl_sol": 126.6,
+      "profitable_rate": 0.66,
+      "mean_pnl_per_position_sol": 0.131192,
+      "implied_wins": 636.9
+    },
+    "down_holding_token": {
+      "entry_mix": "80% token / 20% SOL",
+      "range": "-10% to +64%",
+      "positions": 942,
+      "pnl_sol": -4.8,
+      "profitable_rate": 0.39,
+      "mean_pnl_per_position_sol": -0.005096,
+      "implied_wins": 367.38
+    },
+    "classified_total": {
+      "positions": 1907,
+      "pnl_sol": 121.8,
+      "share_of_position_pnl_pct": 90.625
+    }
+  },
+  "decomposition": {
+    "position_pnl_sol": 134.4,
+    "classified_pnl_sol": 121.8,
+    "unclassified_pnl_sol": 12.6,
+    "unclassified_share_of_position_pnl_pct": 9.375,
+    "up_share_of_position_pnl_pct": 94.1964,
+    "down_share_of_position_pnl_pct": -3.5714,
+    "fees_sol": 1208,
+    "price_impact_sol": -1074,
+    "fees_minus_price_sol": 134,
+    "rounding_residual_sol": 0.4,
+    "swap_cost_sol": 31,
+    "residual_costs_sol": 22.4,
+    "net_wallet_sol": 81,
+    "residual_check_sol": 22.4,
+    "net_over_position_pnl_pct": 60.2679,
+    "position_pnl_over_net_x": 1.6593
+  },
+  "win_rates": {
+    "up_sol_rate": 0.66,
+    "down_token_rate": 0.39,
+    "classified_weighted_rate": 52.6628,
+    "unclassified_closed_rate_implied": 21.2073,
+    "unclassified_total_rate_implied": 21.0811,
+    "overall_closed_rate_image": 0.5013,
+    "overall_closed_rate_implied": 50.13,
+    "up_wins_implied": 636.9,
+    "down_wins_implied": 367.38,
+    "classified_wins_implied": 1004.28,
+    "unclassified_closed_wins_implied": 35.4162,
+    "overall_wins_implied": 1039.6962
+  },
+  "fee_price_bridge": {
+    "fees_sol": 1208,
+    "price_impact_sol": -1074,
+    "net_fees_minus_price_sol": 134,
+    "position_pnl_sol": 134.4,
+    "headline_rounded_position_pnl_sol": 134.0,
+    "post_stated_position_pnl_sol": 134.4,
+    "post_stated_swap_cost_sol": 31,
+    "post_stated_net_sol": 81,
+    "residual_costs_after_swaps_sol": 22.4,
+    "implied_base_for_40pct_sol": 202.5,
+    "net_as_pct_of_position_pnl": 60.2679,
+    "rounding_residual_sol": 0.4
+  },
+  "image_reconciliation": {
+    "closed_positions": 2074,
+    "win_rate": 0.5013,
+    "avg_invested_usd": 442.64,
+    "fee_earned_usd": 113110,
+    "total_profit_usd": 2880,
+    "avg_monthly_profit_usd": 574.48,
+    "expected_value_usd": 1.52,
+    "implied_average_invested_per_position_usd": 1.39,
+    "ev_times_closed_usd": 3152.48,
+    "ev_total_minus_total_profit_usd": 272.48,
+    "avg_invested_times_closed_usd": 918035.36,
+    "fee_over_deployed_pct": 12.32,
+    "profit_over_deployed_pct": 0.3137,
+    "peak_sol": 262,
+    "drawdown_sol": -143,
+    "trough_sol": 119,
+    "recovery_to_end_sol": 15.4,
+    "end_sol": 134.4,
+    "october_sol": 120.0,
+    "november_sol": 14.5,
+    "month_caption_sum_sol": 134.5,
+    "caption_rounding_diff_sol": -0.1
+  },
+  "profile_567": {
+    "profile_start_sol": 30,
+    "profile_end_sol": 567,
+    "profile_delta_sol": 537,
+    "profile_multiple_vs_start": 18.9,
+    "profile_gain_multiple_vs_start": 17.9,
+    "post_net_sol": 81,
+    "start_plus_post_net_sol": 111,
+    "unexplained_gap_sol": 456,
+    "unexplained_gap_pct_of_567": 80.42,
+    "profile_delta_over_post_net_x": 6.63,
+    "post_net_as_pct_of_position_pnl": 60.2679,
+    "profile_end_over_position_pnl_x": 4.2188,
+    "profile_delta_over_position_pnl_x": 3.9955
+  },
+  "time": {
+    "profile_days": 83,
+    "post_weeks_stated": 8,
+    "weeks_from_days": 11.86,
+    "days_difference": 27,
+    "net_per_day_83d_sol": 0.9759,
+    "net_per_day_56d_sol": 1.4464
+  },
+  "checks": {
+    "classified_plus_unclassified_equals_closed": true,
+    "classified_equals_965_plus_942": true,
+    "position_pnl_equals_classified_plus_unclassified": true,
+    "fees_minus_price_plus_rounding_equals_position_pnl": true,
+    "position_pnl_minus_swap_minus_residual_equals_net": true,
+    "overall_win_rate_5013": true,
+    "classified_win_rate_5266": true,
+    "unclassified_closed_win_rate_2121": true,
+    "image_month_sum_1345": true,
+    "image_trough_119": true,
+    "image_recovery_154": true,
+    "profile_gap_456": true,
+    "unclassified_closed_plus_open_equals_unclassified_total": true,
+    "classified_plus_unclassified_plus_open_equals_total": true
+  },
+  "verdict": {
+    "adopt": [
+      "position-count decomposition",
+      "fee/price bridge",
+      "up/SOL flip bucket as a paper-trading hypothesis",
+      "80/20 rebalance and 6-second rotation as parameters to paper-test"
+    ],
+    "adapt": [
+      "2-13 SOL positions / 80-290 SOL deployed (scale to paper liquidity)",
+      "16.5-hour average hold / 61-bin 55%-wide spot shape",
+      "median 8.8% of size as a benchmark, not a guarantee"
+    ],
+    "observe": [
+      "2,075 positions / 275 pools / 199 tokens",
+      "2,013 swaps / 31 SOL / 22.4 residual costs",
+      "50.13% overall / 66% up / 39% down / 21.21% unclassified",
+      "30 -> 567 profile headline is not reconciled to +81 net"
+    ],
+    "reject": [
+      "90% win-rate card (not in the source)",
+      "80 as a pool count (it is the 80/20 ratio)",
+      "median $6.61 (not in the source; median is 8.8% of size)",
+      "567 as an ending-P&L expectation (30 + 81 = 111, gap 456)"
+    ]
+  },
+  "repo_change": "No live strategy code changes from this source. Lane docs + 12 tests + README two-track/active-simulator note; no commit or push."
+}

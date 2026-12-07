@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # (.py), third-party type defs (.d.ts), and data (.json/.yaml) are not
 # pasted into an agent's context, so they are excluded.
 AGENT_PROMPT_EXTS = (".txt", ".md", ".js", ".ts")
-EXCLUDE_DIRS = (".circuit", "node_modules", "__pycache__", ".git")
+EXCLUDE_DIRS = (".paper", "node_modules", "__pycache__", ".git")
 # Conservative per-prompt token budget (1 token ≈ 4 chars -> ~4800 chars).
 BUDGET_TOKENS = 1200
 
@@ -48,7 +48,7 @@ def iter_agent_files() -> list[Path]:
         if path.suffix not in AGENT_PROMPT_EXTS:
             continue  # implementation code, data, binaries
         if path.name.endswith(".d.ts"):
-            continue  # third-party type declaration (circuit-sdk.d.ts), not an agent instruction
+            continue  # third-party type declaration (paper-sdk.d.ts), not an agent instruction
         files.append(path)
     return sorted(files)
 
