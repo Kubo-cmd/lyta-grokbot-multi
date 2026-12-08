@@ -30,7 +30,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path('/Users/test/projects/lyta-grokbot-multi')
+ROOT = Path(str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT))
 
 # ---- gate module under test (the shared engine) ----
