@@ -18,7 +18,7 @@ the engine's pair fallback):
 """
 from __future__ import annotations
 import sys
-sys.path.insert(0, "/Users/test/projects/lyta-grokbot-multi")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import consensus_aggregator as ca
 from consensus_aggregator import ConsensusAggregator
@@ -67,3 +67,4 @@ for label, cons, gate in VARIANTS:
         for r in qualified:
             print(f"     >>> qualified {r['name']:14} consent={r['consent']}/{r['roster']} (min {cons}) score={r['score']:+.3f} tag={r['tag']}")
     print()
+from pathlib import Path

@@ -1,5 +1,5 @@
 import sys, random
-sys.path.insert(0, '/Users/test/projects/lyta-grokbot-multi')
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import paper_run as pr
 
 def setup(seed):
@@ -37,3 +37,4 @@ try:
     print(" state:", r['state'] if 'state' in r else '?')
 except Exception:
     pass
+from pathlib import Path

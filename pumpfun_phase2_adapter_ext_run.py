@@ -36,7 +36,7 @@ from __future__ import annotations
 import sys
 from datetime import datetime
 
-REPO_ROOT = "/Users/test/projects/lyta-grokbot-multi"
+REPO_ROOT = str(Path(__file__).resolve().parent)
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
@@ -531,7 +531,7 @@ def main() -> int:
     for line in header:
         print(line)
 
-    log_path = f"/Users/test/projects/lyta-grokbot-multi/{LOG_NAME}"
+    log_path = f"{REPO_ROOT}/{LOG_NAME}"
     with open(log_path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(header) + "\n\n")
 
@@ -603,3 +603,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+from pathlib import Path

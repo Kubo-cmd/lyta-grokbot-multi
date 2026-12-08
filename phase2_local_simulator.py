@@ -41,7 +41,7 @@ import importlib.util
 import json
 import sys
 
-HERE = "/Users/test/projects/lyta-grokbot-multi"
+HERE = str(Path(__file__).resolve().parent)
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
@@ -197,3 +197,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+from pathlib import Path
