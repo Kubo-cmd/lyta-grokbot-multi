@@ -14,6 +14,7 @@ PLUGGABLE POINTS (all on the shared engine):
      sizing in _default_execute (min(capital*0.01, 5.0), trigger-only).
 
 RUN NAVIGATION:
+from pathlib import Path
     cd /Users/test/projects/lyta-grokbot-multi
     python3 lyta-grok-desk/option_c_template.py --minutes 0.3 --interval 1
 
