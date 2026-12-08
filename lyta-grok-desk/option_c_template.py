@@ -15,7 +15,7 @@ PLUGGABLE POINTS (all on the shared engine):
 
 RUN NAVIGATION:
 from pathlib import Path
-    cd /Users/test/projects/lyta-grokbot-multi
+    cd <repo-root>
     python3 lyta-grok-desk/option_c_template.py --minutes 0.3 --interval 1
 
 Then compare against:
