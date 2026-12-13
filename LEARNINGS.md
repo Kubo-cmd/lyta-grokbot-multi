@@ -1,8 +1,8 @@
 # LEARNINGS — what the recent research changed
 
-**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: research-lane docs only (worktree; no commit/push).
-**Updated:** 2026-12-06
-**Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list + the Athrix / ObsidianUI note + the @rgk_degen 12-agent post, its 7-day companion, and the 17-account 7-day loop.
+**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: research-lane docs + discoverability tests (local commit; not pushed).
+**Updated:** 2026-12-13
+**Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list + the Athrix / ObsidianUI note + the @rgk_degen 12-agent post, its 7-day companion, and the 17-account 7-day loop + the @0xFrogify Stanford/GrokBot wrap.
 
 ## TL;DR
 
@@ -12,6 +12,7 @@
 - The Kaiju post is a 20-entry list (19 unique repositories; `darkroomengineering/lenis` duplicated) of animation, 3D, video, and data-visualization libraries for AI coding agents. It is a general frontend/visualization reference, not a trading signal; no paper-desk change.
 - The Athrix post is a one-line hype post about **ObsidianUI**, a React + TypeScript + Tailwind component library built by Atharva (@athrix_codes, 16). The "how is this even opensource?!" framing is unverified — the page shows no repo URL or license. It is a UI/component product with no market data or order path: observe only, no repo change.
 - The @rgk_degen post is a self-reported 12-agent, zero-touch gain story: $1 → $24.31 → $949.12 → $40,937.09 in 72 hours, 105 flips, 60 "no," 11 red, 10/12 consent. The dollar levels are arithmetically consistent (day 1 is +2,331%, not the +2,431% label), but the companions fail internal checks: the 7-day post says 1,882/2,728 = 69.0%, not 90%, and 43B volume for 7 days is below the 110B 3-day figure; the 17-account table totals 0.269 SOL, not 44.82 SOL. "12 agents sit around one Grok" is one model with 12 role prompts, not an independent ensemble, and no ledger is public. The controlled Nof1 Alpha Arena result (Grok ~58% down on $10,000 over 14 days) is the counterweight. Observe only; no paper-desk or threshold change.
+- The @0xFrogify post wraps a real Stanford GSB 93%/600% quote (deHaan/Noh/Lee/Liu; ~3,300 US equity mutual-fund managers, 1990–2020, quarterly edge tweaks, 10 buckets, park in an index fund) as a weekly crypto GrokBot paste with BTC parking and `$10K/mo`. 17.1/2.8 = 6.107×. The six-page instruction is not a replication. Observe only; no paper-desk change.
 - Net effect on LYTA: keep the paper desk frozen and zero-burn. Adopt process habits (verify, evidence, spec reconciliation); do not change the 7/12 or 0.05 SOL paper rules from these posts.
 
 ## 1. x20 research lane
@@ -146,3 +147,13 @@ Sources: `research/notes/2026-12-06-rgk-degen-grokbot-gain.md`; the @rgk_degen p
 **Verdict:** observe only. The post's own "full log, DM me" is not a public audit trail. The 10/12 threshold is a threshold, not evidence; the 40-seed bench swept 5-8 and found 7 best, and 9-10 is outside that measured range. Do not raise the paper gate from this post. The transferable rule: a consensus vote is only as good as voter independence and a fill/ledger. Ten yes's from twelve role prompts over one Grok is a correlated stack, not an ensemble. No paper-desk or threshold change; no x20 change.
 
 **Repo update:** new `tests/test_rgk_degen_note_discoverability.py` (3 tests), note + notes index + LEARNINGS + GET_STARTED, and the repo's full-suite count updates to 234/243. `make tests` **243 passed**; `uv run pytest tests -q` **234 passed**. No commit/push.
+
+## 8. @0xFrogify Stanford / GrokBot wrap (2026-12-13)
+
+**What it is:** X post `2132151009371672939` selling a six-page GrokBot crypto workflow as "the same logic" as a Stanford professor AI that "beat 93% of traders by 600%."
+
+**What checks say:** the 93%/600% line is a real Stanford Report / GSB quote about Ed deHaan et al.'s *Shadow Price of Public Information* write-up: ~3,300 diversified US equity mutual-fund managers, 1990–2020, one quarterly tweak, 10 buckets, park the worst in an **index fund**. Humans $2.8M quarterly alpha; AI $17.1M; 17.1/2.8 = **6.107×**. The post then swaps managers→traders, quarterly→weekly crypto, index fund→BTC, and adds `$10K/mo` plus "tag your GrokBot." That is a funnel. The 10-bucket / risk-kill / human-approve shape is already this desk.
+
+**Verdict:** Observe only. Do not paste the six-page instruction. No paper-desk or threshold change; no x20 change.
+
+**Repo update:** new `tests/test_frogify_stanford_note_discoverability.py` (3 tests), note + notes index + LEARNINGS + GET_STARTED. Suite grows to `tests/` **237** / `make tests` **246**. Local commit; not pushed.

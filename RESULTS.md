@@ -5,12 +5,12 @@
 > investment advice, and not a performance claim. No real trades, wallets,
 > signing, or capital are involved anywhere in this project.
 
-## Verified locally (2026-12-06)
+## Verified locally (2026-12-13)
 
 | Check | Command | Result |
 |---|---|---|
 | Smoke suite | `make tests-smoke` | **9 passed** |
-| Full suite | `make tests` | **243 passed** (234 in `tests/` + 9 paper-desk adapter) |
+| Full suite | `make tests` | **246 passed** (237 in `tests/` + 9 paper-desk adapter) |
 | Research matrix | `make research-x20` | **OK** — 20 rows, 10 sources, 0 warnings (`adapt=7, adopt=1, observe=6, reject=6`) |
 | Consensus gate demo | `python3 consensus_aggregator.py` | exit 0; qualified BUY only on scan #3 (`consent>=7` and `|score|>=0.35`), all others stand down with a logged reason |
 | Fair-value replay demo | `python3 paper_fair_value.py --demo --busy-ticks 2` | exit 0; `ticks=17 fills=4 edge_captured=2.7000 final_state=IDLE` |
@@ -34,7 +34,7 @@
 ```bash
 python3 -m pip install -r requirements-dev.txt
 make tests-smoke   # 9 passed
-make tests         # 243 passed
+make tests         # 246 passed
 make research-x20  # 20 rows / 10 sources / 0 warnings
 python3 consensus_aggregator.py
 ```

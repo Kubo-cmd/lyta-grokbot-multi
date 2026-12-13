@@ -3,7 +3,7 @@
 [![CI](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml/badge.svg)](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Mode: paper-only](https://img.shields.io/badge/mode-paper--only-success)](#-what-this-is)
-[![Tests](https://img.shields.io/badge/tests-243%20passed-brightgreen)](RESULTS.md)
+[![Tests](https://img.shields.io/badge/tests-246%20passed-brightgreen)](RESULTS.md)
 
 ---
 ## 📋 Contents
@@ -30,7 +30,7 @@ No keys, no network, no capital. Runtime code is Python standard library only; p
 ```bash
 python3 -m pip install -r requirements-dev.txt
 make tests-smoke            # 9 passed — fastest health check
-make tests                  # 243 passed (234 in tests/ + 9 paper-desk adapter)
+make tests                  # 246 passed (237 in tests/ + 9 paper-desk adapter)
 make research-x20           # OK — 20 rows / 10 sources / 0 warnings
 python3 consensus_aggregator.py                         # gate demo: QUALIFIED BUY only on scan #3, rest stand down
 python3 paper_fair_value.py --demo --busy-ticks 2       # deterministic replay: ticks=17 fills=4
@@ -172,7 +172,7 @@ No wallet, no signing, no network: it is paper-only by construction.
   per-order `order_id`, `side`, `price`, `qty`, fair value, edge, and edge_bps.
 - **Tests:** `python3 -m pytest tests/test_paper_jensen.py -q` — 25 tests covering the ROM word
   decode, ROM determinism/profit, the LFSR period and seed validation, the Verilog bit mapping,
-  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **243 tests** (`make tests`: 234 in `tests/` + 9 paper-desk adapter).
+  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **246 tests** (`make tests`: 237 in `tests/` + 9 paper-desk adapter).
 
 ---
 
