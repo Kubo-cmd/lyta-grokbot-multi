@@ -1,14 +1,15 @@
 # Phase 2 Roadmap — pump.fun Paper Trading Desk (zero-burn)
 
-## Status at a glance (verified 2026-12-07: PR #13 merged `phase2-paper` into `main`; Dependabot PRs #14–#16 merged; `make tests` **243 passed**)
+## Status at a glance (verified 2026-12-13: Frogify Stanford/GrokBot note added; `make tests` **246 passed**)
 | Lane | State | Grounded fact |
 |---|---|---|
 | 🧊 Baseline | `main` (PR #13 merge; Dependabot #14–#16) | `aa8a75e` is the frozen pre-lane baseline ancestor — do not force-push or rebase it. `phase2-paper` is merged; fast-forward it to `main` before new work. |
 | 📦 Phase 2 — pump.fun | In-progress · parked | Active `paper_desk_simulator.py` (7/12, 0.05 SOL, $6 default); legacy `pumpfun_desk_simulator.py` is the 100x / 600-SOL comparison adapter. No signing/wallet/capital. |
 | 🔬 Research x20 | Ready | 20 matrix rows / 10 public posts; validator + 6 tests; report generated |
 | 🔬 PMetaTrader DLMM LP | Ready (2026-12-06) | 13 new lane tests (12 + 1 x20 guard); at lane time `tests/` **205** / `make tests` **214**; LEARNINGS.md updated; no x20 change |
-| 📝 RGK note (2026-12-06) | Ready | 3 note/linkage tests in `tests/test_rgk_degen_note_discoverability.py`; `tests/` **234** / `make tests` **243**; LEARNINGS.md updated; no x20 change |
-| 🥅 Freeze | Tight-lock slots green (**243 passed** on `make tests` — 234 in `tests/` + 9 paper-desk adapter) | No open slots; do not strip settings to force green |
+| 📝 RGK note (2026-12-06) | Ready | 3 note/linkage tests in `tests/test_rgk_degen_note_discoverability.py`; at note time `tests/` **234** / `make tests` **243**; LEARNINGS.md updated; no x20 change |
+| 📝 Frogify Stanford/GrokBot (2026-12-13) | Ready | 3 note/linkage tests in `tests/test_frogify_stanford_note_discoverability.py`; `tests/` **237** / `make tests` **246**; LEARNINGS.md updated; no x20 change |
+| 🥅 Freeze | Tight-lock slots green (**246 passed** on `make tests` — 237 in `tests/` + 9 paper-desk adapter) | No open slots; do not strip settings to force green |
 | 🔒 Guardrails | On (GOVERNANCE) | Paper-only / zero-burn / approval gate before publishing |
 | 📁 Parked artifacts | Untracked prompt/audit/JSON artifacts | Not committed; count changes as research is added |
 
@@ -22,7 +23,7 @@
 - [x] Read-only data: verified DEX feeds only (DexScreener via RealTradeFeed).
 - [x] Multi-bot gate: 12-bot consensus (SCOUT/FILTER/ANALYST/DEV_WATCH/CONVICTION/MOMENTUM/SCALPER/CONTRARIAN/TREND/RESEARCHER/PORTFOLIO/EXECUTOR) — confirmed in code.
 - [x] Verbose rollup required: every pair prints per-bot votes, gate rollup, and one stand-down reason.
-- [x] Full-suite gate: `make tests` → **243 passed** (234 in `tests/` + 9 paper-desk adapter).
+- [x] Full-suite gate: `make tests` → **246 passed** (237 in `tests/` + 9 paper-desk adapter).
 - [x] Smoke gate: `make tests-smoke` → **9 passed / 0 failed**.
 - [x] Research gate: `make research-x20` → 20 rows / 10 sources, 0 errors / 0 warnings.
 - [x] Verbose logging of votes and stand-down reasons.
@@ -57,7 +58,7 @@
 - `make tests` → 3 failed / 96 passed (99 collected); the 3 failures were the
   intentional Tightened-lock slots in `tests/test_tightened_gates.py` (paper.toml
   / paper-settings.d.ts not stripped). Those slots are now resolved; current
-  `make tests` is 243 passed / 0 failed (234 in `tests/` + 9 paper-desk adapter).
+  `make tests` is 246 passed / 0 failed (237 in `tests/` + 9 paper-desk adapter).
 - `make run-nice` → currently blocked at step 1 in this environment:
   `bun run check` invokes the `paper` CLI, which is not on PATH
   (`/bin/bash: paper: command not found`). The smoke components (9 tests, x20

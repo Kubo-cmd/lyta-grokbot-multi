@@ -16,10 +16,10 @@
 | Active paper desk | `paper_desk_simulator.py` | Frozen 7/12, 0.05 SOL Phase 2 desk |
 | Gate demo | `consensus_aggregator.py` | QUALIFIED BUY only on scan #3 |
 | Fair-value replay | `paper_fair_value.py` | Deterministic replay (`--demo`) |
-| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` → 243 passed |
+| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` → 246 passed |
 | CI | `.github/workflows/ci.yml` | tests + guard + x20 + secret scan |
 | Research matrix | `research/x20/` | 20 rows / 10 sources, `make research-x20` |
-| Research notes | `research/notes/` | Claim checks (RGK, PMetaTrader, Athrix) |
+| Research notes | `research/notes/` | Claim checks (RGK, PMetaTrader, Athrix, Frogify/Stanford) |
 | Agent workspace | `lyta-grok-desk/` | OpenBot TS agents + `paper.toml` |
 
 ## Legacy / adapters (keep, labeled)
