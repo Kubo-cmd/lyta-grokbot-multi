@@ -203,11 +203,31 @@ def screen_pair(pair: dict, voters: list) -> dict:
     reasons = []
     info = {}
     # stage 1: quality screen (data-driven, evidence-based)
-    liq = pair.get("liquidity_usd", 0)
-    rug = pair.get("rug_risk", 0.5)
-    fee = pair.get("fee", 0.003)
-    age = pair.get("age_minutes", 0)
-    vol24 = pair.get("vol24_usd", 0)
+    # Missing gate measurements stand down; they are never defaulted to
+    # 0.003 / 0.5 / 0, which would let a proxy look like an observation.
+    liq = _observed_float(pair.get("liquidity_usd"))
+    rug = _observed_float(pair.get("rug_risk"))
+    fee = _observed_float(pair.get("fee"))
+    age = _observed_float(pair.get("age_minutes"))
+    vol24 = _observed_float(pair.get("vol24_usd"))
+    price = _observed_float(pair.get("price"))
+    missing = []
+    if liq is None:
+        missing.append("liquidity_usd")
+    if rug is None:
+        missing.append("rug_risk")
+    if fee is None:
+        missing.append("fee")
+    if age is None:
+        missing.append("age_minutes")
+    if vol24 is None:
+        missing.append("vol24_usd")
+    if price is None or price <= 0:
+        missing.append("price")
+    if missing:
+        return {"pair": pair, "qualified": False,
+                "reasons": [f"missing_gate_data {', '.join(missing)}"],
+                "rollup": None, "stage": "quality_screen"}
     if liq < MIN_LIQ_USD:
         reasons.append(f"thin_liquidity {liq:,.0f} < ${MIN_LIQ_USD:,.0f}")
     if rug > MAX_RUG_RISK:
@@ -224,6 +244,16 @@ def screen_pair(pair: dict, voters: list) -> dict:
     # stage 2: A3b consensus on the qualified pool
     agg = ConsensusAggregator(voters)
     votes = agg.vote(pair)
+    # Any explicit data gap (e.g. HolderConcentrationBot stand-down) is an
+    # absolute veto: a 7/8 buy vote cannot outrank a required observation.
+    standdowns = [v for v in votes if getattr(v, "missing", None)]
+    if standdowns:
+        detail = "; ".join(f"{v.name} missing {v.missing}" for v in standdowns)
+        reasons.append(f"stand_down_holder_data_missing: {detail}")
+        FLOW_LOG.append({"t": "STAND_DOWN",
+                         "msg": f"STAND_DOWN {pair['base']}/{pair['quote']} " + detail})
+        return {"pair": pair, "qualified": False, "reasons": reasons,
+                "rollup": None, "stage": "quality_screen"}
     # verbose: one log line per voter (per-pair stand-down/entry detail)
     for sig in votes:
         FLOW_LOG.append({"t": "VOTE", "msg":
@@ -333,22 +363,130 @@ def fetch_candidates(feed: RealTradeFeed, limit: int = 20):
     ]
 
 
+def _observed_int(value):
+    """Count/unique values must be numeric; strings and bools are not counts."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return None
+
+
+def _observed_float(value):
+    """Measurements must be numeric; strings and bools are not measurements."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    return None
+
+
+def _observed_wallet_list(value):
+    """Return a real wallet list only when the feed supplied one; never split a string."""
+    return list(value) if isinstance(value, (list, tuple)) else None
+
+
 def normalize_pair(p: dict) -> dict:
-    """Guarantee base/quote keys so downstream log lines never KeyError."""
-    return {
+    """Guarantee base/quote keys so downstream log lines never KeyError.
+
+    Observed holder/owner/wallet data is preserved instead of dropped, and
+    missing holder fields are omitted (never synthesized) so the Holder bot
+    can stand down on an explicit data gap rather than score a proxy.
+    """
+    holders = p.get("holders")
+    if holders is None:
+        holders = p.get("holder_count")
+    holders_count = _observed_int(holders)
+    top10 = _observed_float(p.get("top10_concentration"))
+    if top10 is None:
+        top10 = _observed_float(p.get("top10"))
+    dev = _observed_float(p.get("dev_holdings"))
+    unique = _observed_int(p.get("unique_wallets"))
+    if unique is None:
+        buyers = p.get("buyer_wallets")
+        if isinstance(buyers, (list, tuple)):
+            unique = len(set(buyers))
+        else:
+            unique = None
+
+    # Gate measurements must be numeric and observed. Missing fee/age/rug/price
+    # are omitted here (and stand down in screen_pair); they are never defaulted.
+    fee = _observed_float(p.get("fee"))
+    if fee is None:
+        fee = _observed_float(p.get("creator_fee"))
+    age_raw = p.get("age_minutes")
+    if age_raw is None:
+        age_raw = p.get("age_seconds")
+    if isinstance(age_raw, (int, float)) and not isinstance(age_raw, bool) and "age_seconds" in p and p.get("age_minutes") is None:
+        age_raw = float(age_raw) / 60.0
+    age = _observed_float(age_raw)
+    rug = _observed_float(p.get("rug_risk"))
+    if rug is None:
+        rug = _observed_float(p.get("rug_screen_risk"))
+    price = _observed_float(p.get("price"))
+    if price is not None and price <= 0:
+        price = None
+
+    out = {
         "chain": p.get("chain", "solana"),
         "dex": p.get("dex", "pump"),
         "base": p.get("base") or p.get("baseToken", {}).get("symbol", "UNKNOWN"),
         "quote": p.get("quote") or p.get("quoteToken", {}).get("symbol", "UNKNOWN"),
         "liquidity_usd": p.get("liquidity_usd", p.get("liquidity", 0) or 0),
         "vol24_usd": p.get("vol24_usd", p.get("volume", 0) or 0),
-        "fee": p.get("fee", p.get("creator_fee", 0.003)),
-        "age_minutes": p.get("age_minutes", p.get("age_seconds", 0) / 60.0 or 0),
         "narrative": p.get("narrative", ""),
-        "rug_risk": p.get("rug_risk", p.get("rug_screen_risk", 0.5)),
         "trend": p.get("trend"),
         "volatility": p.get("volatility"),
-        "price": p.get("price") or 1e-6,
+    }
+    if fee is not None:
+        out["fee"] = fee
+    if age is not None:
+        out["age_minutes"] = age
+    if rug is not None:
+        out["rug_risk"] = rug
+    if price is not None:
+        out["price"] = price
+    if holders_count is not None:
+        out["holders"] = holders_count
+        out["holder_count"] = holders_count
+    if top10 is not None:
+        out["top10_concentration"] = float(top10)
+    if dev is not None:
+        out["dev_holdings"] = float(dev)
+    holder_addresses = _observed_wallet_list(p.get("holder_addresses"))
+    if holder_addresses is not None:
+        out["holder_addresses"] = holder_addresses
+    buyer_wallets = _observed_wallet_list(p.get("buyer_wallets"))
+    if buyer_wallets is not None:
+        out["buyer_wallets"] = buyer_wallets
+    if unique is not None:
+        out["unique_wallets"] = int(unique)
+    for key in ("change_5m", "change_24h", "wash_est_pct",
+                "net_sells_vs_buys_pct", "proxy_used"):
+        if key in p:
+            out[key] = p[key]
+    return out
+
+
+def _holder_fixture(holders, top10, dev, change5, change24, rug_risk=0.0):
+    """Explicit holder/owner/wallet fixture data (not a default or proxy)."""
+    addresses = [f"0x{i:040x}" for i in range(int(holders))]
+    buyers = [f"0x{i:040x}" for i in range(min(max(20, int(holders) // 2), 400))]
+    return {
+        "holders": int(holders),
+        "holder_count": int(holders),
+        "top10_concentration": float(top10),
+        "dev_holdings": float(dev),
+        "holder_addresses": addresses,
+        "buyer_wallets": buyers,
+        "unique_wallets": len(set(buyers)),
+        "change_5m": float(change5),
+        "change_24h": float(change24),
+        "rug_risk": float(rug_risk),
+        "wash_est_pct": 0.0,
+        "net_sells_vs_buys_pct": 0.0,
     }
 
 
@@ -364,21 +502,21 @@ def simulated_candidates(seed: int = 2) -> list:
     # reproducible run to run. Do not use wall-clock time here.
     rng = random.Random(seed)
     greens = [
-        {"base": "GOBLIN", "quote": "SOL", "liquidity_usd": 3_200_000, "vol24_usd": 2_400_000, "fee": 0.0025, "age_minutes": 5, "narrative": "green", "price": 0.00042},
-        {"base": "JADECLAW", "quote": "SOL", "liquidity_usd": 4_100_000, "vol24_usd": 3_800_000, "fee": 0.002, "age_minutes": 60, "narrative": "green", "price": 0.000018},
-        {"base": "FIVE", "quote": "SOL", "liquidity_usd": 1_100_000, "vol24_usd": 2_800_000, "fee": 0.0028, "age_minutes": 15, "narrative": "green", "price": 0.0000021},
-        {"base": "GOLD", "quote": "SOL", "liquidity_usd": 3_300_000, "vol24_usd": 1_900_000, "fee": 0.003, "age_minutes": 45, "narrative": "green", "price": 0.00000046},
-        {"base": "MOON", "quote": "SOL", "liquidity_usd": 2_900_000, "vol24_usd": 3_500_000, "fee": 0.002, "age_minutes": 90, "narrative": "green", "price": 0.000033},
-        {"base": "TITAN", "quote": "SOL", "liquidity_usd": 3_100_000, "vol24_usd": 3_100_000, "fee": 0.003, "age_minutes": 20, "narrative": "green", "price": 0.00000096, "trend": 0.02, "volatility": 0.015},
-        {"base": "NIGHT", "quote": "SOL", "liquidity_usd": 3_200_000, "vol24_usd": 3_200_000, "fee": 0.003, "age_minutes": 12, "narrative": "green", "price": 0.00000067, "trend": -0.025, "volatility": 0.02},
+        {"base": "GOBLIN", "quote": "SOL", "liquidity_usd": 3_200_000, "vol24_usd": 2_400_000, "fee": 0.0025, "age_minutes": 5, "narrative": "green", "price": 0.00042, **_holder_fixture(1200, 22, 6, 0, 15)},
+        {"base": "JADECLAW", "quote": "SOL", "liquidity_usd": 4_100_000, "vol24_usd": 3_800_000, "fee": 0.002, "age_minutes": 60, "narrative": "green", "price": 0.000018, **_holder_fixture(800, 18, 4, 0, 15)},
+        {"base": "FIVE", "quote": "SOL", "liquidity_usd": 1_100_000, "vol24_usd": 2_800_000, "fee": 0.0028, "age_minutes": 15, "narrative": "green", "price": 0.0000021, **_holder_fixture(900, 55, 18, 0, 10, rug_risk=0.3)},
+        {"base": "GOLD", "quote": "SOL", "liquidity_usd": 3_300_000, "vol24_usd": 1_900_000, "fee": 0.003, "age_minutes": 45, "narrative": "green", "price": 0.00000046, **_holder_fixture(600, 20, 8, 0, 10, rug_risk=0.3)},
+        {"base": "MOON", "quote": "SOL", "liquidity_usd": 2_900_000, "vol24_usd": 3_500_000, "fee": 0.002, "age_minutes": 90, "narrative": "green", "price": 0.000033, **_holder_fixture(1500, 24, 9, 0, 15)},
+        {"base": "TITAN", "quote": "SOL", "liquidity_usd": 3_100_000, "vol24_usd": 3_100_000, "fee": 0.003, "age_minutes": 20, "narrative": "green", "price": 0.00000096, "trend": 0.02, "volatility": 0.015, **_holder_fixture(1000, 21, 7, 0, 15)},
+        {"base": "NIGHT", "quote": "SOL", "liquidity_usd": 3_200_000, "vol24_usd": 3_200_000, "fee": 0.003, "age_minutes": 12, "narrative": "green", "price": 0.00000067, "trend": -0.025, "volatility": 0.02, **_holder_fixture(1100, 23, 9, 0, 15)},
     ]
     reds = [
-        {"base": "THIN", "quote": "SOL", "liquidity_usd": 600_000, "vol24_usd": 450_000, "fee": 0.003, "age_minutes": 10, "narrative": "red", "price": 0.000011},
-        {"base": "DRY", "quote": "SOL", "liquidity_usd": 150_000, "vol24_usd": 5_000, "fee": 0.003, "age_minutes": 5, "narrative": "", "price": 0.000003},
-        {"base": "NEWFEE", "quote": "SOL", "liquidity_usd": 2_500_000, "vol24_usd": 2_000_000, "fee": 0.012, "age_minutes": 60, "narrative": "", "price": 0.0000024},
-        {"base": "RUGGY", "quote": "SOL", "liquidity_usd": 2_900_000, "vol24_usd": 1_600_000, "fee": 0.003, "age_minutes": 60, "narrative": "red", "price": 0.0000055},
-        {"base": "NEON", "quote": "SOL", "liquidity_usd": 1_200_000, "vol24_usd": 900_000, "fee": 0.0025, "age_minutes": 40, "narrative": "red", "price": 0.00000092},
-        {"base": "PUMP", "quote": "SOL", "liquidity_usd": 5_000_000, "vol24_usd": 2_000_000, "fee": 0.003, "age_minutes": 6, "narrative": "green", "price": 0.00016},
+        {"base": "THIN", "quote": "SOL", "liquidity_usd": 600_000, "vol24_usd": 450_000, "fee": 0.003, "age_minutes": 10, "narrative": "red", "price": 0.000011, **_holder_fixture(120, 60, 30, 0, 0, rug_risk=0.9)},
+        {"base": "DRY", "quote": "SOL", "liquidity_usd": 150_000, "vol24_usd": 5_000, "fee": 0.003, "age_minutes": 5, "narrative": "", "price": 0.000003, **_holder_fixture(80, 65, 35, 0, 0, rug_risk=0.9)},
+        {"base": "NEWFEE", "quote": "SOL", "liquidity_usd": 2_500_000, "vol24_usd": 2_000_000, "fee": 0.012, "age_minutes": 60, "narrative": "", "price": 0.0000024, **_holder_fixture(400, 55, 18, 0, 10, rug_risk=0.3)},
+        {"base": "RUGGY", "quote": "SOL", "liquidity_usd": 5_000_000, "vol24_usd": 2_200_000, "fee": 0.003, "age_minutes": 60, "narrative": "red", "price": 0.0000055, **_holder_fixture(300, 45, 14, 0, 10, rug_risk=0.3)},
+        {"base": "NEON", "quote": "SOL", "liquidity_usd": 1_200_000, "vol24_usd": 900_000, "fee": 0.0025, "age_minutes": 40, "narrative": "red", "price": 0.00000092, **_holder_fixture(250, 50, 20, 0, 10, rug_risk=0.45)},
+        {"base": "PUMP", "quote": "SOL", "liquidity_usd": 5_000_000, "vol24_usd": 2_000_000, "fee": 0.003, "age_minutes": 6, "narrative": "green", "price": 0.00016, **_holder_fixture(700, 50, 20, 0, 30)},
     ]
     # Fixed shuffle keeps the 13-candidate order reproducible.
     pool = greens + reds

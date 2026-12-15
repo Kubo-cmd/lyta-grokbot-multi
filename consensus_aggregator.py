@@ -59,6 +59,7 @@ class Signal:
     score: float           # -1.0 .. +1.0
     evidence: dict = field(default_factory=dict)
     tag: str = ""          # risk tag: "rug", "hidden_liquidity", ...
+    missing: str | None = None  # data field absent; stand-down reason
     def weight(self) -> float:
         return 1.0
 
@@ -117,22 +118,105 @@ class LiquidityHealthBot(SignalSource):
                       {"liquidity_usd": liq}, tag="healthy_depth")
 
 class HolderConcentrationBot(SignalSource):
+    """Holder concentration, dev allocation, and new-wallet ratio.
+
+    Reads observed holders/top10/dev/addresses from the feed. It stand-downs
+    (hold, never fabricated) when a required field is missing or was synthesized
+    by RealMarketBuilder.from_pair; a proxy must never look like holder data.
+    """
+
     def decide(self, pair: dict) -> Signal:
-        fee = pair.get("fee", 0.003)
-        age_min = pair.get("age_minutes", 1440)
-        fee_ok = fee <= 0.005
-        new = age_min < 120
-        if fee_ok and new:
-            return Signal(self.name, "buy", +0.3,
-                          {"fee_bps": round(fee * 10000, 0), "age_min": age_min},
-                          tag="fresh_low_fee")
+        holders = pair.get("holders")
+        if holders is None:
+            holders = pair.get("holder_count")
+        top10 = pair.get("top10_concentration")
+        if top10 is None:
+            top10 = pair.get("top10")
+        dev = pair.get("dev_holdings")
+        age = pair.get("age_minutes")
+        fee = pair.get("fee")
+        addresses = pair.get("holder_addresses") or []
+        buyers = pair.get("buyer_wallets") or []
+        if not isinstance(addresses, (list, tuple)):
+            addresses = []
+        if not isinstance(buyers, (list, tuple)):
+            buyers = []
+        proxy_used = set(pair.get("proxy_used") or [])
+
+        def stand_down(missing: str) -> Signal:
+            evidence = {
+                "holders": holders,
+                "holder_count": pair.get("holder_count"),
+                "top10_concentration": top10,
+                "dev_holdings": dev,
+                "age_minutes": age,
+                "fee": fee,
+            }
+            return Signal(self.name, "hold", 0.0, evidence,
+                          tag="stand_down_holder_data_missing", missing=missing)
+
+        # Data gaps: a synthesized/default field is not an observation.
+        for key, missing in (
+            ("holders", "holders"),
+            ("top10_concentration", "top10_concentration"),
+            ("dev_holdings", "dev_holdings"),
+            ("age_minutes", "age_minutes"),
+            ("fee", "fee"),
+        ):
+            if key in proxy_used:
+                return stand_down(missing)
+        if holders is None or top10 is None or dev is None or age is None or fee is None:
+            missing = ("holders" if holders is None else
+                       "top10_concentration" if top10 is None else
+                       "dev_holdings" if dev is None else
+                       "age_minutes" if age is None else "fee")
+            return stand_down(missing)
+        if not addresses:
+            return stand_down("holder_addresses")
+
+        holders = int(holders)
+        top10 = float(top10)
+        dev = float(dev)
+        age = float(age)
+        fee = float(fee)
+        addresses = list(addresses)
+        buyers = list(buyers)
+        unique_buyers = len(set(str(x) for x in buyers if x is not None))
+        evidence = {
+            "holders": holders,
+            "holder_count": pair.get("holder_count"),
+            "top10_concentration": round(top10, 2),
+            "dev_holdings": round(dev, 2),
+            "age_minutes": round(age, 1),
+            "fee_bps": round(fee * 10000, 1),
+            "holder_addresses": len(set(addresses)),
+            "buyer_wallets": len(buyers),
+            "unique_buyer_wallets": unique_buyers,
+        }
+
+        # Concentration veto first: concentration beats a fresh low-fee wash.
+        if top10 >= 40.0 or dev >= 20.0:
+            score = -0.55 if (top10 >= 60.0 or dev >= 35.0) else -0.40
+            return Signal(self.name, "sell", score, evidence,
+                          tag="holder_concentrated")
+        if top10 >= 25.0 or dev >= 10.0:
+            return Signal(self.name, "hold", 0.0, evidence,
+                          tag="holder_concentration_watch")
+
+        # Healthy concentration: fresh low-fee buys a little, but a buyer-wallet
+        # concentration / high fee is a separate risk, not a reason to invent a
+        # holder count.
+        score = 0.25
+        tag = "holder_diversification"
         if fee > 0.01:
-            return Signal(self.name, "sell", -0.4,
-                          {"fee_bps": round(fee * 10000, 0)}, tag="concentrated_fees")
-        if not new:
-            return Signal(self.name, "hold", 0.0, {"age_min": age_min})
-        return Signal(self.name, "buy", 0.0,
-                      {"fee_bps": round(fee * 10000, 0)}, tag="high_fee_new")
+            score -= 0.35
+            tag = "high_fee"
+        elif age < 120:
+            score += 0.05
+        if len(buyers) >= 10 and unique_buyers < 5:
+            score -= 0.25
+            tag = "buyer_wallet_concentration"
+        return Signal(self.name, "buy", round(score, 4), evidence, tag=tag)
 
 class VolatilityDiscordBot(SignalSource):
     def decide(self, pair: dict) -> Signal:
