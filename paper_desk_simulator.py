@@ -433,14 +433,14 @@ class Market:
     rug_risk: float
     liquidity: float
     buys_5m: int
-    unique_wallets: int
-    holders: int
-    top10_concentration: float
-    dev_holdings: float
-    change_1h: float
-    change_24h: float
-    holder_addresses: list = field(default_factory=list)
-    buyer_wallets: list = field(default_factory=list)
+    unique_wallets: Optional[int] = None
+    holders: Optional[int] = None
+    top10_concentration: Optional[float] = None
+    dev_holdings: Optional[float] = None
+    change_1h: float = 0.0
+    change_24h: float = 0.0
+    holder_addresses: Optional[List[str]] = None
+    buyer_wallets: Optional[List[str]] = None
 
     def in_entry_window(self) -> bool:
         return PO_ENTRY_MIN <= self.bonding_curve_progress <= PO_ENTRY_MAX
@@ -524,6 +524,18 @@ def paper_observer_enter(m: Market) -> Optional[dict]:
         return None
 
     # ── Minimum activity: 15 wallets / 3 buys / 30 holders ──
+    if m.unique_wallets is None:
+        reasons.append("wallet data missing")
+        return None
+    if m.holders is None:
+        reasons.append("holder data missing")
+        return None
+    if m.top10_concentration is None:
+        reasons.append("concentration data missing")
+        return None
+    if m.dev_holdings is None:
+        reasons.append("developer holdings data missing")
+        return None
     if m.unique_wallets < PO_MIN_WALLETS:
         reasons.append(f"wallets {m.unique_wallets} < {PO_MIN_WALLETS}")
         return None

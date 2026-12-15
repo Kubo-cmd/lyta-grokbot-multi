@@ -25,6 +25,56 @@ def _standdowns(results):
     return [r for r in results if not r["qualified"]]
 
 
+def _legacy_normalize(p):
+    """Pre-patch behavior: allowlisted dict that dropped holder/wallet fields."""
+    return {
+        "chain": p.get("chain", "solana"),
+        "dex": p.get("dex", "pump"),
+        "base": p.get("base") or p.get("baseToken", {}).get("symbol", "UNKNOWN"),
+        "quote": p.get("quote") or p.get("quoteToken", {}).get("symbol", "UNKNOWN"),
+        "liquidity_usd": p.get("liquidity_usd", p.get("liquidity", 0) or 0),
+        "vol24_usd": p.get("vol24_usd", p.get("volume", 0) or 0),
+        "fee": p.get("fee", p.get("creator_fee", 0.003)),
+        "age_minutes": p.get("age_minutes", p.get("age_seconds", 0) / 60.0 or 0),
+        "narrative": p.get("narrative", ""),
+        "rug_risk": p.get("rug_risk", p.get("rug_screen_risk", 0.5)),
+        "trend": p.get("trend"),
+        "volatility": p.get("volatility"),
+        "price": p.get("price") or 1e-6,
+    }
+
+
+def _run_20_rounds(normalizer):
+    voters = p3.build_voters()
+    scanned = qualified = closed = won = 0
+    for seed in range(1, 21):
+        for i, raw in enumerate(p3.simulated_candidates(seed=seed)):
+            pair = normalizer(raw)
+            r = p3.run_pair(pair, voters, sim_seed=1000 + seed * 13 + i)
+            scanned += 1
+            if r["qualified"]:
+                qualified += 1
+                assert "holders" in pair and "top10_concentration" in pair
+                assert "holder" not in str(pair.get("proxy_used", [])).lower()
+            if r.get("exit_reason"):
+                closed += 1
+                if r["pnl"] > 0:
+                    won += 1
+    return scanned, qualified, closed, won
+
+
+def test_20_round_calibration_pass_rate_band_and_data_path():
+    scanned, qualified, closed, won = _run_20_rounds(p3.normalize_pair)
+    assert scanned == 260
+    rate = qualified / scanned
+    assert 0.35 <= rate <= 0.55, rate
+    assert closed == qualified
+    assert won > 0
+    # Legacy path drops every holder/wallet field, so the Holder bot stands
+    # down on an explicit data gap and the old path has zero entries.
+    assert _run_20_rounds(_legacy_normalize) == (260, 0, 0, 0)
+
+
 def test_route3_constants_are_the_contract():
     assert p3.CAPITAL == 6.00
     assert p3.MICRO_MIN == 0.20
@@ -57,6 +107,84 @@ def test_normalize_pair_preserves_rug_risk_and_drift():
     assert out["trend"] == 0.01
     assert out["volatility"] == 0.03
     assert out["age_minutes"] == 2.0
+
+
+def test_normalize_pair_preserves_holder_and_wallet_data():
+    addresses = [f"0x{i:040x}" for i in range(250)]
+    buyers = [f"0x{i:040x}" for i in range(120)]
+    out = p3.normalize_pair({
+        "base": "X", "quote": "SOL", "price": 0.0001,
+        "holders": 250, "top10_concentration": 18.5, "dev_holdings": 6.0,
+        "holder_addresses": addresses, "buyer_wallets": buyers,
+        "unique_wallets": len(set(buyers)),
+        "change_5m": 3.5, "change_24h": 42.0,
+        "wash_est_pct": 0.0, "net_sells_vs_buys_pct": 2.0,
+        "proxy_used": ["synthesized_fee"],
+    })
+    assert out["holders"] == 250
+    assert out["holder_count"] == 250
+    assert out["top10_concentration"] == 18.5
+    assert out["dev_holdings"] == 6.0
+    assert out["holder_addresses"] == addresses
+    assert out["buyer_wallets"] == buyers
+    assert out["unique_wallets"] == len(set(buyers))
+    assert out["change_5m"] == 3.5 and out["change_24h"] == 42.0
+    assert out["wash_est_pct"] == 0.0
+    assert out["net_sells_vs_buys_pct"] == 2.0
+    assert out["proxy_used"] == ["synthesized_fee"]
+
+
+def test_normalize_pair_omits_missing_holder_fields_without_synthesizing():
+    out = p3.normalize_pair({
+        "base": "X", "quote": "SOL", "liquidity_usd": 2_000_000,
+        "vol24_usd": 1_000_000, "fee": 0.003, "age_minutes": 30,
+        "price": 0.001, "narrative": "green", "rug_risk": 0.10,
+    })
+    for key in ("holders", "holder_count", "top10_concentration",
+                "dev_holdings", "holder_addresses", "buyer_wallets",
+                "unique_wallets"):
+        assert key not in out, key
+
+
+def test_normalize_pair_does_not_split_non_list_wallet_fields():
+    # A string must not be split into characters; a dict must not become a list.
+    out = p3.normalize_pair({
+        "base": "X", "quote": "SOL", "liquidity_usd": 2_000_000,
+        "vol24_usd": 1_000_000, "fee": 0.003, "age_minutes": 30,
+        "price": 0.001, "narrative": "green", "rug_risk": 0.10,
+        "holder_addresses": "0xdeadbeef", "buyer_wallets": {"0x1": 1},
+        "unique_wallets": "100", "holders": "250", "holder_count": "250",
+    })
+    assert "holder_addresses" not in out
+    assert "buyer_wallets" not in out
+    # counts must be numeric; a string is not a count and is not coerced
+    assert "holders" not in out
+    assert "holder_count" not in out
+    # unique_wallets is only derived from a real list/tuple; a string is not
+    # a distribution and must not be coerced into one.
+    assert "unique_wallets" not in out
+
+
+def test_normalize_pair_omits_non_numeric_concentration_and_dev():
+    out = p3.normalize_pair({
+        "base": "X", "quote": "SOL", "liquidity_usd": 2_000_000,
+        "vol24_usd": 1_000_000, "fee": 0.003, "age_minutes": 30,
+        "price": 0.001, "holders": 250,
+        "top10_concentration": "18.5", "dev_holdings": "6.0",
+    })
+    assert "top10_concentration" not in out
+    assert "dev_holdings" not in out
+    assert out["holders"] == 250
+
+    bool_measurements = p3.normalize_pair({
+        "base": "X", "quote": "SOL", "liquidity_usd": 2_000_000,
+        "vol24_usd": 1_000_000, "fee": 0.003, "age_minutes": 30,
+        "price": 0.001, "holders": 250,
+        "top10_concentration": True, "dev_holdings": False,
+    })
+    assert "top10_concentration" not in bool_measurements
+    assert "dev_holdings" not in bool_measurements
+    assert bool_measurements["holders"] == 250
 
 
 def test_eight_distinct_bots_no_duplicate_classes():
@@ -255,3 +383,62 @@ def test_exit_triggers_target_stop_trailing_stall():
     pos, sim = _position([0.0] * 12)
     reasons = [pos.tick(sim)["reason"] for _ in range(12)]
     assert reasons[-1] == "STALL"
+
+def _qualified_pair(**overrides):
+    """A pair that passes quality with complete observed holder data."""
+    pair = {
+        "base": "NOROW", "quote": "SOL",
+        "liquidity_usd": 2_000_000, "vol24_usd": 2_000_000,
+        "fee": 0.003, "age_minutes": 60, "price": 0.001,
+        "rug_risk": 0.10, "narrative": "green",
+        **p3._holder_fixture(500, 15, 5, 0, 0),
+    }
+    pair.update(overrides)
+    return pair
+
+
+def test_normalize_pair_omits_missing_fee_age_rug_and_price():
+    pair = {
+        "base": "X", "quote": "SOL",
+        "liquidity_usd": 1_000_000, "vol24_usd": 1_000_000,
+        "holders": 100, "top10_concentration": 10.0,
+        "dev_holdings": 1.0, "holder_addresses": ["0xaa"],
+        "buyer_wallets": ["0xbb"], "narrative": "green",
+    }
+    out = p3.normalize_pair(pair)
+    for key in ("fee", "age_minutes", "rug_risk", "price"):
+        assert key not in out, key
+    assert out["holders"] == 100
+    assert out["holder_addresses"] == ["0xaa"]
+    assert out["buyer_wallets"] == ["0xbb"]
+
+
+def test_normalize_pair_keeps_observed_fee_age_rug_and_price():
+    pair = _qualified_pair(fee=0.004, age_minutes=30, rug_risk=0.20, price=0.002)
+    out = p3.normalize_pair(pair)
+    assert out["fee"] == 0.004
+    assert out["age_minutes"] == 30
+    assert out["rug_risk"] == 0.20
+    assert out["price"] == 0.002
+
+
+def test_run_pair_stands_down_on_missing_fee_age_rug_price_or_volume():
+    voters = p3.build_voters()
+    for key in ("fee", "age_minutes", "rug_risk", "price",
+                "liquidity_usd", "vol24_usd"):
+        pair = _qualified_pair()
+        pair.pop(key)
+        result = p3.run_pair(pair, voters, sim_seed=1)
+        assert result["qualified"] is False, key
+        assert any("missing_gate_data" in reason for reason in result["reasons"]), key
+
+
+def test_run_pair_stands_down_when_holder_addresses_missing():
+    pair = _qualified_pair()
+    pair.pop("holder_addresses")
+    pair.pop("buyer_wallets")
+    pair.pop("unique_wallets")
+    result = p3.run_pair(pair, p3.build_voters(), sim_seed=1)
+    assert result["qualified"] is False
+    assert any("stand_down_holder_data_missing" in reason
+               for reason in result["reasons"])

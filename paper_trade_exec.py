@@ -12,7 +12,8 @@ API mapped from paper_desk_simulator.py (v3):
     Market, paper_observer_enter, check_exits, run_paper_desk
 
 Gate spec (committed aggregator, A3b):
-    |combined_score| >= 0.35  AND  consent >= 8  ->  BUY +1.0% / SELL -1.0%
+    |combined_score| >= 0.35 AND 8 distinct bots consent >= 7/8 -> BUY/SELL
+    (consent_min is 7/8; the module previously advertised a stale >=8)
 
 Execution assumptions (documented, explicit, zero-burn):
     * Paper capital: $6.00 (PAPER_CAPITAL)
@@ -64,6 +65,7 @@ from consensus_aggregator import (  # A3b multi-bot consensus gate (paper-only p
     LiquidityHealthBot,
     SocialHypeBot,
     VolumeMomentumBot,
+    build_production_voters,
 )
 
 # ── Paper-desk defaults we agree to run against (paper-only) ───────────────────
@@ -95,30 +97,129 @@ PAPER_TICK = 1.0                     # simulated seconds per paper tick
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
+def _observed_int(value):
+    """Counts must be numeric; strings and bools are not counts."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return None
+
+
+def _observed_float(value):
+    """Numbers must be numeric; strings are not measurements."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    return None
+
+
 class RealMarketBuilder:
     """Map a REAL DEX + pump pair onto both the aggregator's expected dict and a
     paper-desk Market.
 
-    Every derived field is an explicit, documented proxy where the live payload
-    does not carry it (age_minutes, top10_concentration, holders, dev_holdings,
-    base/quote). No hidden "guessing"; every proxy is labeled with a comment.
+    Observed holder/owner/wallet fields are passed through unchanged. Missing
+    holder/wallet fields are omitted from the gate dict and the paper Market; they
+    are never defaulted, counted, or labeled as proxies. The Holder bot stands
+    down on an explicit data gap instead of scoring a fabricated distribution.
+    The old code overwrote observed values with defaults; that overwrite is gone.
     """
 
     @staticmethod
-    def from_pair(pair: dict, fee: float = 0.3) -> tuple[dict, "Market"]:
+    def from_pair(pair: dict, fee: float | None = None) -> tuple[dict, "Market"]:
         price = float(pair.get("price_usd") or 0.0)
         vol24 = float(pair.get("vol24_usd") or 0.0)
         liq = float(pair.get("liquidity_usd") or 0.0)
 
-        # Pair dict the consensus() gate reads (real DEX + proxies).
+        # Pair dict the consensus() gate reads. Observed holder fields stay as-is;
+        # missing ones are intentionally absent below. proxy_used carries only
+        # genuine input-level markers (never synthesized holder values).
         augmented = dict(pair)
-        augmented.setdefault("fee", fee)
+        proxy_used = list(dict.fromkeys(augmented.get("proxy_used") or []))
+
+        # Preserve observed holder data. This is the core fix: the old code
+        # overwrote holders/top10/dev/age with fabricated defaults.
+        observed_holder_addresses = augmented.get("holder_addresses")
+        if not isinstance(observed_holder_addresses, (list, tuple)):
+            observed_holder_addresses = None
+            augmented.pop("holder_addresses", None)
+        observed_buyer_wallets = augmented.get("buyer_wallets")
+        if not isinstance(observed_buyer_wallets, (list, tuple)):
+            observed_buyer_wallets = None
+            augmented.pop("buyer_wallets", None)
+
+        holders = _observed_int(augmented.get("holders"))
+        if holders is None:
+            holders = _observed_int(augmented.get("holder_count"))
+        if holders is None and observed_holder_addresses is not None:
+            # An observed address list is real data; counting it is not a guess.
+            holders = len(observed_holder_addresses)
+        if holders is not None:
+            augmented["holders"] = holders
+            augmented["holder_count"] = holders
+        else:
+            augmented.pop("holders", None)
+            augmented.pop("holder_count", None)
+
+        top10 = _observed_float(augmented.get("top10_concentration"))
+        if top10 is None:
+            top10 = _observed_float(augmented.get("top10"))
+        if top10 is not None:
+            augmented["top10_concentration"] = top10
+        else:
+            augmented.pop("top10_concentration", None)
+
+        dev = _observed_float(augmented.get("dev_holdings"))
+        if dev is None:
+            dev = _observed_float(augmented.get("dev"))
+        if dev is not None:
+            augmented["dev_holdings"] = dev
+        else:
+            augmented.pop("dev_holdings", None)
+
+        age = _observed_float(augmented.get("age_minutes"))
+        if age is None:
+            age = _observed_float(augmented.get("age"))
+        if age is not None:
+            augmented["age_minutes"] = age
+        else:
+            augmented.pop("age_minutes", None)
+
+        # Wallet lists: preserve observed lists (including empty lists as an
+        # explicit empty data gap); omit them entirely when absent or malformed.
+        if observed_holder_addresses is not None:
+            augmented["holder_addresses"] = list(observed_holder_addresses)
+        if observed_buyer_wallets is not None:
+            augmented["buyer_wallets"] = list(observed_buyer_wallets)
+
+        unique = _observed_int(augmented.get("unique_wallets"))
+        if unique is None and observed_buyer_wallets is not None:
+            # Unique buyers are a count of the observed wallet list, not a
+            # volume/price guess.
+            unique = len(set(observed_buyer_wallets))
+        if unique is not None:
+            augmented["unique_wallets"] = unique
+        else:
+            augmented.pop("unique_wallets", None)
+
+        # Preserve the remaining feed numerics when present.
         augmented["vol24_usd"] = vol24
         augmented["liquidity_usd"] = liq
-        augmented["age_minutes"] = 5                      # new launch proxy
-        augmented["top10_concentration"] = 20.0           # on-chain trace via live socket
-        augmented["holders"] = max(1, min(200, int(liq / 50.0)))
-        augmented["dev_holdings"] = 3.0                   # proxy
+        fee_value = augmented.get("fee")
+        if fee_value is None:
+            fee_value = fee
+        if fee_value is not None:
+            try:
+                augmented["fee"] = float(fee_value)
+            except (TypeError, ValueError):
+                # An unparseable fee is not a real fee; drop it rather than
+                # default or crash the pair.
+                augmented.pop("fee", None)
+        # A missing fee is omitted, not defaulted; the Holder bot stands down.
+        augmented["proxy_used"] = proxy_used
 
         # Sign: thin liquidity == new pair.
         is_new = liq < 1000
@@ -134,8 +235,6 @@ class RealMarketBuilder:
 
         # Density proxies.
         buys_5m = max(1, min(50, int(vol24 / (max(price, 1.0) * 10.0))))
-        unique_wallets = max(1, min(120, int(vol24 / (max(price, 1.0) * 0.8))))
-        holders = max(1, min(200, int(liq / 50.0)))
 
         mkt = Market(
             asset=ASSET,
@@ -146,14 +245,14 @@ class RealMarketBuilder:
             rug_risk=round(min(1.0, 0.15 + progress / 3000.0), 3),
             liquidity=liq,
             buys_5m=buys_5m,
-            unique_wallets=unique_wallets,
-            holders=holders,
-            top10_concentration=20.0,
-            dev_holdings=3.0,
+            unique_wallets=augmented.get("unique_wallets"),
+            holders=augmented.get("holders"),
+            top10_concentration=augmented.get("top10_concentration"),
+            dev_holdings=augmented.get("dev_holdings"),
             change_1h=round(change_1h, 3),
             change_24h=round(change_24h, 4),
-            holder_addresses=[],
-            buyer_wallets=[],
+            holder_addresses=augmented.get("holder_addresses"),
+            buyer_wallets=augmented.get("buyer_wallets"),
         )
         return augmented, mkt
 
@@ -167,17 +266,9 @@ class PaperTradeSimulator:
     """Real-data -> consensus gate -> paper-desk trade execution, paper-only."""
 
     def __init__(self):
-        # 8-source committee (5 distinct + 3 momentum copies) = A3b floor 8.
-        bots = [
-            VolumeMomentumBot("VolumeMomentumBot"),
-            LiquidityHealthBot("LiquidityHealthBot"),
-            HolderConcentrationBot("HolderConcentrationBot"),
-            VolatilityDiscordBot("VolatilityDiscordBot"),
-            SocialHypeBot("SocialHypeBot"),
-        ]
-        for i in range(3):  # momentum copies: A3b floor (8 votes)
-            bots.append(VolumeMomentumBot(f"VolumeMomentumBot-copy{i}"))
-        self.agg = ConsensusAggregator(bots)
+        # 8 DISTINCT sources (A3b floor 8). build_production_voters() is the
+        # single roster used by production so consent cannot be inflated by clones.
+        self.agg = ConsensusAggregator(build_production_voters())
         self.feed = RealTradeFeed()
         self.ledger = _GATE_LEDGER  # single source of truth (shared system ledger)
         self.paper_size = float(BUY_SIZE)
@@ -348,11 +439,12 @@ class PaperTradeSimulator:
         print("=" * 70)
 
         # A qualifying scenario that mirrors the committed demo (scan #3): strong
-        # momentum + green spot narrative. 5 distinct sources + 3 momentum copies
-        # = 8 votes, gate opens, paper trade is entered purely in simulation.
+        # momentum + green spot narrative. The production roster supplies 8
+        # DISTINCT voters (no clone copies), so the 7/8 floor cannot be met by
+        # duplicating one signal source.
         #
         # NOTE: price_usd is a DOCUMENTED PAPER CONSTRUCTION (the live feed returns
-        # thin-liquidity pairs that never reach 8/8 consent tonight). This scenario
+        # thin-liquidity pairs that never reach 7/8 consent tonight). This scenario
         # is built offline purely to exercise the full paper-desk lifecycle
         # (enter -> drift -> stop/trail/stale -> exit -> P&L) on realistic-looking
         # data; no live order, no real money.
@@ -364,6 +456,16 @@ class PaperTradeSimulator:
             "liquidity_usd": 4_000_000,
             "fee": 0.002,
             "age_minutes": 60,
+            # Explicit, meaningful holder/wallet data for this paper fixture.
+            # No proxy/default is used here; a real feed payload must supply
+            # the same fields or the holder-aware gate correctly stands down.
+            "holders": 180,
+            "holder_count": 180,
+            "top10_concentration": 18.0,
+            "dev_holdings": 6.0,
+            "unique_wallets": 180,
+            "buyer_wallets": [f"0x{i:040x}" for i in range(180)],
+            "holder_addresses": [f"0x{i:040x}" for i in range(180)],
             "narrative": "green",
         }
         print("  scenario pair: GOBLIN/SOL  vol24_usd=3.0M liq=4.0M fee=0.2% age=60")
