@@ -1,6 +1,7 @@
 """Route C (pump.fun Phase 3) trade-spec regression — paper only, zero real trades."""
 
 import os
+import re
 import sys
 from collections import Counter
 
@@ -73,6 +74,128 @@ def test_20_round_calibration_pass_rate_band_and_data_path():
     # Legacy path drops every holder/wallet field, so the Holder bot stands
     # down on an explicit data gap and the old path has zero entries.
     assert _run_20_rounds(_legacy_normalize) == (260, 0, 0, 0)
+
+
+def test_adapter_ext_pool_pass_rate_stays_in_calibration_band():
+    """The extended offline pool must stay in the 35-55% calibration band and
+    must not upgrade curated red/thin/low-liquidity stand-downs."""
+    import pumpfun_phase2_adapter_ext_run as ext
+
+    pool = ext.pumpfun_candidate_pool()
+    assert len(pool) == 60
+    agg = ext.ConsensusAggregator(ext.build_voters())
+
+    qualified = []
+    for p in pool:
+        r = agg.consensus(ext.to_engine_pair(p), narrative="")
+        if r.get("qualified"):
+            qualified.append(p)
+
+    rate = len(qualified) / len(pool)
+    assert 0.35 <= rate <= 0.55, rate
+    assert len(qualified) < len(pool), "the pool must retain stand-down coverage"
+
+    for p in qualified:
+        assert "green" in str(p.get("narrative", "")).lower(), p["name"]
+    for p in pool:
+        narrative = str(p.get("narrative", "")).lower()
+        if any(tag in narrative for tag in ("red", "thin", "low_liq")):
+            assert p["name"] not in {q["name"] for q in qualified}, (
+                p["name"], narrative)
+
+
+def test_adapter_ext_gate_prints_roster_denominator(capsys):
+    """Consent is printed over the full 8-source roster, never the 7-vote floor."""
+    import pumpfun_phase2_adapter_ext_run as ext
+
+    pool = ext.pumpfun_candidate_pool()
+    ext.run_candidates(pool)
+
+    pairs = re.findall(r"consent=(\d+)/(\d+)", capsys.readouterr().out)
+    assert pairs, "gate output must contain consent counts"
+    assert all(denominator == "8" for _, denominator in pairs), pairs[:5]
+
+
+def test_offline_fixture_is_deterministic_and_never_applied_to_live():
+    """The synthetic topology is offline-only and repeatable; a live payload
+    with no holder data must stay a data gap, not receive invented holders."""
+    import pumpfun_phase2_adapter_ext_run as ext
+
+    p = ext.pumpfun_candidate_pool()[0]
+    first = ext.to_engine_pair(p)
+    second = ext.to_engine_pair(p)
+    assert first == second
+    assert first["holders"] == first["holder_count"]
+    assert first["holders"] > 0
+    assert first["holder_addresses"] and first["buyer_wallets"]
+    assert first["trend"] is not None
+    assert first["change_5m"] is not None
+
+    live = {
+        "name": "LIVE", "symbol": "LV", "pair": "0xlive", "price": 0.001,
+        "liquidity_usd": 2_600_000, "vol_24h": 2_600_000,
+        "fee": 0.003, "age_minutes": 30, "rug_risk": 0.10,
+        "narrative": "green",
+    }
+    out = ext.to_engine_pair(live, src="dex")
+    assert out["holders"] is None
+    assert out["holder_addresses"] is None
+    assert out["trend"] is None
+    assert out["change_5m"] is None
+
+
+def test_empty_holder_topology_does_not_trigger_fixture():
+    """Explicit zero/empty holder topology is real data, not a gap to fill."""
+    import pumpfun_phase2_adapter_ext_run as ext
+
+    p = {
+        "name": "EmptyHolders", "symbol": "EMP", "pair": "0xempty",
+        "price": 0.001, "liquidity_usd": 2_600_000, "vol_24h": 2_600_000,
+        "fee": 0.003, "age_minutes": 30, "rug_risk": 0.1,
+        "narrative": "green", "holder_count": 0,
+        "holder_addresses": [], "buyer_wallets": [],
+    }
+    out = ext.to_engine_pair(p)
+    assert out["holders"] == 0
+    assert out["holder_count"] == 0
+    assert out["holder_addresses"] == []
+    assert out["buyer_wallets"] == []
+
+
+def test_empty_holder_topology_does_not_trigger_fixture_pumpfun_run():
+    """The route-B runner keeps explicit zero/empty topology too."""
+    import pumpfun_phase2_pumpfun_run as run
+
+    p = {
+        "name": "EmptyHoldersB", "symbol": "EMPB", "pair": "0xemptyb",
+        "price": 0.001, "liquidity_usd": 2_600_000, "vol_24h": 2_600_000,
+        "fee": 0.003, "age_minutes": 30, "rug_risk": 0.1,
+        "narrative": "green", "holder_count": 0, "holders": 0,
+        "holder_addresses": [], "buyer_wallets": [],
+    }
+    out = run.to_engine_pair(p, src="pumpfun_adapter")
+    assert out["holders"] == 0
+    assert out["holder_count"] == 0
+    assert out["holder_addresses"] == []
+    assert out["buyer_wallets"] == []
+
+
+def test_adapter_ext_run_reports_paper_closes():
+    """The observation banner must show the paper closes, not claim zero fills."""
+    import contextlib
+    import io
+    import pumpfun_phase2_adapter_ext_run as ext
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        results = ext.run_candidates(ext.pumpfun_candidate_pool())
+
+    assert results["gate_qualified"] == results["paper_executed"]
+    assert results["paper_executed"] > 0
+    assert results["paper_executed"] == len(results["closes"])
+    assert results["paper_trades"] == results["paper_executed"]
+    assert all("exit=" in c and "pnl=$" in c for c in results["closes"])
+    assert "CLOSE" in buf.getvalue()
 
 
 def test_route3_constants_are_the_contract():

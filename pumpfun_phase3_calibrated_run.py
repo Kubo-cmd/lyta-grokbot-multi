@@ -405,11 +405,14 @@ def normalize_pair(p: dict) -> dict:
     dev = _observed_float(p.get("dev_holdings"))
     unique = _observed_int(p.get("unique_wallets"))
     if unique is None:
-        buyers = p.get("buyer_wallets")
-        if isinstance(buyers, (list, tuple)):
-            unique = len(set(buyers))
-        else:
-            unique = None
+        # Union holder and buyer addresses: either list alone is a real
+        # observation, and the union is the true distinct-address count.
+        addresses = []
+        for key in ("holder_addresses", "buyer_wallets"):
+            value = p.get(key)
+            if isinstance(value, (list, tuple)):
+                addresses.extend(value)
+        unique = len(set(str(x) for x in addresses)) if addresses else None
 
     # Gate measurements must be numeric and observed. Missing fee/age/rug/price
     # are omitted here (and stand down in screen_pair); they are never defaulted.
@@ -428,14 +431,18 @@ def normalize_pair(p: dict) -> dict:
     price = _observed_float(p.get("price"))
     if price is not None and price <= 0:
         price = None
+    liquidity = _observed_float(p.get("liquidity_usd"))
+    if liquidity is None:
+        liquidity = _observed_float(p.get("liquidity"))
+    vol24 = _observed_float(p.get("vol24_usd"))
+    if vol24 is None:
+        vol24 = _observed_float(p.get("volume"))
 
     out = {
         "chain": p.get("chain", "solana"),
         "dex": p.get("dex", "pump"),
         "base": p.get("base") or p.get("baseToken", {}).get("symbol", "UNKNOWN"),
         "quote": p.get("quote") or p.get("quoteToken", {}).get("symbol", "UNKNOWN"),
-        "liquidity_usd": p.get("liquidity_usd", p.get("liquidity", 0) or 0),
-        "vol24_usd": p.get("vol24_usd", p.get("volume", 0) or 0),
         "narrative": p.get("narrative", ""),
         "trend": p.get("trend"),
         "volatility": p.get("volatility"),
@@ -448,6 +455,10 @@ def normalize_pair(p: dict) -> dict:
         out["rug_risk"] = rug
     if price is not None:
         out["price"] = price
+    if liquidity is not None:
+        out["liquidity_usd"] = liquidity
+    if vol24 is not None:
+        out["vol24_usd"] = vol24
     if holders_count is not None:
         out["holders"] = holders_count
         out["holder_count"] = holders_count

@@ -1,6 +1,6 @@
 # LYTA x20 research report
 
-- **Generated:** 2026-12-05 04:54 UTC
+- **Generated:** 2026-12-16 00:04 UTC
 - **Target:** `lyta-x20-2026-12-04`
 - **Objective:** decide which of ten public X posts (and linked repos/tools) are worth changing LYTA's paper-only desk, and which should be rejected or monitored only.
 - **Scope:** zero-burn, read-only research. No live trading, no wallet keys, no execution. Public-post claims are labeled self-reported where relevant.

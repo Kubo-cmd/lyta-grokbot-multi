@@ -1,8 +1,8 @@
 # LEARNINGS — what the recent research changed
 
-**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: research-lane docs + discoverability tests (local commit; not pushed).
-**Updated:** 2026-12-13
-**Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list + the Athrix / ObsidianUI note + the @rgk_degen 12-agent post, its 7-day companion, and the 17-account 7-day loop + the @0xFrogify Stanford/GrokBot wrap.
+**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: research-lane docs + discoverability tests + the 0xGenAi/Hrundel75 note + index + LEARNINGS + GET_STARTED + the 11a paper-only data-path/journal fixes (local; not pushed).
+**Updated:** 2026-12-15
+**Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list + the Athrix / ObsidianUI note + the @rgk_degen 12-agent post, its 7-day companion, and the 17-account 7-day loop + the @0xFrogify Stanford/GrokBot wrap + the @0xGenAi 8-juror and @Hrundel75 5-agent absorption pair.
 
 ## TL;DR
 
@@ -13,6 +13,7 @@
 - The Athrix post is a one-line hype post about **ObsidianUI**, a React + TypeScript + Tailwind component library built by Atharva (@athrix_codes, 16). The "how is this even opensource?!" framing is unverified — the page shows no repo URL or license. It is a UI/component product with no market data or order path: observe only, no repo change.
 - The @rgk_degen post is a self-reported 12-agent, zero-touch gain story: $1 → $24.31 → $949.12 → $40,937.09 in 72 hours, 105 flips, 60 "no," 11 red, 10/12 consent. The dollar levels are arithmetically consistent (day 1 is +2,331%, not the +2,431% label), but the companions fail internal checks: the 7-day post says 1,882/2,728 = 69.0%, not 90%, and 43B volume for 7 days is below the 110B 3-day figure; the 17-account table totals 0.269 SOL, not 44.82 SOL. "12 agents sit around one Grok" is one model with 12 role prompts, not an independent ensemble, and no ledger is public. The controlled Nof1 Alpha Arena result (Grok ~58% down on $10,000 over 14 days) is the counterweight. Observe only; no paper-desk or threshold change.
 - The @0xFrogify post wraps a real Stanford GSB 93%/600% quote (deHaan/Noh/Lee/Liu; ~3,300 US equity mutual-fund managers, 1990–2020, quarterly edge tweaks, 10 buckets, park in an index fund) as a weekly crypto GrokBot paste with BTC parking and `$10K/mo`. 17.1/2.8 = 6.107×. The six-page instruction is not a replication. Observe only; no paper-desk change.
+- The @0xGenAi post (43x / $2,604 / 46 trades / 31 wins / 15 losses / +$538.20) is a self-reported anecdote with no ledger, fills, slippage, or balance path; 31/46 is **67.39%**, and the -11% stop on a 20% position implies a 2.2%-of-balance stop, but the -$41.80 GRUBBLE example implies a ~$1,900 balance at 03:52 that the post never states. The @Hrundel75 post is a video-only summary of a 5-agent desk (LAUNCH CARTOGRAPHER, SUPPLY TRACKER, DEMAND METER, ABSORPTION JUDGE, TRADE CONDUCTOR) with a permanent journal, not a text spec. The 8-juror list maps onto `consensus_aggregator.py`'s 8 bots; the Hrundel roles map onto `SCOUT`/`ANALYST`/`EXIT RISK`/`CONVICTION`/`EXECUTOR`/`OBSERVER`. The ideas are good, but the data path is broken: `HolderConcentrationBot` reads only `fee`/`age_minutes` (5,000/10 and 12/95 both vote `buy +0.30`), and `RealMarketBuilder.from_pair` overwrites observed `age_minutes` 120→5, `holders` 12→200, `top10` 95→20, `dev_holdings` 45→3, `unique_wallets` 9→120, and empties `holder_addresses`/`buyer_wallets`; `dev_wallet_exit` is 64/64 false in the guardian results. Adopt the review rubric, sell-test gate, leave-one-out absorption veto, and journal; reject the 43x/67% as evidence and any quorum change. New note + index + LEARNINGS + GET_STARTED + `tests/test_juror_absorption_note_discoverability.py`; the 11a code batch is implemented and the full suite is 289 passed.
 - Net effect on LYTA: keep the paper desk frozen and zero-burn. Adopt process habits (verify, evidence, spec reconciliation); do not change the 7/12 or 0.05 SOL paper rules from these posts.
 
 ## 1. x20 research lane
@@ -148,7 +149,7 @@ Sources: `research/notes/2026-12-06-rgk-degen-grokbot-gain.md`; the @rgk_degen p
 
 **Repo update:** new `tests/test_rgk_degen_note_discoverability.py` (3 tests), note + notes index + LEARNINGS + GET_STARTED, and the repo's full-suite count updates to 234/243. `make tests` **243 passed**; `uv run pytest tests -q` **234 passed**. No commit/push.
 
-## 8. @0xFrogify Stanford / GrokBot wrap (2026-12-13)
+## 9. @0xFrogify Stanford / GrokBot wrap (2026-12-13)
 
 **What it is:** X post `2132151009371672939` selling a six-page GrokBot crypto workflow as "the same logic" as a Stanford professor AI that "beat 93% of traders by 600%."
 
@@ -156,4 +157,76 @@ Sources: `research/notes/2026-12-06-rgk-degen-grokbot-gain.md`; the @rgk_degen p
 
 **Verdict:** Observe only. Do not paste the six-page instruction. No paper-desk or threshold change; no x20 change.
 
-**Repo update:** new `tests/test_frogify_stanford_note_discoverability.py` (3 tests), note + notes index + LEARNINGS + GET_STARTED. Suite grows to `tests/` **237** / `make tests` **246**. Local commit; not pushed.
+**Repo update:** new `tests/test_frogify_stanford_note_discoverability.py` (3 tests), note + notes index + LEARNINGS + GET_STARTED. Suite `tests/` **237** / `make tests` **246**. Local commit; not pushed.
+
+## 10. @0xGenAi 8 jurors + @Hrundel75 5-agent absorption desk (2026-12-14)
+
+**What it is:** Two posts arrive together. `@0xGenAi` post `2131456227590705183` claims a Grok Bot jury of 8 agents with a 6-vote entry rule, spot-only, one coin at a time, ≤20% of balance, -11% stop, and a "sells what the wallets show it" exit. The only concrete anecdote is $60 → $2,604 in 9 hours (43x), 46 trades / 31 wins / 15 losses, best +$538.20, 2,041 watched / 1,987 voted out. `@Hrundel75` post `2132666155454095361` summarizes a video-only prompt for a five-agent desk: LAUNCH CARTOGRAPHER, SUPPLY TRACKER, DEMAND METER, ABSORPTION JUDGE, TRADE CONDUCTOR, plus a permanent journal. The distinctive ideas are liquidity-history reconstruction, earliest-buyer supply monitoring, wash/demand detection, a leave-one-out absorption test (remove the largest buyer), and a veto if one whale's removal destroys buying pressure. No code, no prompts, no data, no ledger.
+
+**What checks say:**
+
+| Claim | Check | Verdict |
+|---|---|---|
+| $60 → $2,604 = 43x | 2604/60 = 43.4x | self-reported; no ledger, fills, slippage, or balance path |
+| 46 trades, 31 wins, 15 losses | 31/46 = 67.39%; 15/46 = 32.61%; 46 total | arithmetic is consistent; not a win-rate result |
+| 2,041 watched, 1,987 voted out | 2041-1987 = 54; 1987/2041 = 97.35% | plausible filter, but no selection threshold |
+| 6 votes of 8 | 6/8 = 75%; 8/8 = 100%; 6/7 = 85.71% | threshold stated; no evidence on base rate |
+| -11% stop on ≤20% of balance | 11% × 20% = 2.2% of balance per loser | loss cap stated; it does not imply 11% account risk |
+| -$41.80 stop | 41.80/0.11 = $1,900 balance (20% position ≈ $380) | implies a ~$1,900 balance the post never states |
+| Best +$538.20 and PLONKO +$8.70 | 538.20+8.70-41.80 = +$505.10; 60+505.10 = $565.10 | $2,038.90 gap; 3,398% unexplained by the listed trades |
+| TOOZY sell test failed / MARBO 31% snipers | no data, no timestamps, no fills | anecdote only |
+| Deployer moved 18% in 40s; exit cost $63 | no tx, wallet, or balance data | anecdote only |
+| 5-agent desk, journal, 6-minute paste | text summary only; no prompt/weights/exit rules | design template, not a spec |
+
+The one arithmetic that survives is the -11% stop on a 20% position (2.2% of balance). The $41.80 and +$538.20 examples imply a ~$1,900 balance and a ~$1,900 position at the 03:52 stop, yet the post starts at $60. The listed trades net +$505.10, leaving a $2,038.90 gap. The post is an anecdote with a missing ledger, not a backtest.
+
+**What maps onto this repo (re-read):**
+
+| 0xGenAi juror | Repo module | Status |
+|---|---|---|
+| Deployer (history, dump) | `pumpfun_guardian.py` `dev_wallet_exit` | exists, but `dev_wallet_exit` is 64/64 false in `pumpfun_guardian_results_20261127T224544Z.json`; no code path was demonstrated |
+| Pool (locked, pullable) | `pumpfun_reverse_engineer.py` `still_works` / `check_and_reverse` | scoring exists; liquidity-lock check not enumerated |
+| Sell test (can a buy be sold) | `pumpfun_reverse_engineer.py` `reverser` | direction/staleness/floor logic exists; a standalone sell-test gate is not named |
+| Snipers (first block) | `pumpfun_reverse_engineer.py` | `age_minutes` and direction; no sniper concentration metric in the harness |
+| Holders (new wallets vs 9 wallets passing) | `consensus_aggregator.py` `HolderConcentrationBot` (~line 115) | exists, but it reads only `fee`/`age_minutes`; it does not read holder count/top10/dev at all |
+| Volume (real vs wash) | `consensus_aggregator.py` `VolumeMomentumBot` | momentum only; no wash/takeover detector |
+| X posts (people vs bots) | `paper_run.py` / `paper_desk_simulator.py` narrative input | not a juror; narrative is an input, not an independent vote |
+| Risk (size, stop, exit) | `pumpfun_phase2_reverse.py` `MIN_CAPITAL`/`MAX_CAPITAL`, `CONSENSUS_MIN_BOTS`, pass band | 5-bot gate, $2–$6 cap, band; no per-trade stop/size policy in the harness |
+
+Hrundel roles map as: LAUNCH CARTOGRAPHER → `pumpfun_reverse_engineer.py` (3 questions); SUPPLY TRACKER / DEMAND METER → `pumpfun_guardian.py` + `consensus_aggregator` holder/volume signals (not welded); ABSORPTION JUDGE → no largest-buyer-removal test is wired; TRADE CONDUCTOR → `paper_trade_exec.RealMarketBuilder` / `paper_desk_simulator.py` sizing (no liquidity check in the phase-2 round). The permanent journal is absent: `paper_desk_simulator.py:10` has only a ledger comment; greps for `journal`/`ledger`/`rejected` find no decision log. The existing `lyta-grok-desk/paper_check_hrundel_dev_watch_prompt.txt` (5,073 chars) is a Hrundel-style prompt, not a journal.
+
+**Adoption (paper only):** take the 8-question review rubric, a mandatory pre-trade sell-test gate, the leave-one-out absorption veto, and an append-only journal of every watch/reject/tx/decision. Fix the data path before wiring the juror: (1) `HolderConcentrationBot` must read observed `holders`, `top10_concentration`, `dev_holdings`, `holder_addresses`, `buyer_wallets`, `age_minutes`; (2) `RealMarketBuilder.from_pair` must stop overwriting observed fields with fabricated defaults; (3) the guardian needs a reproducible path to `dev_wallet_exit`; (4) add an append-only journal (JSONL or SQLite) with the same schema as `pumpfun_guardian_results_*.json`. Do not change `CONSENSUS_MIN_BOTS` from 5: that is the freeze-lock target, and a 6-of-8 quorum change would alter the desk. Do not turn the paper harness into a paper execution engine; the post's "prepares the transaction for your approval" is an execution feature, not a paper observation.
+
+**What I actually did:** wrote `research/notes/2026-12-14-0xgenai-hrundel75-jurors-absorption.md` (201 lines, both posts' text quoted, table, gaps, scope), added the index row, added LEARNINGS §10, added a GET_STARTED bullet, and added `tests/test_juror_absorption_note_discoverability.py` (4 tests). No paper-desk behavior, freeze-lock, threshold, or test matrix changed.
+
+**Caveats:** The paper harness is a 125-line Python round with no on-chain data; a journal can record decisions, not fills. The consensus is deterministic weights, not an independent ensemble; 8 jurors is a rubric, not 8 independent samples. The post's 43x is not a result. The absorption veto is implementable in principle, but no largest-buyer-removal function exists, so it is a design proposal, not a measured edge.
+
+**Status:** observation only. No trades, no wallets, no signing, no paper-desk change. New test + docs only. No commit/push.
+
+**Repo update:** new `tests/test_juror_absorption_note_discoverability.py` (4 tests), note + notes index + LEARNINGS + GET_STARTED. Suite `tests/` **241** / `make tests` **250**. Uncommitted; no commit or push.
+
+## 11. pumpfun phase-2 extension runner + consent denominator audit (2026-12-15)
+
+**What it is:** `pumpfun_phase2_adapter_ext_run.py` is a zero-burn offline extension harness: 60 synthetic candidates, 8-source consensus aggregator, `to_engine_pair()` bridge, paper simulator, and a JSON/CSV trace log. It is not a live adapter and not an execution path.
+
+**What checks say:** 60 candidates, 31 gate-qualified (51.7%), 31 paper closes, `+$0.7654` paper P&L. Exits: 28 `TARGET_GAIN`, 3 `STALL`. Paper notional total `$9.8073`, per-trade range `$0.2595-$0.3871`. Log/console reconciliation: 31 `CLOSE` rows, same sum/exit counts/31 unique pairs. Stand-down narratives: 13 `thin`, 8 `low_liq`, 6 `red`, 2 blank; engine tags: 27 `hidden_liquidity`, 2 `unrated`. All 31 green candidates closed.
+
+**Fixes this pass:**
+- An explicit `holder_count: 0` / empty holder and buyer lists is real topology now; it no longer triggers `_offline_holder_fixture()` in either the extension runner or the route-B runner. Regression tests: `test_empty_holder_topology_does_not_trigger_fixture()` and `test_empty_holder_topology_does_not_trigger_fixture_pumpfun_run()`.
+- Gate prints `consent=N/roster` where roster is `len(agg.sources)` (8), not the 7-vote floor. The floor remains in the banner and is separately labeled. Regression test: `test_adapter_ext_gate_prints_roster_denominator()`.
+- Summary now breaks stand-downs into `stand-down tags` (27 hidden_liquidity / 2 unrated) and `stand-down narratives` (13 thin / 8 low_liq / 6 red / 2 blank), both printed and written to the log.
+
+**Live cross-check:** the canonical DexScreener runner remains 20/20 stand-down with zero fills because live holder/top10/buyer topology is absent; that is a data gap, not a calibrated pass rate. Do not quote the offline 31/60 as a live live-rate.
+
+**Status:** observation only; no trades, no external publication. Suite `make tests` **289 passed** (`tests/` 280 + `test_paper_desk_simulator.py` 9). Changes uncommitted; no commit or push.
+
+## 11a. Hrundel/0xGenAi adoption — four paper-only fixes implemented (2026-12-15)
+
+All four "Adoption (paper only)" items from §10 are now in the tree, with regression coverage. Still paper-only: no execution engine, no `CONSENSUS_MIN_BOTS` change, no freeze-lock change.
+
+1. `HolderConcentrationBot` now keys off observed holder topology (`holder_addresses`, `buyer_wallets`, `holders`) and only falls back to the offline fixture when topology is entirely missing. `pumpfun_phase2_adapter_ext_run.py` and `pumpfun_phase2_pumpfun_run.py` both treat explicit zero/empty topology as real, and both print the roster as `len(agg.sources)` (`8/8`), not the 7-vote floor.
+2. `RealMarketBuilder.from_pair` no longer overwrites observed `holder_addresses` / `buyer_wallets` / `holders` / `top10_concentration` with synthetic values; the fixture path is explicit and only used when topology is absent.
+3. `pumpfun_guardian.py` adds `dev_wallet_exit_from_observed()`: an explicit boolean wins, otherwise observed `dev_holdings == 0.0` kills, while missing/positive data does **not** fabricate a kill. Synthetic and frozen candidates now carry `dev_holdings: None` instead of a hardcoded `dev_wallet_exit: False`; K5 uses the derived flag and exposes `dev_holdings` / `dev_wallet_exit`.
+4. `pumpfun_guardian.run(journal_path=...)` appends flat JSONL `guardian_decision` events (result fields at top level plus `event`/`ts`/`run_id`/`label`/`seed`/`guardian_version`/`paper_only`/`live_mode`). `--journal` / `--no-journal` are wired to the CLI; `--journal` creates parent directories and appends. The adapter does **not** import or call `pumpfun_guardian`, so it has no `--journal` flag by design — its own gate/paper simulator is separate.
+
+**Verification:** `python3 -m pytest tests/ test_paper_desk_simulator.py -q` → **289 passed** (`tests/` 280 + 9); `make tests` → 289; `tests/test_guardian_journal.py` → 9 passed; `tests/test_guardian_cli.py` → 4 passed; `compileall` and `git diff --check` clean. Guardian CLI smoke: `--count 3 --seed 7` exit 0, one run id, seed 7, 3 journal lines, `dev_holdings` all `null`, `dev_wallet_exit` all `false` (no fabricated kill); `--no-journal` exits 0 and writes no journal; `--live` without keys exits 2 with a refusal; `Guardian(live=True)` without keys raises `SystemExit` under the new test; journal creation of nested parents is covered by both the unit test and the CLI test. Changes uncommitted; no commit or push.
