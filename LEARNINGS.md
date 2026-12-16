@@ -1,7 +1,7 @@
 # LEARNINGS — what the recent research changed
 
-**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: research-lane docs + discoverability tests + the 0xGenAi/Hrundel75 note + index + LEARNINGS + GET_STARTED + the 11a paper-only data-path/journal fixes (local; not pushed).
-**Updated:** 2026-12-15
+**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: #11 confirmed-tx ledger + #10 proof gates (local; not committed).
+**Updated:** 2026-12-16
 **Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list + the Athrix / ObsidianUI note + the @rgk_degen 12-agent post, its 7-day companion, and the 17-account 7-day loop + the @0xFrogify Stanford/GrokBot wrap + the @0xGenAi 8-juror and @Hrundel75 5-agent absorption pair.
 
 ## TL;DR
@@ -230,3 +230,11 @@ All four "Adoption (paper only)" items from §10 are now in the tree, with regre
 4. `pumpfun_guardian.run(journal_path=...)` appends flat JSONL `guardian_decision` events (result fields at top level plus `event`/`ts`/`run_id`/`label`/`seed`/`guardian_version`/`paper_only`/`live_mode`). `--journal` / `--no-journal` are wired to the CLI; `--journal` creates parent directories and appends. The adapter does **not** import or call `pumpfun_guardian`, so it has no `--journal` flag by design — its own gate/paper simulator is separate.
 
 **Verification:** `python3 -m pytest tests/ test_paper_desk_simulator.py -q` → **289 passed** (`tests/` 280 + 9); `make tests` → 289; `tests/test_guardian_journal.py` → 9 passed; `tests/test_guardian_cli.py` → 4 passed; `compileall` and `git diff --check` clean. Guardian CLI smoke: `--count 3 --seed 7` exit 0, one run id, seed 7, 3 journal lines, `dev_holdings` all `null`, `dev_wallet_exit` all `false` (no fabricated kill); `--no-journal` exits 0 and writes no journal; `--live` without keys exits 2 with a refusal; `Guardian(live=True)` without keys raises `SystemExit` under the new test; journal creation of nested parents is covered by both the unit test and the CLI test. Changes uncommitted; no commit or push.
+
+## 12. Issues #11 and #10 — realized ledger and proof gates (2026-12-16)
+
+#11 is a confirmed-transaction ledger, not a quote mark. Realized P&L is lamport deltas on pre/post balances; paper marks are labeled `PAPER_MARK — not realized` and cannot mix in. Hash-chained, append-only. Three recon levels: intent vs chain (mismatch kills), position round-trip (fees/rent = costs, remainder at cost), day vs wallet (external flows are flows). Fixtures: partial sell, ATA rent, failed tx, duplicate signature, out-of-order confirmation.
+
+#10's original "no CI" premise is stale (tests/guard/secret-scan landed Dec 6–7). Remaining meaning: replay recorded evidence through consensus → safety → budget → kill with byte-identical goldens for five scenarios, a phase failure-path catalog, a CI proof-gates job, and a conjunctive go-live gate. Live bits (`probe_passed`, chain reader, #8/#9 real inputs, #7 observed accounting, devnet drills) stay **False**. `mainnet_conversation` stays False. No paper-desk threshold change.
+
+**Verification:** `make tests` **369 passed** (360 in `tests/` + 9); `make proof-gates` goldens OK; safety-module coverage floor ≥80% (ledger 95.9%, replay 96.0%, go-live 100%). Local only; no commit or push until approved.

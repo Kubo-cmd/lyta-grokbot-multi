@@ -30,7 +30,7 @@ No keys, no network, no capital. Runtime code is Python standard library only; p
 ```bash
 python3 -m pip install -r requirements-dev.txt
 make tests-smoke            # 9 passed — fastest health check
-make tests                  # 289 passed (280 in tests/ + 9 paper-desk adapter)
+make tests                  # 369 passed (360 in tests/ + 9 paper-desk adapter)
 make research-x20           # OK — 20 rows / 10 sources / 0 warnings
 python3 consensus_aggregator.py                         # gate demo: QUALIFIED BUY only on scan #3, rest stand down
 python3 paper_fair_value.py --demo --busy-ticks 2       # deterministic replay: ticks=17 fills=4
@@ -172,7 +172,7 @@ No wallet, no signing, no network: it is paper-only by construction.
   per-order `order_id`, `side`, `price`, `qty`, fair value, edge, and edge_bps.
 - **Tests:** `python3 -m pytest tests/test_paper_jensen.py -q` — 25 tests covering the ROM word
   decode, ROM determinism/profit, the LFSR period and seed validation, the Verilog bit mapping,
-  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **289 tests** (`make tests`: 280 in `tests/` + 9 paper-desk adapter).
+  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **369 tests** (`make tests`: 360 in `tests/` + 9 paper-desk adapter).
 
 ---
 

@@ -1,0 +1,27 @@
+{
+  "title": "phase-failure-paths",
+  "notes": "Collected failure-path suites from each phase. Paths are repo-relative test modules, not assertions of live trading.",
+  "phases": {
+    "paper-desk": [
+      "tests/test_tightened_gates.py",
+      "test_paper_desk_simulator.py"
+    ],
+    "guard": [
+      "tests/test_guard.py",
+      "tests/test_guard_wiring.py"
+    ],
+    "budget": [
+      "tests/test_budget_ledger.py"
+    ],
+    "guardian": [
+      "tests/test_guardian_journal.py",
+      "tests/test_guardian_cli.py"
+    ],
+    "ledger": [
+      "tests/test_realized_pnl_ledger.py"
+    ],
+    "proof-gates": [
+      "tests/test_proof_gates.py"
+    ]
+  }
+}

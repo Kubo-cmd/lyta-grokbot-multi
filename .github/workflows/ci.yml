@@ -37,6 +37,22 @@ jobs:
       - name: Research x20 validation
         run: make research-x20
 
+  proof-gates:
+    name: proof gates (replay, golden, safety coverage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+      - name: Replay, golden-diff, safety-module coverage floor
+        run: make proof-gates
+
   secret-scan:
     name: high-confidence secret scan
     runs-on: ubuntu-latest

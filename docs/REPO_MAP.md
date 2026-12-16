@@ -16,11 +16,12 @@
 | Active paper desk | `paper_desk_simulator.py` | Frozen 7/12, 0.05 SOL Phase 2 desk |
 | Gate demo | `consensus_aggregator.py` | QUALIFIED BUY only on scan #3 |
 | Fair-value replay | `paper_fair_value.py` | Deterministic replay (`--demo`) |
-| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` → 289 passed |
-| CI | `.github/workflows/ci.yml` | tests + guard + x20 + secret scan |
+| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` → 369 passed |
+| CI | `.github/workflows/ci.yml` | tests + guard + x20 + secret scan + proof-gates |
 | Research matrix | `research/x20/` | 20 rows / 10 sources, `make research-x20` |
 | Research notes | `research/notes/` | Claim checks (RGK, PMetaTrader, Athrix, Frogify/Stanford) |
 | Agent workspace | `lyta-grok-desk/` | OpenBot TS agents + `paper.toml` |
+| Standalone go-live gates | `lyta_mint_safety.py`, `lyta_kill_switch.py`, `lyta_loss_budget.py`, `lyta_identity_consensus.py`, `lyta_evidence_contract.py` | Fixture / specified-not-wired #4/#5/#7/#8/#9. Not imported by runners. Live bits stay False. |
 
 ## Legacy / adapters (keep, labeled)
 
