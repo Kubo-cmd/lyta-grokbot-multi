@@ -1,0 +1,32 @@
+{
+  "mint": "Mint1111111111111111111111111111111111111",
+  "pool": "Pool1111111111111111111111111111111111111",
+  "bonding_curve": "Curve11111111111111111111111111111111111",
+  "mint_authority": "revoked",
+  "freeze_authority": "revoked",
+  "transfer_fee_bps": 0,
+  "creator_pct": 1.0,
+  "top10_pct": 10.0,
+  "exit_liquidity_sol": 5.0,
+  "observed_at_unix": 1000,
+  "packet_now_unix": 1010,
+  "source": "fixture.chain",
+  "quote_buy": {
+    "mint": "Other11111111111111111111111111111111111",
+    "pool": "Pool1111111111111111111111111111111111111",
+    "side": "buy",
+    "in_amount": 1000000,
+    "out_amount": 50000000,
+    "price_impact_bps": 10,
+    "source": "fixture.quote"
+  },
+  "quote_sell": {
+    "mint": "Mint1111111111111111111111111111111111111",
+    "pool": "Pool1111111111111111111111111111111111111",
+    "side": "sell",
+    "in_amount": 50000000,
+    "out_amount": 900000,
+    "price_impact_bps": 20,
+    "source": "fixture.quote"
+  }
+}

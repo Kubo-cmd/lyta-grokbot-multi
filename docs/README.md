@@ -12,6 +12,7 @@ trading desk built on OpenBot (local agent execution) + Grok Bot (server router)
 | [`REPO_MAP.md`](REPO_MAP.md) | Canonical vs legacy vs experiment map; where new files belong |
 | [`STRATEGY_FINALIZE.md`](STRATEGY_FINALIZE.md) | The "bet" document — entry/exit strategy spec |
 | [`CAUSAL-GUARD.md`](CAUSAL-GUARD.md) | Causality policy: pre-trade features, no target/verdict leaks |
+| [`GO_LIVE_GATE.md`](GO_LIVE_GATE.md) | Conjunction of evidence bits before any mainnet conversation |
 | [`MULTI_VERSION_REPORT.md`](MULTI_VERSION_REPORT.md) | Version comparison (v2/v3/v9/v10) |
 | [`comparison_showcase.md`](comparison_showcase.md) | Comparison framework showcase |
 
@@ -52,7 +53,7 @@ It is observation-only and paper-only; no trades, wallets, or signing.
 | [`scripts/multi_version_runner.py`](scripts/multi_version_runner.py) | Multi-version comparison runner |
 | [`scripts/reward_tracker.py`](scripts/reward_tracker.py) | Agent performance reward tracker |
 
-> `make tests` runs the full suite (289 passed: 280 in `tests/` + 9 paper-desk adapter).
+> `make tests` runs the full suite (369 passed: 360 in `tests/` + 9 paper-desk adapter).
 > `make tests-smoke` runs the 9-test simulator suite and is the green health check used by `make run-nice`.
 
 ## 📦 Configuration

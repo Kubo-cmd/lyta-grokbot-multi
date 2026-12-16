@@ -1,5 +1,5 @@
 # Zero-burn desk health targets. All modes are paper-only / read-only by default.
-.PHONY: run-nice check tests tests-smoke simulator guard research-x20 research-x20-report
+.PHONY: run-nice check tests tests-smoke simulator guard research-x20 research-x20-report proof-gates
 
 run-nice: check tests-smoke guard research-x20 simulator
 	@echo "═══ LYTA desk health: ALL STEPS OK ═══"
@@ -47,3 +47,8 @@ research-x20:
 
 research-x20-report:
 	python3 research/x20/build_report.py --matrix research/x20/matrix.csv --sources research/x20/sources.json --out research/x20/REPORT.md
+
+proof-gates:
+	python3 -m pytest tests/test_realized_pnl_ledger.py tests/test_proof_gates.py tests/test_identity_consensus.py tests/test_evidence_contract.py tests/test_mint_safety.py tests/test_kill_switch.py tests/test_loss_budget.py tests/test_standalone_gates_not_wired.py -q
+	python3 -m lyta_proof_replay --check-golden tests/fixtures/proof_gates
+	python3 tools/safety_coverage.py
