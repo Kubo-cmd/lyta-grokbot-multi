@@ -52,7 +52,7 @@ It is observation-only and paper-only; no trades, wallets, or signing.
 | [`scripts/multi_version_runner.py`](scripts/multi_version_runner.py) | Multi-version comparison runner |
 | [`scripts/reward_tracker.py`](scripts/reward_tracker.py) | Agent performance reward tracker |
 
-> `make tests` runs the full suite (246 passed: 237 in `tests/` + 9 paper-desk adapter).
+> `make tests` runs the full suite (289 passed: 280 in `tests/` + 9 paper-desk adapter).
 > `make tests-smoke` runs the 9-test simulator suite and is the green health check used by `make run-nice`.
 
 ## 📦 Configuration

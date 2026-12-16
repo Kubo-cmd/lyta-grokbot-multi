@@ -120,9 +120,11 @@ class LiquidityHealthBot(SignalSource):
 class HolderConcentrationBot(SignalSource):
     """Holder concentration, dev allocation, and new-wallet ratio.
 
-    Reads observed holders/top10/dev/addresses from the feed. It stand-downs
-    (hold, never fabricated) when a required field is missing or was synthesized
-    by RealMarketBuilder.from_pair; a proxy must never look like holder data.
+    Reads observed holders/top10/dev/addresses from the feed. It accepts buyer
+    wallets when holder addresses are absent (both are observed wallet lists),
+    but stands down when neither is present, or when a required field is missing
+    or synthesized by RealMarketBuilder.from_pair; a proxy must never look like
+    holder data.
     """
 
     def decide(self, pair: dict) -> Signal:
@@ -171,8 +173,12 @@ class HolderConcentrationBot(SignalSource):
                        "dev_holdings" if dev is None else
                        "age_minutes" if age is None else "fee")
             return stand_down(missing)
-        if not addresses:
+        # Holder addresses are preferred; buyer wallets are a fallback because
+        # they are still observed wallets, never a synthesized holder list.
+        if not addresses and not buyers:
             return stand_down("holder_addresses")
+        if not addresses:
+            addresses = list(buyers)
 
         holders = int(holders)
         top10 = float(top10)
@@ -181,7 +187,9 @@ class HolderConcentrationBot(SignalSource):
         fee = float(fee)
         addresses = list(addresses)
         buyers = list(buyers)
+        all_wallets = [x for x in (list(addresses) + list(buyers)) if x is not None]
         unique_buyers = len(set(str(x) for x in buyers if x is not None))
+        unique_wallets = len(set(str(x) for x in all_wallets))
         evidence = {
             "holders": holders,
             "holder_count": pair.get("holder_count"),
@@ -189,9 +197,10 @@ class HolderConcentrationBot(SignalSource):
             "dev_holdings": round(dev, 2),
             "age_minutes": round(age, 1),
             "fee_bps": round(fee * 10000, 1),
-            "holder_addresses": len(set(addresses)),
+            "holder_addresses": len(set(str(x) for x in addresses)),
             "buyer_wallets": len(buyers),
             "unique_buyer_wallets": unique_buyers,
+            "unique_wallet_count": unique_wallets,
         }
 
         # Concentration veto first: concentration beats a fresh low-fee wash.
@@ -216,6 +225,11 @@ class HolderConcentrationBot(SignalSource):
         if len(buyers) >= 10 and unique_buyers < 5:
             score -= 0.25
             tag = "buyer_wallet_concentration"
+        # Use the union-derived unique count in evidence and sanity-check it
+        # against the observed holder count when both are available.
+        if holders > 0 and unique_wallets > holders * 1.5:
+            score -= 0.10
+            tag = "holder_wallet_mismatch"
         return Signal(self.name, "buy", round(score, 4), evidence, tag=tag)
 
 class VolatilityDiscordBot(SignalSource):

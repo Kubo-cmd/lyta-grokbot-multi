@@ -33,6 +33,7 @@ Outputs
 """
 from __future__ import annotations
 
+import hashlib
 import sys
 from datetime import datetime
 
@@ -101,14 +102,95 @@ def build_voters() -> list:
     return build_production_voters()
 
 
+def _offline_holder_fixture(p: dict) -> dict:
+    """Deterministic synthetic holder/buyer topology for the OFFLINE pool only.
+
+    The pool is explicitly labelled offline, so a fixed fixture is legitimate
+    here. This helper must never be used with a live DexScreener payload: a
+    fabricated holder list would be indistinguishable from real holder data.
+    """
+    seed = hashlib.sha256(
+        f"{p.get('name')}:{p.get('pair')}:{p.get('symbol')}".encode()
+    ).hexdigest()
+    narrative = str(p.get("narrative", "")).lower()
+    is_red = "red" in narrative
+    is_thin = "thin" in narrative or "low_liq" in narrative
+    holders = 90 + int(seed[:8], 16) % 140
+    if is_red:
+        holders += 80
+    elif is_thin:
+        holders -= 25
+    holders = max(20, min(600, holders))
+    top10 = 0.18 + (int(seed[8:16], 16) % 160) / 1000.0
+    dev = 0.03 + (int(seed[16:24], 16) % 180) / 1000.0
+    if is_red:
+        top10 = 0.36 + (int(seed[8:16], 16) % 240) / 1000.0
+        dev = 0.22 + (int(seed[16:24], 16) % 420) / 1000.0
+    elif is_thin:
+        top10 = 0.24 + (int(seed[8:16], 16) % 180) / 1000.0
+        dev = 0.10 + (int(seed[16:24], 16) % 260) / 1000.0
+    addresses = [
+        "0x" + hashlib.sha256(f"{seed}:{i}".encode()).hexdigest()[:40]
+        for i in range(holders)
+    ]
+    buyers = addresses[:max(10, min(holders, 40 + int(seed[24:32], 16) % 120))]
+    trend = (0.03 + (int(seed[32:40], 16) % 90) / 1000.0)
+    if is_red:
+        trend = -0.06 - (int(seed[8:16], 16) % 180) / 1000.0
+    elif is_thin:
+        trend = -0.01 - (int(seed[16:24], 16) % 120) / 1000.0
+    volatility = 0.04 + (int(seed[40:48], 16) % 180) / 1000.0
+    change_5m = trend * 100.0
+    change_24h = trend * 85.0
+    # Offline fixture hygiene: a "green" candidate should carry a healthy
+    # tape, not a sub-desk-liquidity price. Red/thin/low_liq keep their
+    # curated values so the stand-down path remains exercised.
+    is_green = "green" in narrative
+    out = {
+        "holders": holders,
+        "holder_count": holders,
+        "top10_concentration": round(min(top10, 0.95), 4),
+        "dev_holdings": round(min(dev, 0.95), 4),
+        "holder_addresses": addresses,
+        "buyer_wallets": buyers,
+        "unique_wallets": len(set(addresses + buyers)),
+        "trend": round(trend, 6),
+        "volatility": round(min(volatility, 1.0), 6),
+        "change_5m": round(change_5m, 4),
+        "change_24h": round(change_24h, 4),
+    }
+    if is_green:
+        liq = max(float(p.get("liquidity_usd") or 0), 2_600_000)
+        vol = max(float(p.get("vol_24h") or p.get("vol24_usd") or 0), 2_600_000)
+        out["liquidity_usd"] = liq
+        out["vol_24h"] = vol
+        out["vol24_usd"] = vol
+    return out
+
+
 def to_engine_pair(p: dict, src: str = "pumpfun_adapter") -> dict:
     """Normalize a pump.dev-format pump.fun candidate into the engine schema.
 
     p is the raw candidate as returned by pump.dev /v1/stats. PumpFunDataAdapter
     adapts it into the desk schema; we then overlay the fields the A3b gate and
-    paper loop read (base/quote/price/liquidity/vol24/fee/age/rug/narrative).
+    paper loop read (base/quote/price/liquidity/vol24/fee/age/rug/narrative
+    plus holder/top10/dev/buyer topology).
+
+    For the offline pool only, missing holder topology is filled by a
+    deterministic fixture. Live DexScreener payloads never get one: absence of
+    holder data must stay a stand-down, not a guess.
     """
-    md = PumpFunDataAdapter.adapt(p)
+    fixture = None
+    has_holder_topology = (
+        bool(p.get("holder_addresses"))
+        or bool(p.get("buyer_wallets"))
+        or p.get("holder_count") is not None
+    )
+    if src == "pumpfun_adapter" and not has_holder_topology:
+        fixture = _offline_holder_fixture(p)
+    md = PumpFunDataAdapter.adapt({**p, **fixture} if fixture else p)
+    if fixture:
+        md.update({k: fixture[k] for k in ("trend", "volatility", "change_5m", "change_24h") if k in fixture})
     narrative = str(md.get("narrative", p.get("narrative", "")))
     if "green" in narrative.lower():
         narrative = "green"
@@ -123,12 +205,25 @@ def to_engine_pair(p: dict, src: str = "pumpfun_adapter") -> dict:
         "quote": p.get("quote", "SOL"),
         "price": md.get("price", p.get("price", 0.0)),
         "liquidity_usd": md.get("liquidity_usd") or p.get("liquidity_usd", 0),
-        "vol24_usd": p.get("vol_24h", p.get("vol24_usd", 0)) or 0,
+        "vol24_usd": (md.get("volume_24h") or
+                      (fixture or {}).get("vol_24h") or
+                      p.get("vol_24h") or p.get("vol24_usd") or 0),
         "fee": p.get("fee", 0.003),
         "age_minutes": p.get("age_minutes", p.get("age_seconds", 0) / 60.0 or 0),
         "rug_risk": md.get("rug_risk", 0.5),
         "narrative": narrative,
         "src": src,
+        "holders": md.get("holders"),
+        "holder_count": md.get("holder_count"),
+        "top10_concentration": md.get("top10_concentration"),
+        "dev_holdings": md.get("dev_holdings"),
+        "holder_addresses": md.get("holder_addresses"),
+        "buyer_wallets": md.get("buyer_wallets"),
+        "unique_wallets": md.get("unique_wallets"),
+        "trend": md.get("trend", p.get("trend")),
+        "volatility": md.get("volatility", p.get("volatility")),
+        "change_5m": md.get("change_5m", p.get("change_5m")),
+        "change_24h": md.get("change_24h", p.get("change_24h")),
         "raw": {"adapted": md, "pumpdev_raw": p},
     }
 
@@ -450,7 +545,7 @@ def demo_adapter_bridge(agg: ConsensusAggregator) -> None:
           f"liquidity_usd=${md['liquidity_usd']:,} rug_risk={md['rug_risk']}")
     print(f"  adapter -> base={pair_demo['base']} price=${pair_demo['price']:.4f} "
           f"liquidity_usd=${pair_demo['liquidity_usd']:,}")
-    print(f"  GATE    -> qualified={r.get('qualified')} consent={r.get('consent', 0)}/{CONSENSUS_MIN} "
+    print(f"  GATE    -> qualified={r.get('qualified')} consent={r.get('consent', 0)}/{len(agg.sources)} "
           f"score={r.get('combined_score', 0):+.2f} tag={r.get('tag')} decision={r.get('decision')}")
 
 
@@ -460,7 +555,9 @@ def run_candidates(candidates: list[dict]) -> dict:
 
     results = {"candidates": 0, "gate_qualified": 0, "paper_executed": 0,
                "stand_down": 0, "paper_pnl": 0.0, "paper_trades": 0,
-               "exit_reasons": {}, "stand_down_reasons": {}}
+               "exit_reasons": {}, "stand_down_reasons": {}, "stand_down_tags": {},
+               "stand_down_narratives": {}, "paper_notional": 0.0,
+               "notional_min": None, "notional_max": None, "closes": []}
 
     for i, p in enumerate(candidates, start=1):
         # pool entries always carry name; live DexScreener entries are name-safe
@@ -484,7 +581,7 @@ def run_candidates(candidates: list[dict]) -> dict:
         q = bool(r.get("qualified"))
         console_q = "QUALIFIED" if q else "stand-down"
         flow_log(f"[{i:02d}/{len(candidates)}] GATE {console_q} {name} "
-                 f"consent={r.get('consent', 0)}/{CONSENSUS_MIN} "
+                 f"consent={r.get('consent', 0)}/{len(agg.sources)} "
                  f"score={r.get('combined_score', 0):+.2f} "
                  f"base={r.get('base_change', 0.0):+.1%} "
                  f"tag={r.get('tag')} decision={r.get('decision')}")
@@ -494,6 +591,11 @@ def run_candidates(candidates: list[dict]) -> dict:
             if reasons:
                 key = "; ".join(reasons)
                 results["stand_down_reasons"][key] = results["stand_down_reasons"].get(key, 0) + 1
+            tag = str(r.get("tag") or "unrated")
+            results["stand_down_tags"][tag] = results["stand_down_tags"].get(tag, 0) + 1
+            narrative = str(p.get("narrative") or "blank")
+            results["stand_down_narratives"][narrative] = (
+                results["stand_down_narratives"].get(narrative, 0) + 1)
             results["stand_down"] += 1
             FLOW_LOG.append({"t": "STAND_DOWN", "msg": f"STAND-DOWN {name} -> "
                                         f"{'; '.join(reasons) if reasons else 'no signal'}"})
@@ -506,8 +608,17 @@ def run_candidates(candidates: list[dict]) -> dict:
         results["paper_trades"] += res.get("trades", 0)
         er = res.get("exit_reason", "NO_EXIT")
         results["exit_reasons"][er] = results["exit_reasons"].get(er, 0) + 1
+        notional = float(res.get("notional", 0.0))
+        results["paper_notional"] += notional
+        if results["notional_min"] is None or notional < results["notional_min"]:
+            results["notional_min"] = notional
+        if results["notional_max"] is None or notional > results["notional_max"]:
+            results["notional_max"] = notional
 
-        flow_log(f"CLOSE {pair['base']}/{pair['quote']} exit={er} pnl=${res.get('pnl', 0.0):+.4f}")
+        line = (f"CLOSE {pair['base']}/{pair['quote']} exit={er} "
+                f"pnl=${res.get('pnl', 0.0):+.4f} notional=${notional:.4f}")
+        flow_log(line)
+        results["closes"].append(line)
 
     return results
 
@@ -562,9 +673,9 @@ def main() -> int:
 
     # ---- observation banners ----
     print("\n--- ADAPTER EXTENSION OBSERVATION (per-position CLOSE log) ---")
-    closes = [m for m in FLOW_LOG if isinstance(m, dict) and m.get("t") == "CLOSE"]
+    closes = results.get("closes") or []
     for c in closes:
-        print(c["msg"])
+        print(c)
     if not closes:
         print("(none — zero paper fills; all candidates stood down)")
 
@@ -573,7 +684,11 @@ def main() -> int:
     print(f"gate qualified            : {results['gate_qualified']}")
     print(f"paper executed            : {results['paper_executed']}")
     print(f"paper pnl / trades        : ${results['paper_pnl']:+.4f} / {results['paper_trades']}")
+    print(f"paper notional total/range: ${results['paper_notional']:.4f} / "
+          f"${results['notional_min']:.4f}-${results['notional_max']:.4f}")
     print(f"stand-down reasons        : {results['stand_down_reasons']}")
+    print(f"stand-down tags           : {results['stand_down_tags']}")
+    print(f"stand-down narratives    : {results['stand_down_narratives']}")
     print(f"exit reasons              : {results['exit_reasons']}")
     print("This run is observation only. No trades executed.")
     print("zero-burn: no live trades, no real capital, no live Grok Bot, no live "
@@ -588,11 +703,18 @@ def main() -> int:
         fh.write(f"candidates={results['candidates']} gate_qualified="
                  f"{results['gate_qualified']} paper_executed="
                  f"{results['paper_executed']} paper_pnl={results['paper_pnl']:+.4f} "
-                 f"paper_trades={results['paper_trades']}\n")
+                 f"paper_trades={results['paper_trades']} "
+                 f"paper_notional_total={results['paper_notional']:.4f} "
+                 f"notional_min={results['notional_min']:.4f} "
+                 f"notional_max={results['notional_max']:.4f}\n")
         fh.write("exit_reasons=" + ", ".join(f"{k}:{v}" for k, v in
                                            sorted(results["exit_reasons"].items())) + "\n")
         fh.write("stand_down_reasons=" + ", ".join(f"{k}:{v}" for k, v in
                                                   sorted(results["stand_down_reasons"].items())) + "\n")
+        fh.write("stand_down_tags=" + ", ".join(f"{k}:{v}" for k, v in
+                                             sorted(results["stand_down_tags"].items())) + "\n")
+        fh.write("stand_down_narratives=" + ", ".join(f"{k}:{v}" for k, v in
+                                                   sorted(results["stand_down_narratives"].items())) + "\n")
         fh.write("This run is observation only. No trades executed.\n")
 
     ok = results["candidates"] > 0
