@@ -1,46 +1,65 @@
-# Phase 2 — pump.fun memecoin execution (paper-only)
+# Phase 2 Activation Recipe (pump.fun paper)
 
-**Activation word: `pumpfun`.** Until the user says `pumpfun`, this file is a
-checklist only. Nothing below is wired, committed as live, or executed.
+> **Scope:** paper-only simulation. No real trades, no wallet import, no signing,
+> no live capital. Telegram is OFF for the active observer. Zero-burn.
 
-## What the user asked for (verbatim)
+## What Phase 2 is
 
-- "the pump fun perimeters dont work on trencher ai or paper ai. we only got good
-  feedbacks from spot trading."
-- "make sure to maek this repo transparent and straigt forward. get rid of anything
-  not useful"
-- "pumpfun" trigger: Phase 2 activated; awaiting explicit confirmation before live trades.
+The 12-agent OpenBot desk (SCOUT/FILTER/ANALYST/DEV_WATCH/CONVICTION/MOMENTUM/
+SCALPER/CONTRARIAN/TREND/RESEARCHER/PORTFOLIO/EXECUTOR) plus the paper BTC/ETH
+agent. Phase 2 is the pump.fun market surface; it stays offline until you say
+`pumpfun`.
 
-## The trap to remember (from paper data)
+## Current implementation (2026-12-16)
 
-The spot/Paper paper session ran with `CONSENSUS_MIN = 5` and a 20-tick trend
-staleness decay. Those limits were tuned for Paper market data, NOT for the
-new-launch volatility of pump.fun. Do **not** copy the pump.fun rule set into the
-Paper paper runner. The two stay separate, and the pump.fun rule set is only
-active after the `pumpfun` trigger.
+There are three distinct tracks. They must not be treated as one config:
 
-## Activation recipe (apply only when the user says `pumpfun`)
+| Track | Consensus | Size | Exit rules | Notes |
+|---|---|---|---|---|
+| `paper_desk_simulator.py` (active v10) | 7/12 | 0.05 SOL buy, $6 default | −18% stop trigger / 15% trailing from peak | Tightened gates also require −35% SL / +50% TP validation |
+| `run_paper.py` + `lanes/*/lane.json` (4-lane pass) | 7/12; spot 5/12 | $0.20–$0.85 per trade, $6.00 per lane | −20% stop / 15% trailing / 10% trail trigger / +8% TP | 160 ticks, 100 bps entry/exit + $0.001 flat, 3% risk, leverage 1–2 |
+| OpenBot `paper.toml` + `_paper_agent.ts` | 7/12 | micro sizing, 3% risk | −35% SL / +50% TP | $100 paper pool; gate table, not the $0.05 simulator |
+| Legacy `paper_run.py` | 5/12 | $6.00 | legacy rules | Phase 1 runner; `CONSENSUS_MIN=5`; not the current lane gate |
 
-1. `paper_run.py`: point the signal source at `pumpfun_adapter.py` (new-launch pump.fun
-   data) instead of the Paper market simulator; keep `CONSENSUS_MIN = 5`,
-   the 12-bot roster, the $100 paper pool, no wallet import, no signing.
-2. `config/pumpfun_desk_config.txt` → wired in as defaults:
-   - min consensus 7/12 · minimum liquidity $50,000
-   - skip coins up >100% in the last hour · stop −35% · take profit +50%
-   - paper-only guards: no wallet import, no signing/order execution, Telegram OFF
-3. Nothing is live. The whole Phase 2 path stays paper-only (no betting, no real
-   orders, no wallet, no signing) until the user explicitly gives the go.
+The `$0.20–$0.85` executor and the 7/8 Phase 3 gate are Circuit platform prompt
+memory / a separate experiment. They are not byte-for-byte equivalent to any
+repo track; see `research/x20/ADR-001.md`.
 
-## Expected diff on activation
+## Activation
 
-| File | Change |
-|---|---|
-| `paper_run.py` | signal source → `pumpfun_adapter.py`; config load |
-| `config/pumpfun_desk_config.txt` | used as the Phase 2 defaults |
-| `README.md` | "📊 Status" line → "Phase 2 — pumpfun trigger active (paper-only)" |
+1. Say `pumpfun` (Phase 2 is not active until that word is given).
+2. Keep the active observer paper-only: no wallet import, no signing, no live trades.
+3. Telegram stays OFF for the active lane. The legacy
+   `pumpfun_desk_simulator.py` is the only file with TelegramAlert, and it is the
+   100x/600-SOL comparison adapter. Do not wire it for the active observer.
 
-## Constraints (never waive)
+## Commands
 
-- $100 paper pool only (`_paper_agent.ts`), no wallet import, no signing.
-- Telegram alerts OFF for paper mode.
-- Exactly one execution of this recipe per `pumpfun` message.
+```bash
+# Active v10 simulator (continuous; Ctrl+C to stop)
+python3 paper_desk_simulator.py --collateral 6
+
+# 4-lane paper pass (memecoins, perps, prediction, spot)
+python3 run_paper.py --iterations 160 --verbose
+
+# One lane only
+python3 run_paper.py --lane memecoins --iterations 160 --verbose
+
+# Legacy Phase 1 runner (5/12; keep off the lane gate)
+python3 paper_run.py --minutes 30
+```
+
+`run_paper.py` reads `lanes/*/lane.json`; `paper_desk_simulator.py` uses its own
+constants/CLI. `lyta-grok-desk/paper.toml` is the OpenBot gate table (7/12,
+−35%/+50%, $50k liquidity floor, 3% risk); it does not set the 0.05 SOL size.
+
+## What not to claim
+
+- The repo is not a live pump.fun trader and has no wallet integration.
+- The 0.82 stop in `paper_desk_simulator.py` is a trigger, not a guaranteed
+  loss cap; thin liquidity or a rug can produce worse fills.
+- `-35% / +50%` are the tightened OpenBot gate table, not the active lane exits
+  (`−20% / +8%`) or the v10 simulator exits (`−18% / 15% trailing`).
+- The 7/12 bar is the current lane/simulator default; the legacy `paper_run.py`
+  is 5/12. Spot lane is 5/12 by design.
+- Test count: `make tests` → 398 passed (380 + 18); `make tests-smoke` → 18 passed.

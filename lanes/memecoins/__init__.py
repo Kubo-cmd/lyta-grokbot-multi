@@ -1,0 +1,1 @@
+"""Memecoin lane package."""

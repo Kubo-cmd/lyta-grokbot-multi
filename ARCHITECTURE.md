@@ -260,7 +260,9 @@ instant signal/entry/exit visibility.
 ### Paper-Only Guarantees
 
 - **No real capital** — $100 paper balance hardcoded in `_paper_agent.ts` and
-  `collateral = 100.0` fallback in `paper.toml`
+  `trading_desk.py` (`capital=100.0`); `paper.toml` is a trigger/settings config
+  and does not carry a capital amount. The lane runner uses $6.00 per lane; the
+  v10 simulator uses $6.00 default / 0.05 SOL buys.
 - **No wallet import** — `no_wallet_import` guard blocks `import solana`,
   `sellers`, `web3`, `eth_account`
 - **No signing/order execution** — `no_signing_or_order_execution` guard blocks
@@ -269,7 +271,7 @@ instant signal/entry/exit visibility.
   labels
 - **Shared state** — all simulation state includes `paper_only: true`
 
-### Agent Roles (13 total)
+### Agent Roles (12 bots + paper BTC/ETH agent)
 
 | Agent | Role |
 |-------|------|
@@ -284,16 +286,29 @@ instant signal/entry/exit visibility.
 | TREND | Trend follower (>5% 24h + >$50k volume) |
 | RESEARCHER | On-chain research agent (liq >$50k + rugScore <0.28) |
 | PORTFOLIO | Position sizing manager (3% risk, 5x max) |
-| EXECUTOR | Final micro-sizing executor ($0.20–$0.85) |
+| EXECUTOR | Final micro-sizing executor ($0.20–$0.85 in the Circuit prompt memory; lanes use $0.20–$0.85, v10 simulator uses 0.05 SOL under 7/12 — see ADR-001) |
 | PAPER | Paper trading agent (Paper BTC/ETH) |
 
 ### Trading Rules (Phase 2)
 
-- Buy only when >=7 of 12 bots vote BUY (min=7, max=10, default=7)
-- Skip coins up >100% in the past hour (max_h1_pump_pct=100)
-- Skip coins with liquidity < $50,000 (min_liquidity_usd=50000)
-- Stop loss: sell whole position at -35% from entry (stop_loss_pct=35)
-- Take profit: sell whole position at +50% from entry (take_profit_pct=50)
+**Tightened gate table (OpenBot `paper.toml`; validation):**
+- Buy only when ≥7 of 12 bots vote BUY (default 7; `consensus_bar` min 7, max 12)
+- Skip coins up >100% in the past hour (`max_h1_pump_pct=100`)
+- Skip coins with liquidity < $50,000 (`min_liquidity_usd=50000`)
+- Stop loss −35% / take profit +50% (`stop_loss_pct=35`, `take_profit_pct=50`)
+- 3% risk, max leverage 5, paper-only
+
+**Active lane configs (`lanes/*/lane.json`; $6.00 per lane):**
+- 7/12 consensus (spot lane 5/12), $0.20–$0.85 per trade
+- −20% stop, 15% trailing from peak, 10% trail trigger, +8% take profit, 160-tick cap
+- 100 bps entry/exit fees + $0.001 flat, 3% risk, max leverage 1–2
+
+**Active v10 simulator (`paper_desk_simulator.py`; $6 default, 0.05 SOL buys):**
+- 7/12, entry 10–72%, min 15 wallets / 4 buys / 30 holders, top-10 ≤ 30%, dev ≤ 15%
+- −18% stop-loss trigger, 15% trailing from peak, stale 90s / dead 240s, rebuys off
+- staggered ladder opt-in 50% @1.5x + remainder @2.5x
+
+**Execution checks:**
 - Exit check first every 15min run (exits checked before any entry)
 - Stand-down messages name the active buy filters when nothing qualifies
 
@@ -328,8 +343,9 @@ python3 lyta-grok-desk/trading_desk_cli.py --html
 
 ### Telegram Alert Wiring
 
-Every Phase 2 agent uses `deps = ["telegram:alert"]` so any signal, entry, stop
-loss, take profit, or stand-down emits a Telegram alert.
+The legacy adapter's agents use `deps = ["telegram:alert"]` so any signal, entry,
+stop loss, take profit, or stand-down emits a Telegram alert. The active lane
+keeps Telegram OFF (`TELEGRAM_ALERTS = False` in `lyta-grok-desk/trading_desk.py`).
 
 The `TelegramAlert` class in `pumpfun_desk_simulator.py` provides:
 - `alert(message, level)` — general alert (logged locally, pushed to Telegram)
@@ -356,7 +372,7 @@ the same alerts for the overall summary view.
 |---------|---------------|-----------|
 | v1 | Conflated all platforms into one table | Original comparison had 1 agent vs 12 agents, conflating host with application |
 | v2 | **Grok Bot (server) + OpenBot (agents)** | Grok Bot = always-on cloud server; OpenBot = local multi-agent execution; Hermes as migration target if needed |
-| v10 | **Tightened paper parameters** | PO_STOP_LOSS 0.82, PO_TRAIL 3.0, PO_MIN_BUYS 4, PO_MAX_POOL_FEE 0.04, PO_POSITION_MULT 1.2, PO_ENTRY_MAX 72; trial_mode v10_tuned (v9 historical) |
+| v10 | **Tightened paper parameters** | PO_STOP_LOSS 0.82 (−18% trigger), PO_TRAIL_DD 0.15 (PO_TRAIL 3.0 retained compat, unused), PO_MIN_BUYS 4, PO_MAX_POOL_FEE 0.04, PO_POSITION_MULT 1.2, PO_ENTRY_MAX 72; lane configs use −20% / 15% / 10% / +8%; trial_mode v10_tuned (v9 historical) |
 | v11 | **Repo health pass** | Removed "What Needs Wiring" section; agent roster updated to 12 agents across README, ARCHITECTURE, AGENTS.md, README_paper.md; docs index added; BOT-COMPARE reworded to yes/no contrast with no "winner" column |
 | v12 | **Platform comparison corrected** | Grok Bot confirmed to have mobile app, voice, backup models, teams/roles, chat/human-in-loop, schedule automation, source code (was incorrectly marked as lacking these) |
 | v13 | **Build stack documented** | Added Solar Mini4, Grok 4.7, inkling, chatgpt sol to repo documentation |
@@ -397,7 +413,7 @@ Delegation order (managers before workers, documented):
 5. `oversight_trencher` — lint rules + evidence verify
 6. `chief_of_staff` — final envelope & verdict hold
 
-Envelope (paper, simulated SOL only): size 0.20–0.85, 1h pump cap 100%, liquidity floor $50k, stop −35%, take-profit +50%. `approve_envelope` returns `compounding` or `stand_down`. Size outside the envelope, negative paper PnL, or a non-compounding budget verdict all stand down. The shared gate's hyphenated `stand-down` is normalized to `stand_down` at this layer so the team contract stays one spelling.
+Envelope (Grok Bot team contract, tightened gate — not the lane exit): size 0.20–0.85, 1h pump cap 100%, liquidity floor $50k, stop −35%, take-profit +50%. `approve_envelope` returns `compounding` or `stand_down`. Size outside the envelope, negative paper PnL, or a non-compounding budget verdict all stand down. The active lane's exit is −20% / 15% / 10% / +8%; the v10 simulator uses −18% / 15% trailing. The shared gate's hyphenated `stand-down` is normalized to `stand_down` at this layer so the team contract stays one spelling.
 
 **Zero-burn:** `TeamContext.paper_only` is sticky. The team layer never places a DEX order, never reads a vault key, and never overrides Tightened 7/12. Tests: `tests/test_grok_team.py`.
 

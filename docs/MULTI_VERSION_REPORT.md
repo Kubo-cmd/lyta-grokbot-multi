@@ -1,4 +1,9 @@
-# Multi-Version Bot Execution System — Complete Report
+# Multi-Version Bot Execution System — Complete Report (v2–v9)
+
+> **Historical snapshot as of 2026-11-05.** The current active version is **v10**
+> (`paper_desk_simulator.py` + `lanes/*/lane.json`): 7/12, 0.05 SOL / $0.20–$0.85,
+> −18% trigger / 15% trailing (lane: −20% / 15% / 10% / +8%). This report's
+> v9 figures are superseded; read them as version history, not current settings.
 
 **Generated:** 2026-11-05
 **Workspace:** /Users/test/projects/lyta-grokbot-multi

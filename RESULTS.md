@@ -9,8 +9,8 @@
 
 | Check | Command | Result |
 |---|---|---|
-| Smoke suite | `make tests-smoke` | **9 passed** |
-| Full suite | `make tests` | **369 passed** (360 in `tests/` + 9 paper-desk adapter) |
+| Smoke suite | `make tests-smoke` | **18 passed** |
+| Full suite | `make tests` | **398 passed** (380 in `tests/` + 18 paper-desk adapter) |
 | 11a key suite | `python3 -m pytest tests/test_guardian_journal.py tests/test_guardian_cli.py tests/test_juror_absorption_note_discoverability.py tests/test_phase3_trade_spec.py -q` | **46 passed** — the five production data-path fixes plus the note/trade-spec regressions |
 | Research matrix | `make research-x20` | **OK** — 20 rows, 10 sources, 0 warnings (`adapt=7, adopt=1, observe=6, reject=6`) |
 | Consensus gate demo | `python3 consensus_aggregator.py` | exit 0; qualified BUY only on scan #3 (`consent>=7` and `|score|>=0.35`), all others stand down with a logged reason |
@@ -35,8 +35,8 @@
 
 ```bash
 python3 -m pip install -r requirements-dev.txt
-make tests-smoke   # 9 passed
-make tests         # 369 passed
+make tests-smoke   # 18 passed
+make tests         # 398 passed
 make research-x20  # 20 rows / 10 sources / 0 warnings
 python3 consensus_aggregator.py
 ```

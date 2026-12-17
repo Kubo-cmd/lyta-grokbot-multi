@@ -1,0 +1,31 @@
+{
+  "id": "perps",
+  "name": "Perps paper lane",
+  "focus": "perps",
+  "venue": "paper perp book",
+  "mode": "paper-only",
+  "direction": "long-short",
+  "bots": 12,
+  "consensus_min": 7,
+  "size": {
+    "min_usd": 0.2,
+    "max_usd": 0.85
+  },
+  "risk": {
+    "risk_pct": 0.03,
+    "max_leverage": 2.0,
+    "stop_pct": 0.2,
+    "trailing_pct": 0.15,
+    "trail_trigger_pct": 0.1,
+    "take_profit_pct": 0.08,
+    "max_hold_ticks": 160
+  },
+  "fees": {
+    "entry_bps": 100,
+    "exit_bps": 100,
+    "flat_usd": 0.001
+  },
+  "capital_usd": 6.0,
+  "paper_only": true,
+  "live_execution": false
+}

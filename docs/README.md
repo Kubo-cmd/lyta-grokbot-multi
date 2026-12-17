@@ -1,6 +1,6 @@
 # 📖 Documentation Index
 
-This workspace contains the **groc bot trading desk** — a paper-only
+This workspace contains the **grok bot trading desk** — a paper-only
 trading desk built on OpenBot (local agent execution) + Grok Bot (server router)
 + Paper Papertrade SDK. **Paper-only. No live capital.**
 
@@ -53,8 +53,8 @@ It is observation-only and paper-only; no trades, wallets, or signing.
 | [`scripts/multi_version_runner.py`](scripts/multi_version_runner.py) | Multi-version comparison runner |
 | [`scripts/reward_tracker.py`](scripts/reward_tracker.py) | Agent performance reward tracker |
 
-> `make tests` runs the full suite (369 passed: 360 in `tests/` + 9 paper-desk adapter).
-> `make tests-smoke` runs the 9-test simulator suite and is the green health check used by `make run-nice`.
+> `make tests` runs the full suite (398 passed: 380 in `tests/` + 18 paper-desk adapter).
+> `make tests-smoke` runs the 18-test simulator suite and is the green health check used by `make run-nice`.
 
 ## 📦 Configuration
 

@@ -1,6 +1,6 @@
 # LEARNINGS — what the recent research changed
 
-**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: #11 confirmed-tx ledger + #10 proof gates (local; not committed).
+**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: #11 confirmed-tx ledger + #10 proof gates (local; not committed); 4-lane runner (`run_paper.py` + `lanes/*/lane.json`) and `papercore/` added. Current suite: `make tests` → 398 passed (380 + 18).
 **Updated:** 2026-12-16
 **Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list + the Athrix / ObsidianUI note + the @rgk_degen 12-agent post, its 7-day companion, and the 17-account 7-day loop + the @0xFrogify Stanford/GrokBot wrap + the @0xGenAi 8-juror and @Hrundel75 5-agent absorption pair.
 
@@ -121,7 +121,7 @@ Source: PMetaTrader post `2129368341139865960` ("Meteora DLMM LP | 30 → 567 SO
 
 **Adopt / adapt / observe / reject:** adopt the lane (position decomposition, bridge, profile-gap arithmetic, 80/20 and 6-second rotation as paper parameters); observe the 567 headline, the 456 gap, the 202.5 implied base, and the 83-day / 8-week gap; reject the 90% card, "80 pools," "$6.61," and 567 as a P&L expectation. No live-trading signal. The post's 2–13 SOL / 80–290 SOL deployment and 16.5-hour hold are paper-test parameters only.
 
-**Repo update:** lane README + analysis + JSON + image; notes index row and directory-note rule; 13 new tests in `tests/test_meteora_lp_research.py` (12 arithmetic + 1 x20 guard); README two-track note and layout labels, README full-suite count 178 → 214; `docs/ROADMAP.md`, `docs/README.md`, `GOVERNANCE.md` `tests/` 192 → 205 and the lane row. `tests/` **205 passed** (192 pre-existing + 13 new); `make tests` **214 passed** (adds 9 paper-desk adapter tests); x20 unchanged at 20 rows / 10 sources, 0 warnings. No commit, no push, no capital. The active 7/12, 0.05 SOL, 3% risk, -35%/+50% paper rules are frozen; the post's 50.13% is not a trading signal. Suite-growth note: by the 2026-12-06 RGK note the suite had grown to 231 pre-existing tests, so the final counts are `tests/` **234** (231 + 3 new) and `make tests` **243** (240 + 3 new); the PMetaTrader lane's own 205/214 figures remain accurate at its landing point.
+**Repo update:** lane README + analysis + JSON + image; notes index row and directory-note rule; 13 new tests in `tests/test_meteora_lp_research.py` (12 arithmetic + 1 x20 guard); README two-track note and layout labels, README full-suite count 178 → 214; `docs/ROADMAP.md`, `docs/README.md`, `GOVERNANCE.md` `tests/` 192 → 205 and the lane row. `tests/` **205 passed** (192 pre-existing + 13 new); `make tests` **214 passed** (adds 9 paper-desk adapter tests); x20 unchanged at 20 rows / 10 sources, 0 warnings. No commit, no push, no capital. The active 7/12, 0.05 SOL, 3% risk, -35%/+50% paper rules are frozen **at that time**; the post's 50.13% is not a trading signal. Suite-growth note: by the 2026-12-06 RGK note the suite had grown to 231 pre-existing tests, so the final counts are `tests/` **234** (231 + 3 new) and `make tests` **243** (240 + 3 new); the PMetaTrader lane's own 205/214 figures remain accurate at its landing point.
 
 ## 8. @rgk_degen 12-agent "zero-touch" claim (2026-12-06)
 
@@ -237,4 +237,4 @@ All four "Adoption (paper only)" items from §10 are now in the tree, with regre
 
 #10's original "no CI" premise is stale (tests/guard/secret-scan landed Dec 6–7). Remaining meaning: replay recorded evidence through consensus → safety → budget → kill with byte-identical goldens for five scenarios, a phase failure-path catalog, a CI proof-gates job, and a conjunctive go-live gate. Live bits (`probe_passed`, chain reader, #8/#9 real inputs, #7 observed accounting, devnet drills) stay **False**. `mainnet_conversation` stays False. No paper-desk threshold change.
 
-**Verification:** `make tests` **369 passed** (360 in `tests/` + 9); `make proof-gates` goldens OK; safety-module coverage floor ≥80% (ledger 95.9%, replay 96.0%, go-live 100%). Local only; no commit or push until approved.
+**Verification (at that time):** `make tests` **369 passed** (360 in `tests/` + 9); `make proof-gates` goldens OK; safety-module coverage floor ≥80% (ledger 95.9%, replay 96.0%, go-live 100%). Local only; no commit or push until approved. Current suite: 398 passed (380 + 18).

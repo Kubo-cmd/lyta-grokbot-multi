@@ -1,7 +1,9 @@
-# 🎯 LYTA GROKBOT TRADING DESK — STRATEGY & FINE-TUNING
+# 🎯 LYTA GROKBOT TRADING DESK — STRATEGY (v3 HISTORICAL)
 ## The "Bet" Document
 **Date:** 2026-11-02
-**Status:** Active — Paper Observer config v3 is the "bet"
+**Status:** Historical v3; current v10 is paper-only. Current v10: 7/12, 0.05 SOL / $0.20–$0.85,
+−18% trigger / 15% trailing (lane: −20% / 15% / 10% / +8%); tightened gates −35% / +50%.
+The v3 bet was finalized; v10 differs from this table.
 **Strategic Priority:** We are only making the strategy and fine-tuning. This is the bet for our grokbot trading desk goal.
 
 ---
@@ -24,6 +26,22 @@ The bet is: **a behavior-based, aggregator-style bot will produce a persistent e
 | **Stop-loss 0.10x** | Trigger only, NOT a guaranteed loss cap | Thin liquidity or a rug can produce a much worse fill |
 | **Stale/dead exits** | 120s stale, 300s dead | Catches frozen or abandoned pools |
 | **Paper-only ledger** | Simulated capital, no live money | Zero burn. The strategy is fine-tuned entirely against paper. |
+
+### Current v10 differs from this v3 bet
+
+| v3 (historical) | v10 current |
+|---|---|
+| Entry 8%–70% | 10%–72% |
+| Min 15 / 3 buys / 30 holders | 15 / 4 buys / 30 holders |
+| 50% @2x + remainder @3x | staggered opt-in 50% @1.5x + remainder @2.5x |
+| Trailing 2.5x after 15% DD | 15% trailing from peak |
+| Stop 0.10x (−90%) | 0.82x (−18%) trigger only |
+| Stale/dead 120s / 300s | 90s / 240s |
+| $100 pool (OpenBot `_paper_agent.ts`) / 5/12 legacy | $6 (lane/simulator) / 7/12, spot 5/12 |
+| −35% / +50% tightened gate table | v10 uses −18% / 15% trailing; lanes −20% / 15% / 10% / +8%; −35% / +50% is the OpenBot gate table |
+
+The v3 text above remains the historical record. Do not use its 0.10x, 120s/300s,
+or 2x/3x figures as current.
 
 ---
 

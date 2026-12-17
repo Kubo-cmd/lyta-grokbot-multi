@@ -29,7 +29,7 @@ from typing import Optional
 #          SCALPER, CONTRARIAN, TREND, RESEARCHER, PORTFOLIO, EXECUTOR
 # Paper pool: $100 (enforced in _paper_agent.ts)
 
-# Bot roster (mirrors the 13 agents in lyta-grok-desk/_paper_agent.ts)
+# Bot roster (12 trading bots; PAPER is the paper BTC/ETH agent, not one of the 12)
 # ---------------------------------------------------------------------------
 BOT_ROSTER = [
     "SCOUT", "FILTER", "ANALYST", "CONVICTION",
