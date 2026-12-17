@@ -23,6 +23,7 @@
 | Topics | multi-agent, paper-trading, pump-fun, simulator, solana, trading-bot |
 | Primary language | Python (repo page also shows HTML/JS/Makefile/Shell/TypeScript) |
 | Top contributor | Kubo-cmd (88 contributions) |
+| External reference reviewed | [RitOnchain/pitcall](https://github.com/RitOnchain/pitcall) — MIT voice-first paper desk; no live/on-chain/pump.fun; see `docs/PITCALL_REFERENCE.md` |
 
 The GitHub default branch was switched to `phase2-paper` on 2026-12-17 so the
 public page shows the current 398-test pass. `main` remains the older

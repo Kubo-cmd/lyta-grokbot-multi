@@ -53,6 +53,8 @@ What was actually verified, and what it does **not** claim, is recorded in [`RES
 
 **Best option:** run **(A)** to start — it is free and returns results today. Keep **(B)** for the long-term desk (cloud stays up, real Grok-Bot advisory once a token is wired). Both read the same shared paper simulator, so switching costs nothing.
 
+> **External reference (not a dependency):** [`pitcall`](https://github.com/RitOnchain/pitcall) is a MIT voice-first paper desk — useful for the confirm/risk-gate/UX pattern, not a pump.fun or live-trading tool. See [`docs/PITCALL_REFERENCE.md`](docs/PITCALL_REFERENCE.md).
+
 ## Route C — the paper-only pump.fun desk (what it trades)
 
 `pumpfun_phase3_calibrated_run.py` is the Phase 3 paper harness. Its full contract is `TRADE_SPEC.md`; the one-line version. This is a **separate Phase 3 experiment** (7/8 consent, +3% target, $0.20–$0.85), not the frozen 7/12 / 0.05 SOL paper desk; do not treat its constants as the active gate. The active desk is `paper_desk_simulator.py` with the TOML bounds below.
