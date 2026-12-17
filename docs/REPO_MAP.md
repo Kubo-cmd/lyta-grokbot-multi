@@ -15,7 +15,7 @@
 | License | MIT |
 | Default branch | `phase2-paper` |
 | Created | 2026-11-04T00:05:57Z |
-| Last push (remote) | 2026-12-17T00:13:39Z |
+| Last push (remote) | 2026-12-17T00:14:14Z |
 | Stars / forks / watchers | 0 / 0 / 0 |
 | Open issues | 0 |
 | Description | "LYTA Trading Desk — OpenBot platform with 12 agents, paper-only trading simulation" |
