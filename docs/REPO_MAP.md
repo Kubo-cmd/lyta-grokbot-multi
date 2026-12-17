@@ -6,7 +6,7 @@
 > `SKILL.md` and the nightclose JSON reference `pumpfun_reverse_output/` paths,
 > and docs/tests link many filenames directly).
 
-## External repo snapshot (2026-12-16)
+## External repo snapshot (2026-12-17)
 
 | Item | Verified value |
 |---|---|
@@ -15,9 +15,9 @@
 | License | MIT |
 | Default branch | `phase2-paper` |
 | Created | 2026-11-04T00:05:57Z |
-| Last push (remote) | 2026-12-17T00:05:59Z |
+| Last push (remote) | 2026-12-17T00:13:39Z |
 | Stars / forks / watchers | 0 / 0 / 0 |
-| Open issues | 11 |
+| Open issues | 0 |
 | Description | "LYTA Trading Desk — OpenBot platform with 12 agents, paper-only trading simulation" |
 | Canonical name | **LYTA Trading Desk** ("Grok Bot" = control plane; "pump.fun" = Phase 2 market) |
 | Topics | multi-agent, paper-trading, pump-fun, simulator, solana, trading-bot |
@@ -27,7 +27,7 @@
 The GitHub default branch was switched to `phase2-paper` on 2026-12-17 so the
 public page shows the current 369-test pass. `main` remains the older
 snapshot; fast-forwarding it requires an explicit merge/go. This branch was
-pushed to `origin` (includes `e08383f` and this docs update).
+pushed to `origin` (includes `e08383f`, `136fa1d`, and this docs update).
 The `gh` description above is the repo metadata. Canonical name: **LYTA
 Trading Desk** — "Grok Bot" is the control-plane platform and "pump.fun" is
 the Phase 2 market. The About field was updated 2026-12-16 to this name.
