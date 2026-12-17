@@ -97,7 +97,7 @@ def run_round(tag: str = "paper") -> dict:
     )
 
     # Write JSON for the paper-run loop to consume.
-    out_path = os.path.join(REPO_ROOT, "pumpfun_reverse_output", f"round_{ts}.json")
+    out_path = os.path.join(REPO_ROOT, "research/artifacts", f"round_{ts}.json")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)

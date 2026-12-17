@@ -1,0 +1,118 @@
+{
+  "run_id": "20261215T100544Z",
+  "label": "paper",
+  "guardian_version": "v0.1.0-paper-only",
+  "seed": 9,
+  "rules": {
+    "K1": {
+      "id": "K1",
+      "name": "hidden_liquidity",
+      "active": true
+    },
+    "K2": {
+      "id": "K2",
+      "name": "consensus_quota",
+      "active": true
+    },
+    "K3": {
+      "id": "K3",
+      "name": "signal_gate",
+      "active": true
+    },
+    "K4": {
+      "id": "K4",
+      "name": "xray_luck",
+      "active": true
+    },
+    "K5": {
+      "id": "K5",
+      "name": "dev_watch",
+      "active": true
+    }
+  },
+  "counts": {
+    "KEEPER": 1,
+    "STANDBY": 0,
+    "STAND_DOWN": 1,
+    "KILL": 0
+  },
+  "candidates": [
+    {
+      "name": "CryptoX000",
+      "symbol": "CTX000",
+      "token_address": "0xdemo0000deadbeef",
+      "pair": "CryptoX000/CTX000",
+      "price": 0.00021163,
+      "is_pump": true,
+      "is_new_launch": true,
+      "on_bonding_curve": true,
+      "analyst_score": 0.792,
+      "rug_risk": 0.063,
+      "liquidity": 1932.0,
+      "liquidity_usd": 5315.0,
+      "buys_5m": 16,
+      "sells_5m": 3,
+      "buys_total": 56,
+      "change_5m": 2.0,
+      "change_1h": -0.7,
+      "change_6h": 1.9,
+      "change_24h": -1.0,
+      "unique_buyers": 77,
+      "has_metadata": true,
+      "vol24h": 3410.0,
+      "dev_holdings": null,
+      "xray_verdict": "hold",
+      "consent": 8,
+      "score": -0.113,
+      "tag": "",
+      "asset": "CryptoX000/CTX000",
+      "verdict": "STAND_DOWN",
+      "dev_wallet_exit": false,
+      "reasons": [
+        "hidden_liquidity (liquidity<2x vol24h)",
+        "signal_gate |score|=0.113<0.35"
+      ]
+    },
+    {
+      "name": "CryptoX001",
+      "symbol": "CTX001",
+      "token_address": "0xdemo0001deadbeef",
+      "pair": "CryptoX001/CTX001",
+      "price": 2.996e-05,
+      "is_pump": true,
+      "is_new_launch": true,
+      "on_bonding_curve": true,
+      "analyst_score": 0.624,
+      "rug_risk": 0.276,
+      "liquidity": 6917.0,
+      "liquidity_usd": 7352.0,
+      "buys_5m": 37,
+      "sells_5m": 0,
+      "buys_total": 101,
+      "change_5m": 3.3,
+      "change_1h": 0.1,
+      "change_6h": 1.1,
+      "change_24h": 4.0,
+      "unique_buyers": 53,
+      "has_metadata": true,
+      "vol24h": 2375.0,
+      "dev_holdings": null,
+      "xray_verdict": "hold",
+      "consent": 8,
+      "score": -0.485,
+      "tag": "",
+      "asset": "CryptoX001/CTX001",
+      "verdict": "KEEPER",
+      "dev_wallet_exit": false,
+      "reasons": []
+    }
+  ],
+  "summary": {
+    "killed_pre_liquidity": 0,
+    "stand_down": 1,
+    "keepers": 1,
+    "paper_only": true,
+    "live_mode": false
+  },
+  "journal": null
+}

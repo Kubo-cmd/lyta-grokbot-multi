@@ -2,7 +2,7 @@
 """
 LYTA Phase 2 PUMPFUN PAPER GATE — zero-burn, observation only.
 
-Wire: pumpfun_reverse_output/round_<ts>.json  (from pumpfun_phase2_reverse.py)
+Wire: research/artifacts/round_<ts>.json  (from pumpfun_phase2_reverse.py)
       consensus_aggregator.py                 (8-distinct-bot engine, A3b gate)
 
 Run:
@@ -25,7 +25,7 @@ import sys
 REPO = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, REPO)
 
-OUT_DIR = os.path.join(REPO, "pumpfun_reverse_output")
+OUT_DIR = os.path.join(REPO, "research/artifacts")
 
 # Paper-bot consensus engine (A3b gate: consent >= 7 AND |score| >= 0.35 -> BUY)
 from consensus_aggregator import (
@@ -132,7 +132,11 @@ def run(json_in: str | None = None) -> dict:
         path = json_in
     else:
         cands = sorted(
-            [f for f in os.listdir(OUT_DIR) if f.endswith(".json")],
+            [
+                f
+                for f in os.listdir(OUT_DIR)
+                if f.startswith("round_") and f.endswith(".json")
+            ],
             key=lambda f: os.path.getmtime(os.path.join(OUT_DIR, f)),
             reverse=True,
         )

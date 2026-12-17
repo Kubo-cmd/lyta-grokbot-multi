@@ -185,12 +185,12 @@
       "Compute",
       "Sol"
     ],
-    "source_file": "pumpfun_reverse_output/round_20261127T230212Z.json"
+    "source_file": "research/artifacts/round_20261127T230212Z.json"
   },
   "files": {
     "pipeline_test": "pumpfun_test.py (PASS, exit 0)",
     "pipeline_run": "pumpfun_pipeline.py --once (26 rounds)",
-    "reverse_engineer": "pumpfun_reverse_output/round_20261127T230212Z.json",
+    "reverse_engineer": "research/artifacts/round_20261127T230212Z.json",
     "paper_gate": "pumpfun_gate_output/latest_gate.json",
     "state": "pumpfun_pipeline_output/state.json",
     "overnight_wrap": "overnight_paper_wrap.py (exit 0)",
