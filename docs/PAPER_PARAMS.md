@@ -1,4 +1,4 @@
-# Paper Trading Parameters — LYTA Grok Trading Desk
+# Paper Trading Parameters — LYTA Trading Desk
 
 Verified against the final paper session: **60 minutes, 10-second ticks, Tick 1–358, $100 pool**.
 

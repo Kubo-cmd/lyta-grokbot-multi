@@ -1,4 +1,4 @@
-# FINAL PAPER EVIDENCE REPORT — pump.fun Grok Bot Trading Desk
+# FINAL PAPER EVIDENCE REPORT — LYTA Trading Desk (pump.fun)
 
 **Status: observation only · zero trades · zero burn — paper freeze fully compliant
 (local trail, not live, not published).  Sources: real trade feed + live pump.dev WS + DexScreener REST.**

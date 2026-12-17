@@ -1,4 +1,4 @@
-# Agent Setup Summary — LYTA Pump.fun Grok Bot Trading Desk
+# Agent Setup Summary — LYTA Trading Desk (pump.fun)
 
 ## 🟦 OpenBot Agent Store (7 Agents, 8 Routines)
 

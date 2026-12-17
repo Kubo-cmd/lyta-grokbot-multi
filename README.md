@@ -3,7 +3,7 @@
 [![CI](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml/badge.svg)](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Mode: paper-only](https://img.shields.io/badge/mode-paper--only-success)](#-what-this-is)
-[![Tests](https://img.shields.io/badge/tests-289%20passed-brightgreen)](RESULTS.md)
+[![Tests](https://img.shields.io/badge/tests-369%20passed-brightgreen)](RESULTS.md)
 
 ---
 ## 📋 Contents

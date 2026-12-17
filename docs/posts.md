@@ -1,4 +1,4 @@
-# Social Posts — Grok Bot Trading Desk Experiment
+# Social Posts — LYTA Trading Desk Experiment
 
 Two-week update posts for the lyta-grokbot-multi repository. Format: 3–4 posts, experimental, positive, perk-focused.
 

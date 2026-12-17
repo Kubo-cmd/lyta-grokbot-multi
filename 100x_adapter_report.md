@@ -1,6 +1,6 @@
 # 100x Adapter / Market Coverage — Final Report
 
-**Project:** lyta-grokbot-multi — spot Grok Bot Trading Desk  
+**Project:** lyta-grokbot-multi — spot LYTA Trading Desk
 **Date:** 2026-11-01  
 **Routing decision from "do what is best":** 100x adapter/market coverage
 
