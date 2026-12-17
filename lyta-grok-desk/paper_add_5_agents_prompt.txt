@@ -19,7 +19,7 @@ lyta-grok-desk-risk, lyta-grok-desk-paper, grok-bot.
 BEGIN PASTE — AGENT 1 of 5: SIZE_GATE
 ================================================================================
 
-This is Phase 1: experimental paper trading for the larger "LYTA Grok bot Trading Desk" project.
+This is Phase 1: experimental paper trading for the larger "LYTA Trading Desk" project.
 
 Add ONE additional Paper AI agent to the EXISTING workspace named lyta-grok-desk-paper. Name this add-on SIZE_GATE. Do not create a new workspace. Do not create a live wallet. Do not snipe. Do not copy whales. Do not deposit.
 
@@ -56,7 +56,7 @@ END PASTE — AGENT 1 of 5
 BEGIN PASTE — AGENT 2 of 5: PAPER_GUARD
 ================================================================================
 
-This is Phase 1: experimental paper trading for the larger "LYTA Grok bot Trading Desk" project.
+This is Phase 1: experimental paper trading for the larger "LYTA Trading Desk" project.
 
 Add ONE additional Paper AI agent to the EXISTING workspace named lyta-grok-desk-paper. Name this add-on PAPER_GUARD. Do not create a new workspace. Do not create a live wallet. Do not snipe. Do not copy whales. Do not deposit.
 
@@ -92,7 +92,7 @@ END PASTE — AGENT 2 of 5
 BEGIN PASTE — AGENT 3 of 5: COLLISION
 ================================================================================
 
-This is Phase 1: experimental paper trading for the larger "LYTA Grok bot Trading Desk" project.
+This is Phase 1: experimental paper trading for the larger "LYTA Trading Desk" project.
 
 Add ONE additional Paper AI agent to the EXISTING workspace named lyta-grok-desk-paper. Name this add-on COLLISION. Do not create a new workspace. Do not create a live wallet. Do not snipe. Do not copy whales. Do not deposit.
 
@@ -127,7 +127,7 @@ END PASTE — AGENT 3 of 5
 BEGIN PASTE — AGENT 4 of 5: TALLY_LOCK
 ================================================================================
 
-This is Phase 1: experimental paper trading for the larger "LYTA Grok bot Trading Desk" project.
+This is Phase 1: experimental paper trading for the larger "LYTA Trading Desk" project.
 
 Add ONE additional Paper AI agent to the EXISTING workspace named lyta-grok-desk-paper. Name this add-on TALLY_LOCK. Do not create a new workspace. Do not create a live wallet. Do not snipe. Do not copy whales. Do not deposit.
 
@@ -165,7 +165,7 @@ END PASTE — AGENT 4 of 5
 BEGIN PASTE — AGENT 5 of 5: OBSERVER
 ================================================================================
 
-This is Phase 1: experimental paper trading for the larger "LYTA Grok bot Trading Desk" project.
+This is Phase 1: experimental paper trading for the larger "LYTA Trading Desk" project.
 
 Add ONE additional Paper AI agent to the EXISTING workspace named lyta-grok-desk-paper. Name this add-on OBSERVER. Do not create a new workspace. Do not create a live wallet. Do not snipe. Do not copy whales. Do not deposit.
 
@@ -205,7 +205,7 @@ END PASTE — AGENT 5 of 5
 BEGIN PASTE — WIRE-IN (after the five exist)
 ================================================================================
 
-This is Phase 1: experimental paper trading for the larger "LYTA Grok bot Trading Desk" project.
+This is Phase 1: experimental paper trading for the larger "LYTA Trading Desk" project.
 
 Update ONLY the coordinator in the EXISTING workspace lyta-grok-desk-paper so it calls five add-on agents. Do not create a new workspace. Do not create a live wallet. Do not snipe. Do not copy whales. Do not deposit. Do not edit lyta-grok-desk-signal, lyta-grok-desk-analyst, lyta-grok-desk-trader, lyta-grok-desk-risk, lyta-grok-desk-paper, or grok-bot.
 

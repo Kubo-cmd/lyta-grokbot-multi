@@ -1,6 +1,6 @@
 // Paper SDK ambient declarations (resolved by Paper runtime at load time)
 /// <reference path="paper.d.ts" />
-// === LYTA GrokBot Trader Agent ===
+// === LYTA Trading Desk Trader Agent ===
 // Micro-sizing execution engine. Converts a comma-separated signal list into
 // real (paper-only) open orders with clamp($0.20-$0.85) and risk-based sizing.
 // Pure execution — only calls positions.open (Paper Papertrade).

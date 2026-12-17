@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LYTA Grok Desk - Pump.fun Memecoin Simulator (Phase 2 + Tightened Rules)
+LYTA Trading Desk - Pump.fun Memecoin Simulator (Phase 2 + Tightened Rules)
 
 Exact match to the Builder's lyta-grok-desk-pumpfun AFTER the latest safety update (from attachment).
 
@@ -1252,7 +1252,7 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(
         description=(
-            "LYTA Pump.fun Grok Desk - local Phase-2 simulator. Paper-only default "
+            "LYTA Trading Desk (pump.fun) - local Phase-2 simulator. Paper-only default "
             "(zero live-API burn): 12-bot consensus gate, tightened rules (7/12 votes, "
             "+100% 1h pump cap, $50k+ liquidity floor, -35% stop, +50% take-profit). "
             "Use --live to query real pump.fun / DexScreener / GeckoTerminal / Birdeye APIs."

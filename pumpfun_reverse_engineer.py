@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LYTA Grok Desk - PUMPFUN REVERSE ENGINEER (paper-only, zero-burn)
+LYTA Trading Desk - PUMPFUN REVERSE ENGINEER (paper-only, zero-burn)
 
 Reverse-engineers a pump.fun memecoin bot from PUBLIC on-chain data, using
 the same reverse-engineering pipeline the Polymarket video ("I Reverse

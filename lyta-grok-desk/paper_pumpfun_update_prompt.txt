@@ -4,7 +4,7 @@ This is PAPER / simulated funds only. Do not switch to live capital. Do not snip
 
 ---
 
-This is a follow-up update for lyta-grok-desk-pumpfun (Phase 2 of the LYTA Pump.fun Grok Bot Trading Desk). Observation only. No live money.
+This is a follow-up update for lyta-grok-desk-pumpfun (Phase 2 of the LYTA Trading Desk (pump.fun)). Observation only. No live money.
 
 Your last platform note on the $600 paper book is accepted as a blotter claim, not a license to rewrite the desk:
 

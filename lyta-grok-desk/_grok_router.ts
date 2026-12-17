@@ -1,6 +1,6 @@
 // Paper SDK ambient declarations (resolved by Paper runtime at load time)
 /// <reference path="paper.d.ts" />
-// === LYTA GrokBot Router Agent ===
+// === LYTA Trading Desk Router Agent ===
 // Server-side route dispatcher. Receives task payloads from the Grok Bot
 // server (xAI managed cloud VM) and routes to the correct desk agent.
 // Handles: paper, signal, analyst, trader, risk, spot.

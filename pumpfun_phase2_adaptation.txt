@@ -1,6 +1,6 @@
 ═══════
 PHASE 2 — PUMP.FUN MEMECOIN ADAPTATION (FINAL)
-Lyta-grok-desk-pumpfun — Grok Bot Trading Desk
+LYTA Trading Desk (pump.fun) — Phase 2
 ══════════════════════════════════════════════════════════════════════
 
 ROLE: Screen + evaluate pump.fun fresh launches and delegate to execution.

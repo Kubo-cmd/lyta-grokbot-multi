@@ -1,4 +1,4 @@
-// === LYTA GrokBot Multi — SCOUT Agent ===
+// === LYTA Trading Desk — SCOUT Agent ===
 // Scout: narrative/rug signal checker
 //
 // Philosophy: 1 good trade/day at 3% gain + 12-bot consensus = compounding advantage

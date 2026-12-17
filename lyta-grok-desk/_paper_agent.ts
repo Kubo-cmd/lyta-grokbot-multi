@@ -2,7 +2,7 @@
 /// <reference path="paper.d.ts" />
 import { tallyVotes, type Vote } from "./consensus";
 
-// === LYTA GrokBot Multi — Phase 1 Paper Agent ===
+// === LYTA Trading Desk — Phase 1 Paper Agent ===
 // Paper Papertrade BTC/ETH paper-only trading (Phase 1 baseline).
 // This agent runs the 12-bot Grok desk on Paper Papertrade.
 // Paper-only, no live wallet, no signing, no real capital.
@@ -108,7 +108,7 @@ async function sendTelegramAlert(agent: any, message: string) {
 }
 
 export const run: RunFunction = async (agent: any) => {
-  await agent.log("=== LYTA GrokBot Multi (12-agent desk) — Paper Papertrade paper trading | $100 paper capital | Telegram alerts ON ===");
+  await agent.log("=== LYTA Trading Desk (12-agent desk) — Paper Papertrade paper trading | $100 paper capital | Telegram alerts ON ===");
   let collateral = 0;
   try {
     const acct = await (agent as any).papertrade?.account?.retrieve?.();
