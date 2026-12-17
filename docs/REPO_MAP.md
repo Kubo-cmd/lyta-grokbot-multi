@@ -18,7 +18,7 @@
 | Last push (remote) | 2026-12-17T00:05:59Z |
 | Stars / forks / watchers | 0 / 0 / 0 |
 | Open issues | 11 |
-| Description | "Paper-only 12-agent trading simulation with automated tests and fail-closed safety checks" |
+| Description | "LYTA Pump.fun Grok Bot Trading Desk — OpenBot platform with 12 agents, paper-only trading simulation" |
 | Topics | multi-agent, paper-trading, pump-fun, simulator, solana, trading-bot |
 | Primary language | Python (repo page also shows HTML/JS/Makefile/Shell/TypeScript) |
 | Top contributor | Kubo-cmd (88 contributions) |
@@ -26,7 +26,7 @@
 The GitHub default branch `main` does not contain this pass; it lives on
 `phase2-paper`, pushed to `origin` (includes `e08383f` and this docs update).
 The `gh` description above is the repo metadata; the page H1 is a longer
-marketing line.
+marketing line. The About field was updated 2026-12-16 to the page H1.
 
 ## Canonical entrypoints (start here)
 
