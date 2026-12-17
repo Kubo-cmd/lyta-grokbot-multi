@@ -12,8 +12,8 @@
 ## Freeze & commit posture
 - `phase2-paper` is the current default branch; `main` remains the older pre-lane
   snapshot. The pre-lane frozen snapshot `aa8a75e` remains an ancestor. Do **not**
-  force-push or rebase either. A local docs/lane commit (`0e9262a`) is prepared;
-  external push/publication requires explicit approval.
+  force-push or rebase either. The lane/docs pass is committed (`0e9262a`, `249789f`)
+  and pushed to `origin/phase2-paper`; any new commit still needs approval.
 - Committed lane work lives in `lanes/` and `papercore/`; generated run logs,
   `*.d.ts` SDK artifacts, audit logs, and `.paper/` state remain parked/ignored
   and are never staged.
