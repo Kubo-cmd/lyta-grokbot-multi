@@ -1,4 +1,4 @@
-# Pump.Fun Grok Bot Trading Desk — "Wire Both" Comparison Report
+# LYTA Trading Desk (pump.fun) — "Wire Both" Comparison Report
 
 **Repo:** `lyta-grokbot-multi`  
 **Date:** 2026-11-13 (PST, America/Los_Angeles)  

@@ -1,4 +1,4 @@
-# Lyta Grok Bot Trading Desk — Platform Architecture
+# LYTA Trading Desk — Platform Architecture
 
 **Date:** 2026-11-07
 **Status:** v2 — Grok Bot server + OpenBot agents separation

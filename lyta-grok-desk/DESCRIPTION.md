@@ -1,7 +1,7 @@
 {/* paper:starter */}
 
 ## Thesis
-Ultra-conservative 12-agent spot trading desk on Paper Papertrade for paper trading (Phase 1 for LYTA Grok bot Trading Desk project).
+Ultra-conservative 12-agent spot trading desk on Paper Papertrade for paper trading (Phase 1 for the LYTA Trading Desk project).
 
 ## Strategy
 - **Consensus:** Requires 5+ agents to agree on a signal before entering.
