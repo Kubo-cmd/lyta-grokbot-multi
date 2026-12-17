@@ -27,8 +27,8 @@
 The GitHub default branch was switched to `phase2-paper` on 2026-12-17 so the
 public page shows the current 398-test pass. `main` remains the older
 snapshot; fast-forwarding it requires an explicit merge/go. The last push includes
-`e08383f`, `136fa1d`, and the docs update; this lane/docs pass is local commit
-`0e9262a` and is not pushed yet.
+`e08383f`, `136fa1d`, and the docs update; the lane/docs pass is `0e9262a` +
+`249789f`, pushed to `origin/phase2-paper` at 2026-12-16T22:38:52-08:00.
 The `gh` description above is the repo metadata. Canonical name: **LYTA
 Trading Desk** — "Grok Bot" is the control-plane platform and "pump.fun" is
 the Phase 2 market. The About field was updated 2026-12-16 to this name.

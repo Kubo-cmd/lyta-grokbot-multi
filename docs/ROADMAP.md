@@ -67,4 +67,4 @@
   `bun run check` invokes the `paper` CLI, which is not on PATH
   (`/bin/bash: paper: command not found`). The smoke components (18 tests, x20
   validation, simulator) pass; the external Circuit check remains unverified here.
-- Local HEAD includes the lane/docs pass (`0e9262a`); `make tests` is 398 passed / 0 failed (380 in `tests/` + 18 paper-desk adapter). The commit is local; push requires explicit approval.
+- Local HEAD includes the lane/docs pass (`0e9262a`, `249789f`); `make tests` is 398 passed / 0 failed (380 in `tests/` + 18 paper-desk adapter). Both commits are pushed to `origin/phase2-paper`.
