@@ -321,7 +321,7 @@ python3 lyta-grok-desk/trading_desk_cli.py --html
 
 **What it shows:**
 - Overall capital, open positions, closed positions, realized PnL
-- Bot vote consensus (all 13 agents with buy/sell/pass tallies)
+- Bot vote consensus (all 12 agents with buy/sell/pass tallies)
 - Open position detail (asset, side, entry price, bots, PnL)
 - Alerts (open, close, stand-down, vote results)
 - HTML dashboard ready for Telegram/OpenBot progress viewing

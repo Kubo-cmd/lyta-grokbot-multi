@@ -6,6 +6,28 @@
 > `SKILL.md` and the nightclose JSON reference `pumpfun_reverse_output/` paths,
 > and docs/tests link many filenames directly).
 
+## External repo snapshot (2026-12-16)
+
+| Item | Verified value |
+|---|---|
+| URL | https://github.com/Kubo-cmd/lyta-grokbot-multi |
+| Visibility | PUBLIC |
+| License | MIT |
+| Default branch | `main` |
+| Created | 2026-11-04T00:05:57Z |
+| Last push (remote) | 2026-12-17T00:05:59Z |
+| Stars / forks / watchers | 0 / 0 / 0 |
+| Open issues | 11 |
+| Description | "Paper-only 12-agent trading simulation with automated tests and fail-closed safety checks" |
+| Topics | multi-agent, paper-trading, pump-fun, simulator, solana, trading-bot |
+| Primary language | Python (repo page also shows HTML/JS/Makefile/Shell/TypeScript) |
+| Top contributor | Kubo-cmd (88 contributions) |
+
+The GitHub default branch `main` does not contain this pass; it lives on
+`phase2-paper`, pushed to `origin` (includes `e08383f` and this docs update).
+The `gh` description above is the repo metadata; the page H1 is a longer
+marketing line.
+
 ## Canonical entrypoints (start here)
 
 | Surface | Path | Notes |
