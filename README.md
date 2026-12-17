@@ -3,7 +3,7 @@
 [![CI](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml/badge.svg)](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Mode: paper-only](https://img.shields.io/badge/mode-paper--only-success)](#-what-this-is)
-[![Tests](https://img.shields.io/badge/tests-369%20passed-brightgreen)](RESULTS.md)
+[![Tests](https://img.shields.io/badge/tests-398%20passed-brightgreen)](RESULTS.md)
 
 ---
 ## 📋 Contents
@@ -29,8 +29,8 @@ No keys, no network, no capital. Runtime code is Python standard library only; p
 
 ```bash
 python3 -m pip install -r requirements-dev.txt
-make tests-smoke            # 9 passed — fastest health check
-make tests                  # 369 passed (360 in tests/ + 9 paper-desk adapter)
+make tests-smoke            # 18 passed — fastest health check
+make tests                  # 398 passed (380 in tests/ + 18 paper-desk adapter)
 make research-x20           # OK — 20 rows / 10 sources / 0 warnings
 python3 consensus_aggregator.py                         # gate demo: QUALIFIED BUY only on scan #3, rest stand down
 python3 paper_fair_value.py --demo --busy-ticks 2       # deterministic replay: ticks=17 fills=4
@@ -115,7 +115,7 @@ python3 pumpfun_phase2_paper_run.py
 - **Real Grok-bot API plugs in later** via `GROK_BOT_SCORE(token) -> float` and `GROK_BOT_RISK(token) -> str` (placeholders, deliberately NOT wired here — paper-only).
 - **Fork rule:** pump.fun metrics are not reliable through "trencher AI" or "paper AI" — we only get good feedback on spot trading. This aggregator stays on real DEX spot data.
 - **Demo witnesses the gate:** scan #3 = qualified BUY (consent 8/8, score +0.425 ≥ 0.35); scans #1/#2/#4 stand down on weak/red/high-fee data.
-- **Paper-only:** $100 paper capital in `_paper_agent.ts`, no wallet import, no signing, no live trades
+- **Paper-only:** $100 paper capital in the OpenBot `_paper_agent.ts` (the `paper_run.py`/`paper_desk_simulator.py` paths use $6.00), no wallet import, no signing, no live trades
 
 ---
 
@@ -172,7 +172,7 @@ No wallet, no signing, no network: it is paper-only by construction.
   per-order `order_id`, `side`, `price`, `qty`, fair value, edge, and edge_bps.
 - **Tests:** `python3 -m pytest tests/test_paper_jensen.py -q` — 25 tests covering the ROM word
   decode, ROM determinism/profit, the LFSR period and seed validation, the Verilog bit mapping,
-  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **369 tests** (`make tests`: 360 in `tests/` + 9 paper-desk adapter).
+  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **398 tests** (`make tests`: 380 in `tests/` + 18 paper-desk adapter).
 
 ---
 
@@ -231,7 +231,7 @@ python3 -c "import paper_trade_exec; print('exec module ok')"  # import gate
 
 ## 📊 Trading Desk Parameters
 
-> **Current focus (Tightened):** 7/12 consensus, skip >100% 1h pump and <$50k liquidity, −35% SL / +50% TP. Paper observation only.
+> **Current focus (Tightened):** 7/12 consensus, skip >100% 1h pump and <$50k liquidity, −35% SL / +50% TP. These are the tightened gate table; the 4-lane exits are −20% / 15% / 10% / +8% and the v10 simulator is −18% / 15% trailing. Paper observation only.
 
 ### Platform Comparison (Yes/No)
 
@@ -317,7 +317,7 @@ Previously the logic used an always-true condition with a 2.5x multiplier, causi
 | TREND | Trend follower |
 | RESEARCHER | On-chain research agent |
 | PORTFOLIO | Position sizing manager |
-| EXECUTOR | Final micro-sizing executor ($0.20–$0.85 platform-prompt memory; active frozen paper desk uses 0.05 SOL buy size under 7/12 — see ADR-001) |
+| EXECUTOR | Final micro-sizing executor ($0.20–$0.85 in the Circuit platform-prompt memory; the repo lanes use $0.20–$0.85 and the active v10 simulator uses 0.05 SOL under 7/12 — see ADR-001) |
 
 **Consensus bar:** Phase 2 frozen at 7/12 — a qualified majority on **one side** (not 7 active bots). The Phase 1 paper runner still uses `CONSENSUS_MIN=5`; see `docs/PAPER_PARAMS.md`. Market state and risk state flow through the Grok Bot router to all agents.
 
@@ -443,8 +443,9 @@ lyta-grokbot-multi/
 ├── ARCHITECTURE.md             # Platform split (Grok Bot server / OpenBot agents)
 ├── SECURITY.md                 # Reporting & secrets policy (paper-only)
 ├── CONTRIBUTING.md             # How to add rules / agents
-├── paper_run.py                # Continuous paper-trading runner (12-bot consensus; Phase 1)
-├── paper_desk_simulator.py     # Active 7/12, 0.05 SOL paper observer ($6 default; -35%/+50%)
+├── paper_run.py                # Continuous paper-trading runner (12-bot consensus; Phase 1 legacy, 5/12)
+├── run_paper.py                # 4-lane paper runner (7/12; spot 5/12), $6 per lane, 0.20–0.85 sizes
+├── paper_desk_simulator.py     # Active 7/12, 0.05 SOL paper observer ($6 default; -18% stop trigger / 15% trailing; tightened gates 35%/50%)
 ├── pumpfun_desk_simulator.py   # Legacy/comparison adapter (100x / 600-SOL; only file with TelegramAlert)
 ├── pumpfun_prompt.txt          # Ready-to-paste Phase 2 pump.fun prompt
 ├── paper_fair_value.py         # Fair-value paper matcher + deterministic demo/replay
@@ -457,7 +458,7 @@ lyta-grokbot-multi/
 ├── legacy/                     # Experimental / superseded artifacts
 ├── tests/                      # pytest suite for desk components
 │   └── test_paper_fair_value.py # 27 tests for the fair-value matcher
-├── lyta-grok-desk/             # OpenBot agent workspace (14 agents)
+├── lyta-grok-desk/             # OpenBot agent workspace (12 bots + paper BTC/ETH agent)
 │   ├── paper.toml            # Platform config + agent triggers
 │   ├── AGENTS.md               # Agent catalog & runbook
 │   ├── index.ts                # Router entry point
@@ -485,11 +486,17 @@ lyta-grokbot-multi/
     └── PAPER_COMPLETE.md
 ```
 
-> **Spec note:** the `$0.20–$0.85` executor and the 7/8 Phase 3 gate are the
-> Circuit platform prompt memory / a separate Phase 3 experiment. The frozen
-> local paper desk is **7/12, 0.05 SOL buy size, 3% risk, -35% stop / +50% take
-> profit**. They are not byte-for-byte equivalent; see
-> `research/x20/ADR-001.md`.
+> **Spec note — three tracks, not one number:**
+>
+> | Track | Consensus | Size | Stop / trail | Notes |
+> |---|---|---|---|---|
+> | `paper_desk_simulator.py` (active v10) | 7/12 | 0.05 SOL buy | −18% trigger / 15% trailing from peak | Tightened gates also require −35% SL / +50% TP validation |
+> | `lanes/*/lane.json` (current 4-lane pass) | 7/12; spot 5/12 | $0.20–$0.85 | −20% stop / 15% trailing / 10% trail trigger / +8% TP | $6.00 capital per lane |
+> | OpenBot `paper.toml` + `_paper_agent.ts` | 7/12 | micro sizing (3% risk) | −35% SL / +50% TP | $100 paper pool; gate table, not the $0.05 simulator |
+>
+> The `$0.20–$0.85` executor and the 7/8 Phase 3 gate are Circuit platform prompt
+> memory / a separate Phase 3 experiment. They are not byte-for-byte equivalent
+> to any repo track; see `research/x20/ADR-001.md`.
 
 ## ⚡ Quick Start
 
@@ -497,7 +504,8 @@ lyta-grokbot-multi/
 |------|------------------|
 | 1. Paper run (spot, OpenBot) | `python3 paper_run.py --minutes 30` |
 | 2. One-shot check | `python3 paper_run.py --once` |
-| 3. Agent workspace | Open `lyta-grok-desk/` in OpenBot; triggers fire from `paper.toml` |
+| 3. 4-lane paper pass | `python3 run_paper.py --iterations 160 --verbose` |
+| 4. Agent workspace | Open `lyta-grok-desk/` in OpenBot; triggers fire from `paper.toml` |
 
 See `ARCHITECTURE.md` for the full platform split and `lyta-grok-desk/AGENTS.md` for the agent catalog.
 
@@ -520,18 +528,26 @@ lane. Keep Telegram OFF for the active paper desk.
 # 1. Run the frozen 7/12 paper-desk simulator (continuous; Ctrl+C to stop)
 python3 paper_desk_simulator.py --collateral 6
 
-# 2. Telegram: NOT wired in the active observer. The legacy
+# 2. Run the 4-lane paper pass (memecoins, perps, prediction, spot; 7/12 except spot 5/12)
+python3 run_paper.py --iterations 160 --verbose
+
+# 3. Telegram: NOT wired in the active observer. The legacy
 #    pumpfun_desk_simulator.py is the only file with TelegramAlert,
 #    and it is the 100x/600-SOL comparison adapter. Keep it off for the
 #    active 7/12, 0.05 SOL lane.
 
-# 3. Check config
-cat lyta-grok-desk/paper.toml   # frozen 7/12, 0.05 SOL, 3% risk, -35%/+50%
+# 4. Check config
+cat lyta-grok-desk/paper.toml   # frozen 7/12, -35%/+50%, $50k floor, 3% risk
 ```
+
+`lanes/*/lane.json` holds the per-lane configs. `paper.toml` is the OpenBot
+gate table (7/12, −35%/+50%, $50k liquidity floor, 3% risk); it does not set
+the 0.05 SOL simulator size. The lane configs use $6.00 capital and
+$0.20–$0.85 per-trade sizes.
 
 ### Paper-Only Guarantees
 
-- **No real capital** — paper-only; the frozen local simulator defaults to 6.0 SOL collateral and a 0.05 SOL buy size.
+- **No real capital** — paper-only; the frozen local simulator defaults to $6.00 collateral and a 0.05 SOL buy size.
 
 ### Trading Desk Dashboard (overall summary)
 
@@ -569,8 +585,9 @@ The active `paper_desk_simulator.py` does not implement this. The legacy
 100x / 600-SOL comparison adapter, not the active 7/12 / 0.05 SOL lane. See the
 main Telegram section at the end of this file for the same class API.
 
-Every Phase 2 agent uses `deps = ["telegram:alert"]` so any signal, entry, stop
-loss, take profit, or stand-down emits a Telegram alert.
+The legacy adapter's agents use `deps = ["telegram:alert"]` so any signal, entry, stop
+loss, take profit, or stand-down emits a Telegram alert. The active lane keeps
+Telegram OFF (`TELEGRAM_ALERTS = False` in `lyta-grok-desk/trading_desk.py`).
 
 The `TelegramAlert` class in `pumpfun_desk_simulator.py` provides:
 - `alert(message, level)` — general alert (logged locally, pushed to Telegram)
@@ -590,7 +607,7 @@ the same alerts for the overall summary view.
   labels
 - **Shared state** — all simulation state includes `paper_only: true`
 
-### Agent Roles (13 total)
+### Agent Roles (12 bots + paper BTC/ETH agent)
 
 | Agent | Role |
 |-------|------|
@@ -605,16 +622,29 @@ the same alerts for the overall summary view.
 | TREND | Trend follower (>5% 24h + >$50k volume) |
 | RESEARCHER | On-chain research agent (liq >$50k + rugScore <0.28) |
 | PORTFOLIO | Position sizing manager (3% risk, 5x max) |
-| EXECUTOR | Final micro-sizing executor ($0.20–$0.85 platform-prompt memory; active frozen paper desk uses 0.05 SOL buy size under 7/12 — see ADR-001) |
+| EXECUTOR | Final micro-sizing executor ($0.20–$0.85 in the Circuit platform-prompt memory; the repo lanes use $0.20–$0.85 and the active v10 simulator uses 0.05 SOL under 7/12 — see ADR-001) |
 | PAPER | Paper trading agent (Paper BTC/ETH) |
 
 ### Trading Rules (Phase 2)
 
-- Buy only when >=7 of 12 bots vote BUY (min=7, max=10, default=7) — pump.fun rule set, Phase 2 only
-- Skip coins up >100% in the past hour (max_h1_pump_pct=100)
-- Skip coins with liquidity < $50,000 (min_liquidity_usd=50000)
-- Stop loss: sell whole position at -35% from entry (stop_loss_pct=35)
-- Take profit: sell whole position at +50% from entry (take_profit_pct=50)
+**Tightened gate table (OpenBot `paper.toml`; validation, not the live lane):**
+- Buy only when ≥7 of 12 bots vote BUY (default 7; `consensus_bar` min 7, max 12)
+- Skip coins up >100% in the past hour (`max_h1_pump_pct=100`)
+- Skip coins with liquidity < $50,000 (`min_liquidity_usd=50000`)
+- Stop loss −35% / take profit +50% (`stop_loss_pct=35`, `take_profit_pct=50`)
+- 3% risk, max leverage 5, paper-only
+
+**Active lane configs (`lanes/*/lane.json`; $6.00 per lane):**
+- 7/12 consensus (spot lane is 5/12), $0.20–$0.85 per trade
+- −20% stop, 15% trailing from peak, 10% trail trigger, +8% take profit, 160-tick cap
+- 100 bps entry/exit fees + $0.001 flat, 3% risk, max leverage 1–2
+
+**Active v10 simulator (`paper_desk_simulator.py`; $6 default, 0.05 SOL buys):**
+- 7/12, entry 10–72% curve progress, min 15 wallets / 4 buys / 30 holders
+- top 10 ≤ 30%, dev holdings ≤ 15%, −18% stop-loss trigger, 15% trailing from peak
+- stale 90s / dead 240s, rebuys off; staggered ladder opt-in (50% @1.5x, remainder @2.5x)
+
+**Execution checks:**
 - Exit check first every 15min run (exits checked before any entry)
 - Stand-down messages name the active buy filters when nothing qualifies
 
@@ -631,7 +661,8 @@ staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
 
 ## 📐 Parameter reference (paper)
 
-- `paper_run.py` — weights, `CONSENSUS_MIN = 5`, trend staleness, state writer
+- `paper_run.py` — legacy 12-bot runner, `CONSENSUS_MIN = 5`, trend staleness, state writer
+- `run_paper.py` — 4-lane runner; reads `lanes/*/lane.json` (7/12, spot 5/12, $6/lane, $0.20–$0.85)
 - `lyta-grok-desk/trading_desk.py` — P&L metrics
 - `docs/PAPER_PARAMS.md` — full table + validation (Ticks 1–358, win-rate 34.2%,
   expectancy −0.94, 202 trades, max drawdown 91.37%)
@@ -641,8 +672,9 @@ staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
 ## 📊 Phase 2 status
 
 - **Ready, but not live.** Pump.fun adapter (`pumpfun_adapter.py`), config
-  (`config/pumpfun_desk_config.txt`), docs (`docs/PHASE2.md`), and simulator
-  (`pumpfun_desk_simulator.py`) are all in place and verified.
+  (`config/pumpfun_desk_config.txt`), docs (`docs/PHASE2.md`), the 4-lane pass
+  (`run_paper.py` + `lanes/*/lane.json`), and the simulator
+  (`paper_desk_simulator.py`) are all in place and verified.
 - Say `pumpfun` to activate Phase 2 — it will stay **paper-only** until you give the
   explicit go. No wallet import. No signing. No live trades. Telegram OFF.
 
@@ -654,8 +686,9 @@ The active `paper_desk_simulator.py` does not implement this. The legacy
 `pumpfun_desk_simulator.py` is the only file with `TelegramAlert`; it is the
 100x / 600-SOL comparison adapter, not the active 7/12 / 0.05 SOL lane.
 
-Every Phase 2 agent uses `deps = ["telegram:alert"]` so any signal, entry, stop
-loss, take profit, or stand-down emits a Telegram alert.
+The legacy adapter's agents use `deps = ["telegram:alert"]` so any signal, entry, stop
+loss, take profit, or stand-down emits a Telegram alert. The active lane keeps
+Telegram OFF (`TELEGRAM_ALERTS = False` in `lyta-grok-desk/trading_desk.py`).
 
 The `TelegramAlert` class in `pumpfun_desk_simulator.py` provides:
 - `alert(message, level)` — general alert (logged locally, pushed to Telegram)

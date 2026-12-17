@@ -53,6 +53,7 @@ from consensus_aggregator import (ConsensusAggregator, Signal, VolumeMomentumBot
                                   VolatilityDiscordBot, SocialHypeBot,
                                   build_production_voters,
                                   BASE_CHANGE_BUY)
+from research_gate import check_strategy
 
 # ————————————————————————————————————————————————————————————————————
 # Route C calibration knobs (paper-only)
@@ -722,7 +723,23 @@ def main() -> int:
     if all_closed:
         print(f"  realized P&L : ${sum(x['pnl'] for x in all_closed):+.4f}  | avg/trade ${sum(x['pnl'] for x in all_closed)/len(all_closed):+.4f}")
         print(f"  exit reasons : { {k: sum(1 for x in all_closed if x['exit_reason']==k) for k in sorted(set(x['exit_reason'] for x in all_closed))} }")
-        print(f"  win rate     : {len(sim_won)/max(1,len(sim_closed))*100:.0f}% (simulated pool)")
+        won_all = sum(1 for x in all_closed if x["pnl"] > 0)
+        print(f"  win rate     : {won_all/len(all_closed)*100:.0f}% (all pools)")
+        # Research gate: a profitable handful of paper trades can be luck. The
+        # gate asks whether the closed sample supports a claim of edge at all.
+        # The simulated pool is the calibration set, so its size is the trial
+        # count for the deflated Sharpe ratio.
+        rets = [x["pnl"] / x["notional"] for x in all_closed if x.get("notional", 0) > 0]
+        if len(rets) >= 2:
+            gate = check_strategy(rets, periods_per_year=252, n_trials=max(1, len(sim_candidates)))
+            mtrl = "inf" if gate["min_track_record"] is None else f"{gate['min_track_record']:.0f}"
+            print(f"  research gate: {gate['verdict']} | n={gate['n_obs']} "
+                  f"Sharpe={gate['sharpe']:.2f} t={gate['sharpe_t']:.2f} "
+                  f"PSR={gate['psr']:.0%}"
+                  + (f" DSR={gate['dsr']:.0%}" if gate["dsr"] is not None else "")
+                  + f" MinTRL={mtrl}")
+            for reason in gate["reasons"]:
+                print(f"    - {reason}")
     print("  (zero-burn: no real trades executed, no capital moved)")
     print()
     # verbose log: per-voter votes + per-pair stand-down/entry/exit reasons

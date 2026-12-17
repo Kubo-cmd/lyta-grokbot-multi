@@ -13,14 +13,14 @@ Usage:
 
 Requires: python3, no external deps.
 
-# PHASE 2 ACTIVE — PUMP.FUN MEMECOIN (PAPER ONLY)
-# pumpfun trigger: ACTIVATED. Paper-only trading, no live trades,
-# no wallet import, no signing.
+# PHASE 1 LEGACY — OPENBOT 12-AGENT RUNNER (PAPER ONLY)
+# pump.fun Phase 2 lives in `run_paper.py` + `lanes/*/lane.json` (7/12, spot 5/12).
+# This runner remains the Phase 1 path at 5/12; do not use it as the lane gate.
 # Trading costs: 0.02% fees, 0.05% slippage, fixed gas per trade
 # 12 bots: SCOUT, FILTER, ANALYST, DEV_WATCH, CONVICTION, MOMENTUM,
 #          SCALPER, CONTRARIAN, TREND, RESEARCHER, PORTFOLIO, EXECUTOR
 # Paper pool: $6 (zero-burn; the production preset is $6.00)
-# Session: 60 minutes (Phase 1 completed with $35.10 final capital)
+# Session: 60 minutes (Phase 1 historical final capital $13.67)
 
 """
 from __future__ import annotations
@@ -428,7 +428,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     """Run the paper trading session through the SHARED engine.
 
     OpenBot and Grok-Bot both run the SAME shared PaperDesk:
-      * A3b consensus gate (consent >= 7 AND |combined| >= 0.35)
+      * A3b-style paper-desk run: consensus >= 5 (legacy Phase 1) AND |combined| >= 0.35
       * paper-only capital guard (no real capital)
       * same verbose per-tick stand-down logging (per-bot votes + reasons)
     Only the advisory column differs per desk (OpenBot heuristics here;

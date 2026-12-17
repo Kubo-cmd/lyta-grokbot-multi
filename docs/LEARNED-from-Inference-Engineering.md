@@ -62,7 +62,7 @@ The author's own spec warns that ~60k tokens is too much to feed into an
 agent as a single chunk.
 
 ### What LYTA already does
-- Each of the 14 agents gets its own scoped `PAPER_*.TXT` prompt/JSON.
+- Each of the 12 trading bots gets its own scoped `PAPER_*.TXT` prompt/JSON (plus the paper BTC/ETH agent).
 - Phase-2 has a separate `pumpfun_phase2_adaptation.txt` rather than one
   giant briefing.
 

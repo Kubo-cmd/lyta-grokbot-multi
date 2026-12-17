@@ -1,8 +1,16 @@
-# PAPER_COMPLETE — memecoin grok-bot desk
+# PAPER_COMPLETE — v3 historical design doc
+
+> **Historical v3 (2026-11-02).** Current v10 is paper-only and the repo is public
+> on `phase2-paper`. Current exits are −18% trigger / 15% trailing in
+> `paper_desk_simulator.py` and −20% / 15% / 10% / +8% in `lanes/*/lane.json`.
+> The −35% / +50% below is the tightened OpenBot gate table, not the active lane
+> exit. Treat this as architecture history, not a live configuration.
 
 **This run is observation only. No trades executed.**
 
-**Status:** Local paper freeze. **Not live. Not published.** Active restore target is Tightened **7/12** (STOP_LOSS=0.35, TAKE_PROFIT=0.50, skip >100% 1h, liquidity ≥ $50k). The v3 freeze list below is historical.
+**Status at the time:** Local paper freeze, not live, not published. Current active
+restore target is Tightened **7/12** (`stop_loss_pct` 35, `take_profit_pct` 50,
+skip >100% 1h, liquidity ≥ $50k). The v3 freeze list below is historical.
 
 ## Council
 
@@ -11,43 +19,49 @@
 
 ## Frozen rules (Paper Observer v3 — the "bet" for the grokbot trading desk)
 
-- Continuous screening (NO fixed 15-min cycle)
-- LONG-only (No short positions)
-- Entry window: 8%–70% bonding-curve progress
-- Minimum activity: 15 unique wallets / 3 buys / 30 holders
-- Concentration: top 10 ≤ 30%
-- Developer holdings: ≤ 15%
-- Rebuys: off
-- Exits: 50% at 2x, 100% remainder at 3x
-- Trailing exit: 2.5x after 15% drawdown
-- Stop-loss: 0.10x (−90%) — TRIGGER ONLY, not a guaranteed loss cap
-- Stale/dead exits: 120s / 300s
-- Hold through PumpSwap graduation: yes
-- Slippage: 15% entry / 5% exit
-- Mint/freeze authority revoked: required
-- Risky extensions: blocked
-- Max pool fee: 4%
-- Trading hours: 24/7
-- Session P&L limits: off
-- User paper capital $6 · 3% risk · margin $0.20–$0.85 · 5x cap · paper-only
+| Rule | v3 (historical) | Current v10 |
+|---|---|---|
+| Continuous screening | yes | yes |
+| LONG-only | yes | yes |
+| Entry window | 8%–70% curve progress | 10%–72% |
+| Minimum activity | 15 wallets / 3 buys / 30 holders | 15 wallets / 4 buys / 30 holders |
+| Concentration | top 10 ≤ 30% | top 10 ≤ 30% |
+| Developer holdings | ≤ 15% | ≤ 15% |
+| Rebuys | off | off |
+| Exits | 50% at 2x, 100% remainder at 3x | staggered opt-in 50% @1.5x + remainder @2.5x |
+| Trailing exit | 2.5x after 15% drawdown | 15% trailing from peak |
+| Stop-loss | 0.10x (−90%) trigger only | 0.82x (−18%) trigger only |
+| Stale/dead exits | 120s / 300s | 90s / 240s |
+| Hold through graduation | yes | yes |
+| Slippage | 15% entry / 5% exit | 15% entry / 5% exit |
+| Mint/freeze authority revoked | required | required |
+| Risky extensions | blocked | blocked |
+| Max pool fee | 4% | 4% |
+| Trading hours | 24/7 | 24/7 |
+| Session P&L limits | off | off |
+| User paper capital / risk / sizing | $6 · 3% · $0.20–$0.85 · 5x · paper-only | $6 default · 3% · 0.05 SOL (v10) or $0.20–$0.85 (lanes) · paper-only |
 
-## What "done" is
+## What "done" was
 
-The grokbot trading desk memecoin strategy is **paper-complete** on this machine:
+The v3 desk was **paper-complete on this machine**:
 
 - `paper_desk_simulator.py` — Paper Observer v3 simulator (continuous screening, long-only)
-paper_desk_simulator.py — 12-agent spot trading simulator (preserved, not active)
 - `STRATEGY_FINALIZE.md` — the "bet" document
 - Paper prompts under `lyta-grok-desk/` (Paper paper, paper/paper, paper exit prompts)
 
 ## What "done" is not
 
-- Not a money-maker. Early paper results: **2 closed positions, both losses, −0.030125731 SOL (−30.55%)** realized. Both closed on the `bc_drop` rule, not the 0.10x stop-loss.
-- Not open-sourced. Remote `origin` is **PRIVATE** `Kubo-cmd/lyta-grokbot-multi`. Do not push. `LICENSE` is MIT text tracked in this private tree — unpublished; do not treat as a public OSS grant.
-- Not Pelosi copytrading. Not forex. Those are **PARKED**.
-- 2 positions is **below the 20-position evidence floor**. We are leaving v3 unchanged while gathering a larger sample. Fine-tuning decisions will be made after we reach the evidence floor.
+- Not a money-maker. Early v3 paper results: **2 closed positions, both losses,
+  −0.030125731 SOL (−30.55%)** realized. Both closed on the `bc_drop` rule, not the
+  0.10x stop-loss.
+- At the time this doc was written, `origin` was private. The repository is now
+  public (MIT) on `phase2-paper`; the MIT text is tracked and applicable.
+- Not Pelosi copytrading. Not forex. Those remain **PARKED**.
+- 2 positions is **below the 20-position evidence floor**. The v3 version was left
+  unchanged while gathering a larger sample. Fine-tuning decisions were made later
+  in v10/lanes.
 
-## Next (pending approval)
+## Next at the time
 
 1. Extended paper run: gather 20+ positions before any fine-tuning
 2. After paper window: compare rejection gates, exit reasons, and realized results
@@ -59,4 +73,4 @@ artifact_sha256: `dfa1018366e516024f4cfd07d711a9f8528c04f7f645b9504c29e2cf9fe7e3
 
 cost_usd: 0.00
 
-EVIDENCE PENDING — PATTERN NOT YET ESTABLISHED.
+EVIDENCE PENDING — PATTERN NOT YET ESTABLISHED (historical v3)

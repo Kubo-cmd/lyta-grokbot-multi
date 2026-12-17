@@ -25,7 +25,7 @@
 | Top contributor | Kubo-cmd (88 contributions) |
 
 The GitHub default branch was switched to `phase2-paper` on 2026-12-17 so the
-public page shows the current 369-test pass. `main` remains the older
+public page shows the current 398-test pass. `main` remains the older
 snapshot; fast-forwarding it requires an explicit merge/go. This branch was
 pushed to `origin` (includes `e08383f`, `136fa1d`, and this docs update).
 The `gh` description above is the repo metadata. Canonical name: **LYTA
@@ -39,10 +39,11 @@ the Phase 2 market. The About field was updated 2026-12-16 to this name.
 | Verified results | `RESULTS.md` | What was run, what it does not claim |
 | Safety/freeze rules | `GOVERNANCE.md`, `FREEZE_LOCK.md` | Approval gate; historical freeze record |
 | Quick start | `GET_STARTED.md` | Circuit prompt + local simulator |
-| Active paper desk | `paper_desk_simulator.py` | Frozen 7/12, 0.05 SOL Phase 2 desk |
+| Active paper desk | `paper_desk_simulator.py` | Frozen 7/12, 0.05 SOL Phase 2 desk; −18% trigger / 15% trailing; tightened gates 35%/50 |
+| 4-lane paper runner | `run_paper.py` + `lanes/*/lane.json` | 7/12 (spot 5/12), $6/lane, $0.20–$0.85, −20%/15%/10%/+8% |
 | Gate demo | `consensus_aggregator.py` | QUALIFIED BUY only on scan #3 |
 | Fair-value replay | `paper_fair_value.py` | Deterministic replay (`--demo`) |
-| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` → 369 passed |
+| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` → 398 passed (380 + 18) |
 | CI | `.github/workflows/ci.yml` | tests + guard + x20 + secret scan + proof-gates |
 | Research matrix | `research/x20/` | 20 rows / 10 sources, `make research-x20` |
 | Research notes | `research/notes/` | Claim checks (RGK, PMetaTrader, Athrix, Frogify/Stanford) |
