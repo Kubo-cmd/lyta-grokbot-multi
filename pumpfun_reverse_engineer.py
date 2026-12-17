@@ -331,7 +331,7 @@ def run_reverser(limit: int = 8, verbose: bool = True):
 # ---------------------------------------------------------------------------
 # Deterministic paper document writer (reverse-engineer evidence pack)
 # ---------------------------------------------------------------------------
-DOC_DIR = os.path.join(REPO, "pumpfun_reverse_output")
+DOC_DIR = os.path.join(REPO, "research/artifacts")
 
 
 def _write_doc(rows: list, as_of: str) -> str:
@@ -349,7 +349,7 @@ def _write_doc(rows: list, as_of: str) -> str:
         "as_of": as_of,
         "zero_burn": True,
         "capital_rule": "no capital, no trades, observation only",
-        "source": "pumpfun_reverse_output",
+        "source": "research/artifacts",
         "candidate_count": len(rows),
         "rows": rows,
         "surviving_candidates": len(passes),

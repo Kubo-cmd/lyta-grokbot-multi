@@ -82,7 +82,7 @@ The post is a **marketing summary**, not a spec. It does not include the actual 
 
 | 0xGenAi juror | Closest repo component | Honest status |
 |---|---|---|
-| 1. Deployer | `pumpfun_guardian.py` K5 (`dev_wallet_exit`); `lyta-grok-desk/_devwatch_agent.js` paper check | **Partial / data gap.** Rule exists, but the feed never populates the flag: 64/64 candidates in `pumpfun_guardian_results_20261127T224544Z.json` have `dev_wallet_exit: false`. `_devwatch_agent.js` is a paper check, not a production agent. |
+| 1. Deployer | `pumpfun_guardian.py` K5 (`dev_wallet_exit`); `lyta-grok-desk/_devwatch_agent.js` paper check | **Partial / data gap.** Rule exists, but the feed never populates the flag: 64/64 candidates in `research/artifacts/pumpfun_guardian_results_20261127T224544Z.json` have `dev_wallet_exit: false`. `_devwatch_agent.js` is a paper check, not a production agent. |
 | 2. Pool | `LiquidityHealthBot` (`consensus_aggregator.py:101-118`) | **Partial.** Liquidity, fee and age only; no LP lock/unlock, no pool-state check. |
 | 3. Sell test | `ExitRiskBot` (`consensus_aggregator.py:206-247`) | **Partial.** Slippage/wash/net-sells checks; no explicit pre-trade “can a buy be sold” test or fill simulation. |
 | 4. Snipers | `AgeSniperRiskBot` (`consensus_aggregator.py:188-205`) | **Good.** Uses `sniper_suction_index`; this is the closest match to the 31%-of-supply example. |
@@ -158,7 +158,7 @@ This is not a proxy for missing data; it is a rewrite of data that was present. 
 
 ### 3. `pumpfun_guardian.py` K5 is armed but cannot fire
 
-`pumpfun_guardian.py` has a deployer-watch rule keyed on `dev_wallet_exit`, but the field is never produced by the feed. In `pumpfun_guardian_results_20261127T224544Z.json`, all 64 candidates have `dev_wallet_exit: false`. The 0xGenAi 05:31 anecdote (deployer moves 18% of supply to a fresh wallet) is exactly this event. The rule exists; the data does not. A wallet/transfer feed is the missing piece, not another bot.
+`pumpfun_guardian.py` has a deployer-watch rule keyed on `dev_wallet_exit`, but the field is never produced by the feed. In `research/artifacts/pumpfun_guardian_results_20261127T224544Z.json`, all 64 candidates have `dev_wallet_exit: false`. The 0xGenAi 05:31 anecdote (deployer moves 18% of supply to a fresh wallet) is exactly this event. The rule exists; the data does not. A wallet/transfer feed is the missing piece, not another bot.
 
 ### 4. There is no append-only decision journal
 

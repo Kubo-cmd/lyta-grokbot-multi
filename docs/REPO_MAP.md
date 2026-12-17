@@ -3,7 +3,7 @@
 > Paper-only throughout. This map says where things belong so the repo root
 > stops reading like a dump of every run. **No file moves happen without
 > a reference search** (`pumpfun_guardian.py` writes guardian results by path,
-> `SKILL.md` and the nightclose JSON reference `pumpfun_reverse_output/` paths,
+> SKILL.md and the nightclose JSON reference `research/artifacts/` paths,
 > and docs/tests link many filenames directly).
 
 ## External repo snapshot (2026-12-17)
@@ -63,15 +63,20 @@ the Phase 2 market. The About field was updated 2026-12-16 to this name.
 
 Root-level seed CSVs (`seed*_v10.csv`, `v10_tuning_baseline.csv`), guardian
 result dumps (`pumpfun_guardian_results_*.json`), and reverse-engineer rounds
-(`pumpfun_reverse_output/round_*.json`) are **tracked historical outputs**.
+(`research/artifacts/round_*.json`) are **tracked historical outputs**.
 They are evidence for past runs, not entrypoints. New dumps of these shapes
 are now git-ignored (see `.gitignore`); summaries belong in `research/notes/`.
 
-**Deferred move:** relocating these outputs under `research/artifacts/` is a
-separate follow-up PR. It needs a full reference update first — code
-(`pumpfun_guardian.py` `DATA_DIR` writes, `pumpfun_paper_gate.py` wire paths),
-`SKILL.md`, nightclose JSON `source_file` fields, docs, and tests — then
-`make tests` green. Labeling them here (done) precedes moving them.
+## Where they live now
+
+- Guardian results: `research/artifacts/pumpfun_guardian_results_<run_id>.json`
+- Reverse rounds: `research/artifacts/round_<ts>.json`
+- Seed/tuning CSVs: `research/artifacts/seed*_v10.csv`, `v10_tuning_baseline.csv`
+
+The paths are referenced by `pumpfun_guardian.py`, `pumpfun_reverse_engineer.py`,
+`pumpfun_phase2_reverse.py`, `pumpfun_paper_gate.py`, `SKILL.md`, the nightclose
+JSONs, and `tests/test_guardian_cli.py`. Keep new dumps in `research/artifacts/`
+or ignored locations; summarize in `research/notes/`.
 
 ## Local-only (ignored, never commit)
 

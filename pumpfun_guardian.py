@@ -20,7 +20,7 @@ Guardian rules (derived from the Phase-2 freeze findings + zostaff 2026 news):
 Paper-only default.  --live refuses unless all of these env keys are set:
   PUMPFUN_API_KEY, DEXSCREENER_API_KEY, GECKO_TERMINAL_API_KEY, BIRDEYE_API_KEY
 
-Output: print + JSON file (<run_id>_guardian_results.json) for the ledger.
+Output: print + JSON file (research/artifacts/pumpfun_guardian_results_<run_id>.json) for the ledger.
 """
 from __future__ import annotations
 
@@ -37,6 +37,7 @@ CONSENT_CEILING = 7           # observed loose-floor ceiling (V1/V2) -> hard sta
 SIGNAL_GATE = 0.35            # |score| >= gate to stay alive to fill stage
 LIQ_RATIO = 2.0               # liquidity must be >= 2.0 x vol24h else hidden_liquidity
 DATA_DIR = os.path.dirname(os.path.abspath(__file__))
+ARTIFACT_DIR = os.path.join(DATA_DIR, "research/artifacts")
 
 
 @dataclass(frozen=True)
@@ -273,7 +274,8 @@ class Guardian:
 
     def save(self, out: dict, path: str | None = None) -> str:
         if path is None:
-            path = f"{DATA_DIR}/pumpfun_guardian_results_{out['run_id']}.json"
+            path = f"{ARTIFACT_DIR}/pumpfun_guardian_results_{out['run_id']}.json"
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(out, fh, indent=2)
         return path

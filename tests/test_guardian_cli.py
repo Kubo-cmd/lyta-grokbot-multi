@@ -16,6 +16,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 GUARDIAN = REPO / "pumpfun_guardian.py"
+ARTIFACTS = REPO / "research/artifacts"
 LIVE_KEYS = (
     "PUMPFUN_API_KEY",
     "DEXSCREENER_API_KEY",
@@ -36,7 +37,7 @@ def _clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
 
 def _run_cli(args: list[str], tmp_path: Path, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     """Run the guardian CLI and remove any results JSON it writes into the repo."""
-    before = {p.name for p in REPO.glob("pumpfun_guardian_results_*.json")}
+    before = {p.name for p in ARTIFACTS.glob("pumpfun_guardian_results_*.json")}
     try:
         return subprocess.run(
             [sys.executable, str(GUARDIAN), *args],
@@ -48,8 +49,8 @@ def _run_cli(args: list[str], tmp_path: Path, extra_env: dict[str, str] | None =
             check=False,
         )
     finally:
-        for name in {p.name for p in REPO.glob("pumpfun_guardian_results_*.json")} - before:
-            (REPO / name).unlink(missing_ok=True)
+        for name in {p.name for p in ARTIFACTS.glob("pumpfun_guardian_results_*.json")} - before:
+            (ARTIFACTS / name).unlink(missing_ok=True)
 
 
 def test_cli_live_refuses_without_keys(tmp_path: Path) -> None:

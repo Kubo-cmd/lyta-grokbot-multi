@@ -5,7 +5,7 @@ description: Zero-burn paper-only Phase 2 workflow for lyta-grokbot-multi pump.f
 
 # Pump.fun Phase 2 paper workflow (zero-burn)
 
-All runs here are observation only. No trades executed. Do not switch to live. Keep results in `pumpfun_pipeline_output/state.json`, `pumpfun_reverse_output/*.json`, `pumpfun_gate_output/*.json`, and wrap with `pumpfun_nightclose_<ts>.json`.
+All runs here are observation only. No trades executed. Do not switch to live. Keep results in `pumpfun_pipeline_output/state.json`, `research/artifacts/*.json`, `pumpfun_gate_output/*.json`, and wrap with `pumpfun_nightclose_<ts>.json`.
 
 ## Phase 2 sequence (in order)
 
@@ -14,10 +14,10 @@ All runs here are observation only. No trades executed. Do not switch to live. K
    - Seeded fallback to `pumpfun` holds when `pumpfun_desk_simulator` adapter fails.
 
 2. **Reverse engineer** — `python pumpfun_reverse_engineer.py --verbose`
-   - Live DexScreener feed via `pumpfun_desk_simulator`; writes `pumpfun_reverse_output/round_<TS>.json`.
+   - Live DexScreener feed via `pumpfun_desk_simulator`; writes `research/artifacts/round_<TS>.json`.
    - Reads: `candidate_count`, `rows`, `surviving_candidates`, `stand_downs`, `pass_band`.
 
-3. **Paper gate** — `python pumpfun_paper_gate.py` (on every reverse JSON found in `pumpfun_reverse_output/`)
+3. **Paper gate** — `python pumpfun_paper_gate.py` (on every reverse JSON found in `research/artifacts/`)
    - A3b gate: `consent >= 8 AND |combined_score| >= 0.35` => only then `ADVANCE`; else `STAND DOWN`.
    - Write consolidated result to `pumpfun_gate_output/latest_gate.json`.
 

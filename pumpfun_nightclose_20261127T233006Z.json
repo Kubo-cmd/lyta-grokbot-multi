@@ -161,23 +161,23 @@
   },
   "reverse_engineer": [
     {
-      "file": "round_20261125T234937Z.json",
+      "file": "research/artifacts/round_20261125T234937Z.json",
       "size": 57563
     },
     {
-      "file": "round_20261125T234955Z.json",
+      "file": "research/artifacts/round_20261125T234955Z.json",
       "size": 57610
     },
     {
-      "file": "round_20261127T220311Z.json",
+      "file": "research/artifacts/round_20261127T220311Z.json",
       "size": 75940
     },
     {
-      "file": "round_20261127T230212Z.json",
+      "file": "research/artifacts/round_20261127T230212Z.json",
       "size": 19079
     },
     {
-      "file": "round_20261127T232901Z.json",
+      "file": "research/artifacts/round_20261127T232901Z.json",
       "size": 17005
     }
   ],
@@ -186,23 +186,23 @@
     "gate_json": "pumpfun_gate_output/latest_gate.json",
     "reverse_pack": [
       {
-        "file": "round_20261125T234937Z.json",
+        "file": "research/artifacts/round_20261125T234937Z.json",
         "size": 57563
       },
       {
-        "file": "round_20261125T234955Z.json",
+        "file": "research/artifacts/round_20261125T234955Z.json",
         "size": 57610
       },
       {
-        "file": "round_20261127T220311Z.json",
+        "file": "research/artifacts/round_20261127T220311Z.json",
         "size": 75940
       },
       {
-        "file": "round_20261127T230212Z.json",
+        "file": "research/artifacts/round_20261127T230212Z.json",
         "size": 19079
       },
       {
-        "file": "round_20261127T232901Z.json",
+        "file": "research/artifacts/round_20261127T232901Z.json",
         "size": 17005
       }
     ]
