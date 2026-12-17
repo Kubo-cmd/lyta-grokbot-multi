@@ -15,6 +15,7 @@ trading desk built on OpenBot (local agent execution) + Grok Bot (server router)
 | [`GO_LIVE_GATE.md`](GO_LIVE_GATE.md) | Conjunction of evidence bits before any mainnet conversation |
 | [`MULTI_VERSION_REPORT.md`](MULTI_VERSION_REPORT.md) | Version comparison (v2/v3/v9/v10) |
 | [`comparison_showcase.md`](comparison_showcase.md) | Comparison framework showcase |
+| [`PITCALL_REFERENCE.md`](PITCALL_REFERENCE.md) | External voice-first paper-desk reference: verified scope, reusable patterns, what not to copy |
 
 ## 🔬 Research target (x20, read-only)
 
