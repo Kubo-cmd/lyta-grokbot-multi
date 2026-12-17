@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lyta-run.sh — zero-burn health check for the LYTA Grok Desk repo.
+# lyta-run.sh — zero-burn health check for the LYTA Trading Desk repo.
 # Runs the real chain (no mocks, no stubs) and reports actual output+timing.
 # Safe to re-run: fully deterministic paper path, idempotent.
 set -u

@@ -1,7 +1,7 @@
 import type { RunFunction, AgentContext } from "paper:sdk";
 import { tallyVotes, type Vote } from "./consensus";
 
-// === LYTA GrokBot Multi — 12-Agent Desk (Micro Capital Edition) ===
+// === LYTA Trading Desk — 12-Agent Desk (Micro Capital Edition) ===
 // Designed for tiny starting budgets ($2–$6 paper on Paper Papertrade).
 // Extremely conservative sizing + heavy logging so you can watch exactly what happens.
 
@@ -103,7 +103,7 @@ function decideAction(bot: BotProfile, market: MarketState): { shouldOpen: boole
 
 export const run = async (agent: any) => {
   // === MICRO CAPITAL SAFETY LAYER ===
-  await agent.log("=== LYTA GrokBot Multi (12-agent desk) — PAPER TRADING mode on Paper Papertrade | Tiny $2-$6 capital | Survival + observation first ===");
+  await agent.log("=== LYTA Trading Desk (12-agent desk) — PAPER TRADING mode on Paper Papertrade | Tiny $2-$6 capital | Survival + observation first ===");
 
   // Try to read real Papertrade balance
   let collateral = 0;

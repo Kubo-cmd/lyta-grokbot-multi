@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LYTA Grok Desk — Paper Observer Simulator
+LYTA Trading Desk — Paper Observer Simulator
 Exact match to the Builder's active Paper bot, "Lyta-grok Paper Copy."
 
 This is the BET for the grokbot trading desk goal:
@@ -168,7 +168,7 @@ CONFIG = load_config()
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     """Parse CLI arguments for configuration overrides."""
     parser = argparse.ArgumentParser(
-        description="LYTA Grok Desk — Paper Observer Simulator (config v3 + opt-in perimeters)",
+        description="LYTA Trading Desk — Paper Observer Simulator (config v3 + opt-in perimeters)",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
@@ -895,7 +895,7 @@ if __name__ == "__main__":
 
     # ── Parse CLI arguments for configuration (A/B test support) ──────────────
     parser = argparse.ArgumentParser(
-        description="LYTA Grok Desk — Paper Observer Simulator (config v3 + opt-in perimeters)",
+        description="LYTA Trading Desk — Paper Observer Simulator (config v3 + opt-in perimeters)",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 

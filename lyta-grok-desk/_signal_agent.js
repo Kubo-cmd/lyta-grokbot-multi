@@ -1,6 +1,6 @@
 // Paper SDK ambient declarations (resolved by Paper runtime at load time)
 /// <reference path="paper.d.ts" />
-// === LYTA GrokBot Signal Agent ===
+// === LYTA Trading Desk Signal Agent ===
 // Scans for incoming opportunities: new market signals, trending tokens,
 // unusual momentum, and feeds signals to the desk.
 // Pure research — never calls positions.open.

@@ -2,7 +2,7 @@ Copy and paste this entire prompt into Paper AI / the Builder as a follow-up:
 
 ---
 
-This is a follow-up to lyta-grok-desk-pumpfun (Phase 2 of the LYTA Pump.fun Grok Bot Trading Desk project).
+This is a follow-up to lyta-grok-desk-pumpfun (Phase 2 of the LYTA Trading Desk (pump.fun) project).
 
 Current state: The desk pulls pump.fun launches via DEX Screener, scores on is_pump / analyst_score / rug_risk / liquidity, runs the 12 bots, and buys when 5+ agree. It uses $1 minimum swaps on simulated 6 USDC and never sells.
 

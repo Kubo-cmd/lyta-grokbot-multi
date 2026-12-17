@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import sys
 from datetime import datetime
+from pathlib import Path
 
 REPO_ROOT = str(Path(__file__).resolve().parent)
 if REPO_ROOT not in sys.path:
@@ -462,4 +463,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-from pathlib import Path

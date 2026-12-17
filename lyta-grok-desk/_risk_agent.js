@@ -1,6 +1,6 @@
 // Paper SDK ambient declarations (resolved by Paper runtime at load time)
 /// <reference path="paper.d.ts" />
-// === LYTA GrokBot Risk Agent ===
+// === LYTA Trading Desk Risk Agent ===
 // Stand-down manager. Monitors for instability, low collateral, or consensus
 // collapse. Commands the desk to stand down when risk exceeds thresholds.
 // Never calls positions.open.

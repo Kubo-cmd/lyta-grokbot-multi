@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LYTA GrokBot Multi — Autonomous Multi-Bot Paper Trader
+LYTA Trading Desk — Autonomous Multi-Bot Paper Trader
 
 Open source multi-personality autonomous trader.
 Inspired by:

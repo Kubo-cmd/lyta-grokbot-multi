@@ -1,4 +1,4 @@
-// === LYTA GrokBot Multi — TRENCHER Agent ===
+// === LYTA Trading Desk — TRENCHER Agent ===
 // Trencher: TrenchAI deployment monitor + integration agent
 //
 // Philosophy: TrenchAI is an AI-native trading terminal with 5-agent pipeline

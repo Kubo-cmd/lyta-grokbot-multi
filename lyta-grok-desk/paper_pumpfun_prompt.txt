@@ -2,7 +2,7 @@ Copy and paste this entire prompt into Paper AI / the Builder:
 
 ---
 
-This is Phase 2: Pump.fun memecoin adaptation for the LYTA Grok Bot Trading Desk project.
+This is Phase 2: Pump.fun memecoin adaptation for the LYTA Trading Desk project.
 
 Build a 12-bot Grok desk agent for PAPER TRADING pump.fun-style memecoins on the Paper platform.
 

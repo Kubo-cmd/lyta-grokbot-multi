@@ -11,7 +11,7 @@ Workspace target if Paper asks: lyta-grok-desk-paper only.
 BEGIN PASTE
 ================================================================================
 
-This is Phase 1: experimental paper observation for the LYTA Grok bot Trading Desk project.
+This is Phase 1: experimental paper observation for the LYTA Trading Desk project.
 
 CHECK ONLY. Do not build a new workspace. Do not add an agent. Do not rename voters. Do not open a position. Do not snipe. Do not copy whales. Do not deposit. Do not drive a browser. Do not import a wallet. Do not call papertrade.positions.open.
 

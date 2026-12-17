@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LYTA GrokTrading Desk — Trading Desk Dashboard
+LYTA Trading Desk — Trading Desk Dashboard
 ================================================
 Shows the overall summary of the trading desk: bot votes, positions,
 pnl, alerts, and paper capital state.

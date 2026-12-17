@@ -177,7 +177,7 @@ async function sendTelegramAlert(agent, message) {
   }
 }
 var run = async (agent) => {
-  await agent.log("=== LYTA GrokBot Multi (12-agent desk) — Paper Papertrade paper trading | $100 paper capital | Telegram alerts ON ===");
+  await agent.log("=== LYTA Trading Desk (12-agent desk) — Paper Papertrade paper trading | $100 paper capital | Telegram alerts ON ===");
   let collateral = 0;
   try {
     const acct = await agent.papertrade?.account?.retrieve?.();

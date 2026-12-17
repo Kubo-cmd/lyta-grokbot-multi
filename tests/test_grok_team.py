@@ -1,4 +1,4 @@
-"""Tests for the LYTA Grok Bot team layer (lyta-grok-desk/grok_team.py).
+"""Tests for the LYTA Trading Desk team layer (lyta-grok-desk/grok_team.py).
 
 Pure logic + the paper envelope: no live bots, no real money, no API calls.
 Runs standalone:  python3 tests/test_grok_team.py   (exit 0)

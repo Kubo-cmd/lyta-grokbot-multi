@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LYTA Grok Trading Desk — Route C: paper-only calibrated execution
+LYTA Trading Desk — Route C: paper-only calibrated execution
 =================================================================
 This run is observation only. No real trades executed.
 
@@ -36,6 +36,7 @@ Read-only: no wallet, no signing, no live capital — everything is simulated.
 from __future__ import annotations
 
 import json
+import os
 import random
 import sys
 import time

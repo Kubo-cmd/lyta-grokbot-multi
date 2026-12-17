@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LYTA Grok Trading Desk — Paper Trading Runner
+LYTA Trading Desk — Paper Trading Runner
 ==============================================
 Runs a continuous paper trading session and updates the Trading Desk
 in real-time.  Shows a live terminal summary every N seconds, plus

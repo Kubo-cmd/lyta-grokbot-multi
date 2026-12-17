@@ -1,5 +1,5 @@
 """
-LYTA Pump.fun Grok Desk - PumpFunDataAdapter
+LYTA Trading Desk (pump.fun) - PumpFunDataAdapter
 Wires pump.fun /v1/stats candidate data into the 12-bot voting engine.
 """
 from typing import Dict, List, Optional

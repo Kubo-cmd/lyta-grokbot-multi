@@ -1,4 +1,4 @@
-"""LYTA Grok Bot team layer.
+"""LYTA Trading Desk team layer.
 
 Implements the agent-team architecture supported by the public workshop
 evidence (Lauren Tan / SpaceXSI GrokBot crew, retweeted by Yarchi @undefinedKi):

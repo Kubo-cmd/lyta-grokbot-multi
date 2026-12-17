@@ -1,4 +1,4 @@
-// === LYTA GrokBot Multi — DEV_WATCH Agent ===
+// === LYTA Trading Desk — DEV_WATCH Agent ===
 // On-chain wallet monitoring (Hrundel75 rule set): detects dev wallet
 // dumping and triggers stand-down. Monitors on-chain behavior; never opens
 // positions. Stand-down only.
