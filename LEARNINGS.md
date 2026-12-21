@@ -238,3 +238,57 @@ All four "Adoption (paper only)" items from §10 are now in the tree, with regre
 #10's original "no CI" premise is stale (tests/guard/secret-scan landed Dec 6–7). Remaining meaning: replay recorded evidence through consensus → safety → budget → kill with byte-identical goldens for five scenarios, a phase failure-path catalog, a CI proof-gates job, and a conjunctive go-live gate. Live bits (`probe_passed`, chain reader, #8/#9 real inputs, #7 observed accounting, devnet drills) stay **False**. `mainnet_conversation` stays False. No paper-desk threshold change.
 
 **Verification (at that time):** `make tests` **369 passed** (360 in `tests/` + 9); `make proof-gates` goldens OK; safety-module coverage floor ≥80% (ledger 95.9%, replay 96.0%, go-live 100%). Local only; no commit or push until approved. Current suite: 398 passed (380 + 18).
+
+## 13. @lumixsv "leaked Grok Bot prompt" $50 → $4,481.15 post (2026-12-20)
+
+**What it is:** a note tweet claiming a GrokBot prompt said no to almost every coin, ran 8.5 hours on $50, made $4,481.15 by 6:30am, with 17 trades / 16 green / 1 red, 23,278 checks / 23,261 thrown out, 8 agents / 5 gates, a -12% stop / 30% trail after x2 / 60-minute time exit, and a launch carve-out that buys and parks a sell at x18. The post itemizes OSTR (00:45 entry, $124.13 on a $303.33 balance, x18 exit at 00:56, +$2,065.75 after fees, balance $2,369.08) and INSTAR (00:58 stop -$6.83, bought back 26 minutes later, sold 02:24, +$270.69). It also names NIKUMARU (dev rugged before) and EARTH (top 10 owned 72.1%) as no-buys. The linked article is "Grok Bot Trader, Beginner to Pro: 38 Prompts and 9 Lessons on Altcoin Perps" (X article `2129566712299200513`, 2026-12-07); the article page was not extractable. Metrics: 4,146 views / 2 replies / 8 reposts / 68 likes / 36 bookmarks.
+
+**What checks say:**
+
+| Claim | Check | Read |
+|---|---|---|
+| $50 → $4,481.15 | 4481.15 / 50 = **89.623×** = **+8,862.30%** | arithmetic consistent; no ledger |
+| 17 trades / 16 green / 1 red | 16/17 = **94.1176%**; 1/17 = **5.8824%**; 16 + 1 = 17 | internally consistent; one win can dominate |
+| 23,278 checks / 23,261 thrown out | 23,278 − 23,261 = **17 passes**; 23,261/23,278 = **99.927%** thrown out | matches trade count; "checks" undefined |
+| OSTR $124.13 on $303.33 | 124.13 / 303.33 = **40.92%** of balance, not the stated 50% launch size | reserve/definition not explained |
+| OSTR $124.13 × 18 | 124.13 × 18 = **$2,234.34**; gross profit **$2,110.21**; net +$2,065.75 implies **≈$44.46** costs | example reconciles exactly |
+| OSTR balance path | $303.33 − $124.13 + ($2,234.34 − $44.46) = **$2,369.08** | exact |
+| OSTR / INSTAR timelines | 00:45 → 00:56 = **11 min**; 00:58 stop → bought back 26 min → sold 02:24 = **60 min** on the second leg | consistent with the stated exits; the -6.83 stop is not reconcilable without size |
+| 8.5 hours before 06:30 | implies a **~22:00** start | not stated |
+
+The OSTR example is the strongest arithmetic in the post: the x18 target, position, starting balance, implied costs, and ending balance all reconcile. That does not audit the other 14 trades. "8 agents" is not defined as 8 independent models; "5 gates" are criteria, not 8 voters. The launch carve-out is ambiguous: the post says launches skip Trend/Volume and park a sell at x18, but the general exit list also says 30% trail after x2; it does not say whether x18 replaces the trail. The 50% launch sizing is not shown (the example is 40.92% of balance). The article is a "38 Prompts / 9 Lessons" template/funnel; do not paste it.
+
+**What maps onto this repo:** pre-trade dev/holder gates and a launch exception are already the shape of `pumpfun_guardian.py` / `consensus_aggregator.py` / `pumpfun_reverse_engineer.py`. The post's five-gate sequence is a paper-filter idea, not a new edge. Do not change `CONSENSUS_MIN_BOTS` (5) or the freeze lock. The transferable part is a **fill ledger**: entry/exit timestamps, sizes, fees, and a fill path. The repo's guardian journal records decisions, not fills. The OSTR arithmetic can be a ledger test fixture; it does not prove the strategy.
+
+**Verdict:** Observe only. No paper-desk change. Do not paste the article prompt. Do not adopt 16/17 or 89.623× as evidence. Any future "agent stack" note should require model/version, prompt set, vote records, entry/exit prices, sizes, fees, and a public/hashed ledger; without those, a 16/17 claim is a story.
+
+**Repo update:** new `research/notes/2026-12-20-lumixsv-grokbot-prompt-claim.md` (with the exact post text, arithmetic table, gaps, and mapping), notes index row, LEARNINGS §13, GET_STARTED bullet, and `tests/test_lumixsv_note_discoverability.py` (3 tests). No paper code, threshold, freeze-lock, or x20 change.
+
+**Verification:** new tests pass; full `make tests` **405 passed** (399 + 6 new tests across the two 2026-12-20 notes). `git diff --check` clean. Committed on `phase2-paper` and pushed after the suite was green.
+
+## 14. @OLeksa_trader "mom's phone" $40 → $1,186.42 gift-bot post (2026-12-20)
+
+**What it is:** a post claiming a Grok bot started with $40, protected the original stake, compounded free cash toward a phone, hit a $1,150 target, and closed at $1,186.42 with 14 trades / 12 green / 2 stopped at -18%. The first buy was Fireball at $24 / $490K MC; 30% was sold at x2.3; balance snapshots were $143.82 (9:28pm), $486.51 (12:03am), $871.36 (12:38am), then the $1,150 target at 1:12am and final $1,186.42. The post says FOMO has no API, so Pilot on a Mac controls FOMO Family through Chrome; a "Chief of Staff" prepared a command pasted into Blink as `caffeinate -i ./pilot.py -c gift.toml`. It links `http://fomo.family/r/OLEKSA` and an article titled "Trading memecoins + Grok AI = $127,340 (Full Tutorial)" (2026-12-15). Metrics: 1,778 views / 5 replies / 0 reposts / 30 likes / 9 bookmarks.
+
+**What checks say:**
+
+| Claim | Check | Read |
+|---|---|---|
+| $40 → $1,186.42 | 1186.42 / 40 = **29.6605×** = **+2,866.05%** | arithmetic consistent; no ledger |
+| 14 trades / 12 green / 2 at -18% | 12/14 = **85.7143%**; 2/14 = **14.2857%**; 12 + 2 = 14 | internally consistent; sizes/per-trade P&L missing |
+| $1,150 target / $40 | 1150 / 40 = **28.75×** = **+2,775.00%** | target is 28.75× the original stake |
+| Final above target | 1186.42 − 1150 = **$36.42**; 1186.42 / 1150 = **1.03167×** | final is 3.167% above target; trigger/close sequence missing |
+| Balance snapshots | 143.82 → 486.51 = **3.38277×** (+238.277%); 486.51 → 871.36 = **1.79104×** (+79.1042%); 871.36 → 1186.42 = **1.36157×** (+36.1573%) | monotone; intermediate fills missing |
+| Fireball $24; 30% at x2.3 | 30% × $24 = **$7.20**; $7.20 × 2.3 = **$16.56**; gross profit **$9.36**; remaining 70% = **$16.80** | x2.3 is a multiple; no prices/fees |
+| Biggest buy $621 / $40 | **15.525×** the original stake; a -18% stop on $621 would be **−$111.78** | stop sizes unknown |
+| 60% of free cash / original $40 untouched | if only 60% is deployed, 40% stays cash; "compound everything else" is ambiguous | final balance not reconstructible from the rule alone |
+
+The balance snapshots are monotone, but one itemized trade and three snapshots are not a 14-trade ledger. The visible timeline is about 5h11m from deposit to the 1:12am target, not an 8.5-hour run. The exact final exit time is not given. "Grok is the brain, my Mac is the hands" is a human-in-the-loop browser workflow, not a standalone API bot; the prompt, `pilot.py`, `gift.toml`, and Chief of Staff command are not shown. The 60%-of-free-cash rule conflicts with "compound everything else." The -18% stops have no sizes; a -18% stop on $621 is −$111.78, but the two stopped trades may have been smaller. The $1,150 target and $1,186.42 final are close but not identical. The article title's $127,340 and "$1,000 a day" are different marketing claims, not reconciled with this post. `fomo.family/r/OLEKSA` is a referral promo with no disclosed fee/rev-share arrangement.
+
+**What maps onto this repo:** protect-original-capital / compound-excess / hard-target / auto-shutdown is a risk and exit policy, not a signal. The repo's frozen desk uses -35% / +50%; this post uses -18% and a $1,150 portfolio target. Do not change the freeze lock or `CONSENSUS_MIN_BOTS`. A human-in-the-loop browser agent is similar in shape to the repo's `computer-use` / `lyta-grok-desk` automation, but the post is a local pilot script, not the paper desk. The transferable part is a **ledger**: entry/exit times, sizes, fees, gas, and position-level P&L. The repo's guardian journal records decisions; `paper_run.py` / `run_paper.py` produce paper fills. "Dev dumps sold first" is a useful risk idea, but `dev_wallet_exit_from_observed()` only kills on explicit/zero dev holdings; it does not detect a live dump. That remains a research note, not a code change.
+
+**Verdict:** Observe only. No paper-desk change. Do not adopt 12/14 or 29.6605× as evidence. Do not use the referral link or paste the article prompt. Any future "gift bot" / auto-target post should require a fill ledger with timestamps, sizes, entry/exit prices, fees, gas, and position-level P&L; without those, 12/14 is a story.
+
+**Repo update:** new `research/notes/2026-12-20-oleksa-trader-gift-bot-claim.md`, notes index row, LEARNINGS §14, GET_STARTED bullet, and `tests/test_oleksa_trader_note_discoverability.py` (3 tests). No paper code, threshold, freeze-lock, or x20 change.
+
+**Verification:** new tests pass; full `make tests` **405 passed** (399 + 6 new tests across the two 2026-12-20 notes). `git diff --check` clean. Committed on `phase2-paper` and pushed after the suite was green.
