@@ -5,6 +5,7 @@ contradictory checks reject. No default analyst/rug/liquidity scores.
 
 This run is observation only. No trades executed.
 """
+
 from __future__ import annotations
 
 import json

@@ -11,6 +11,7 @@ editor plugins).
 
 No network, no model, no credentials: the guard is a pure policy check.
 """
+
 from __future__ import annotations
 
 import json

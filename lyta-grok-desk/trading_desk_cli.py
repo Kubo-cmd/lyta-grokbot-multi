@@ -56,6 +56,7 @@ else:
 #  create our own fresh desk).
 try:
     import pumpfun_desk_simulator as _pfd
+
     TRADE_DESK = _pfd.TRADE_DESK
 except ImportError:
     if TradingDesk is None:
@@ -91,23 +92,28 @@ def run_html(output_path: str = "trading_desk.html") -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="LYTA Trading Desk — overall summary dashboard"
-    )
+    parser = argparse.ArgumentParser(description="LYTA Trading Desk — overall summary dashboard")
     parser.add_argument(
-        "--interval", "-i", type=float, default=10.0,
+        "--interval",
+        "-i",
+        type=float,
+        default=10.0,
         help="Update interval in seconds (terminal mode)",
     )
     parser.add_argument(
-        "--html", action="store_true",
+        "--html",
+        action="store_true",
         help="Render HTML dashboard instead of terminal",
     )
     parser.add_argument(
-        "--once", action="store_true",
+        "--once",
+        action="store_true",
         help="Print one summary and exit",
     )
     parser.add_argument(
-        "--output", "-o", default="trading_desk.html",
+        "--output",
+        "-o",
+        default="trading_desk.html",
         help="Output HTML file path (with --html)",
     )
     args = parser.parse_args()

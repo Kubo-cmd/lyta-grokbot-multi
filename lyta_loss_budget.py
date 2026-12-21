@@ -7,6 +7,7 @@ This is not lyta_budget.py (latency/cost/pnl taste-and-optimize).
 
 This run is observation only. No trades executed.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -79,9 +80,13 @@ class LossBudget:
         if not mint:
             return OrderVerdict(False, False, "missing_mint", size_lamports, fee_lamports, mint)
         if self.verified_equity_lamports() is None:
-            return OrderVerdict(False, False, "unverified_equity", size_lamports, fee_lamports, mint)
+            return OrderVerdict(
+                False, False, "unverified_equity", size_lamports, fee_lamports, mint
+            )
         if size_lamports <= 0:
-            return OrderVerdict(False, False, "non_positive_size", size_lamports, fee_lamports, mint)
+            return OrderVerdict(
+                False, False, "non_positive_size", size_lamports, fee_lamports, mint
+            )
         if fee_lamports < 0:
             return OrderVerdict(False, False, "negative_fee", size_lamports, fee_lamports, mint)
         trade_cost = size_lamports + fee_lamports
@@ -91,9 +96,13 @@ class LossBudget:
         if mint_exposure > self.limits.per_mint_lamports:
             return OrderVerdict(False, False, "per_mint_cap", size_lamports, fee_lamports, mint)
         if self.total_exposure_lamports() + size_lamports > self.limits.total_exposure_lamports:
-            return OrderVerdict(False, False, "total_exposure_cap", size_lamports, fee_lamports, mint)
+            return OrderVerdict(
+                False, False, "total_exposure_cap", size_lamports, fee_lamports, mint
+            )
         projected_fees = self.fees_lamports + fee_lamports
-        projected_pnl = self.realized_lamports + int(sum(self.unrealized_by_mint.values())) - projected_fees
+        projected_pnl = (
+            self.realized_lamports + int(sum(self.unrealized_by_mint.values())) - projected_fees
+        )
         projected_loss = max(0, -projected_pnl)
         if projected_loss > self.limits.daily_loss_lamports:
             return OrderVerdict(False, False, "daily_loss_cap", size_lamports, fee_lamports, mint)

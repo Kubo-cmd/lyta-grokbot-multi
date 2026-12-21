@@ -1,4 +1,5 @@
 """Guardian K5 derivation and append-only decision journal tests."""
+
 from __future__ import annotations
 
 import json
@@ -66,14 +67,18 @@ def test_guardian_k5_requires_observed_zero_not_missing_or_positive():
 def test_guardian_k5_explicit_flag_wins_over_holdings():
     guard = guardian.Guardian(seed=5)
 
-    explicit_kill = guard.judge(_candidate(
-        dev_wallet_exit=True,
-        dev_holdings=0.05,
-    ))
-    explicit_keep = guard.judge(_candidate(
-        dev_wallet_exit=False,
-        dev_holdings=0.0,
-    ))
+    explicit_kill = guard.judge(
+        _candidate(
+            dev_wallet_exit=True,
+            dev_holdings=0.05,
+        )
+    )
+    explicit_keep = guard.judge(
+        _candidate(
+            dev_wallet_exit=False,
+            dev_holdings=0.0,
+        )
+    )
 
     assert explicit_kill["verdict"] == "KILL"
     assert any("exit-flag" in reason for reason in explicit_kill["reasons"])
@@ -114,8 +119,9 @@ def test_guardian_journal_is_append_only_and_records_seed(tmp_path):
     assert all(line["seed"] == 7 for line in lines)
     assert all(line["paper_only"] is True for line in lines)
     assert all(line["live_mode"] is False for line in lines)
-    assert all({"verdict", "reasons", "dev_holdings", "dev_wallet_exit"}
-              <= set(line) for line in lines)
+    assert all(
+        {"verdict", "reasons", "dev_holdings", "dev_wallet_exit"} <= set(line) for line in lines
+    )
 
     second = guard.run(
         [_candidate(name="C", pair="C/CCC")],
@@ -136,8 +142,7 @@ def test_guardian_journal_creates_parent_directories(tmp_path):
     path = tmp_path / "nested" / "deep" / "guardian.jsonl"
     guard = guardian.Guardian(seed=21)
 
-    out = guard.run([_candidate(name="D", pair="D/DDD")], label="nested",
-                    journal_path=str(path))
+    out = guard.run([_candidate(name="D", pair="D/DDD")], label="nested", journal_path=str(path))
 
     assert path.exists()
     lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
@@ -146,16 +151,24 @@ def test_guardian_journal_creates_parent_directories(tmp_path):
 
 
 def test_guardian_live_refuses_without_keys(monkeypatch):
-    for key in ("PUMPFUN_API_KEY", "DEXSCREENER_API_KEY",
-                "GECKO_TERMINAL_API_KEY", "BIRDEYE_API_KEY"):
+    for key in (
+        "PUMPFUN_API_KEY",
+        "DEXSCREENER_API_KEY",
+        "GECKO_TERMINAL_API_KEY",
+        "BIRDEYE_API_KEY",
+    ):
         monkeypatch.delenv(key, raising=False)
     with pytest.raises(SystemExit):
         guardian.Guardian(seed=1, live=True)
 
 
 def test_guardian_paper_mode_ok_without_keys(monkeypatch):
-    for key in ("PUMPFUN_API_KEY", "DEXSCREENER_API_KEY",
-                "GECKO_TERMINAL_API_KEY", "BIRDEYE_API_KEY"):
+    for key in (
+        "PUMPFUN_API_KEY",
+        "DEXSCREENER_API_KEY",
+        "GECKO_TERMINAL_API_KEY",
+        "BIRDEYE_API_KEY",
+    ):
         monkeypatch.delenv(key, raising=False)
     guard = guardian.Guardian(seed=1)
     assert guard.live is False

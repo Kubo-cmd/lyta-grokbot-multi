@@ -1,4 +1,5 @@
 """Issue #4 — fail closed on mint/pool safety. Fixture-only, not wired."""
+
 from __future__ import annotations
 
 import json

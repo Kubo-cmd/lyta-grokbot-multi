@@ -45,6 +45,7 @@ HERE = str(Path(__file__).resolve().parent)
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
+
 # --- frozen adapter spec (read-only pool + engine wiring) -------------------
 def load_frozen_adapter(adapter_path: str):
     """Load the freeze-locked adapter module from disk (read-only overlay)."""
@@ -57,8 +58,8 @@ def load_frozen_adapter(adapter_path: str):
 
 
 _ADAPTER = load_frozen_adapter(HERE + "/pumpfun_phase2_adapter_ext_run.py")
-POOL = _ADAPTER.pumpfun_candidate_pool()          # frozen 60-candidate pool
-_VOTERS = _ADAPTER.build_voters()                 # frozen 8 distinct production bots
+POOL = _ADAPTER.pumpfun_candidate_pool()  # frozen 60-candidate pool
+_VOTERS = _ADAPTER.build_voters()  # frozen 8 distinct production bots
 
 from consensus_aggregator import ConsensusAggregator
 
@@ -71,9 +72,9 @@ def engine_path(p):
 # ---- variant floors (engine gate knobs, identical to probe generator) -----
 VARIANTS = [
     ("V0  baseline engine (frozen evidence)", 8, 0.35),
-    ("V1  loose floor",                        7, 0.25),
-    ("V2  looser floor",                       6, 0.20),
-    ("V3  tight gate",                         8, 0.50),
+    ("V1  loose floor", 7, 0.25),
+    ("V2  looser floor", 6, 0.20),
+    ("V3  tight gate", 8, 0.50),
 ]
 
 
@@ -83,15 +84,17 @@ def verdicts_for(cons, gate):
     rows = []
     for p in POOL:
         r = agg.consensus(engine_path(p), narrative="")
-        rows.append({
-            "name": p["name"],
-            "roster": len(r.get("signals", [])),
-            "consent": int(r.get("consent", 0) or 0),
-            "score": float(r.get("combined_score", 0.0) or 0.0),
-            "tag": r.get("tag", ""),
-            "qualified": bool(r.get("qualified", False)),
-            "decision": r.get("decision", "standby"),
-        })
+        rows.append(
+            {
+                "name": p["name"],
+                "roster": len(r.get("signals", [])),
+                "consent": int(r.get("consent", 0) or 0),
+                "score": float(r.get("combined_score", 0.0) or 0.0),
+                "tag": r.get("tag", ""),
+                "qualified": bool(r.get("qualified", False)),
+                "decision": r.get("decision", "standby"),
+            }
+        )
     return rows
 
 
@@ -103,15 +106,24 @@ def section(label, cons, gate, rows):
         f"   candidates screened : {len(rows)}   gate_qualified : {len(qualified)}   stand-down: {len(stand)}",
     ]
     if stand:
-        lines += [f"     stand-down  {r['name']:14} consent={r['consent']}/{r['roster']} (min {cons}) score={r['score']:+.3f} tag={r['tag']}" for r in stand]
+        lines += [
+            f"     stand-down  {r['name']:14} consent={r['consent']}/{r['roster']} (min {cons}) score={r['score']:+.3f} tag={r['tag']}"
+            for r in stand
+        ]
     if qualified:
-        lines += [f"     >>> qualified {r['name']:14} consent={r['consent']}/{r['roster']} (min {cons}) score={r['score']:+.3f} tag={r['tag']}" for r in qualified]
+        lines += [
+            f"     >>> qualified {r['name']:14} consent={r['consent']}/{r['roster']} (min {cons}) score={r['score']:+.3f} tag={r['tag']}"
+            for r in qualified
+        ]
     return lines
 
 
 def run_probe():
     """Full frozen round-12 probe log, byte-for-byte identical format."""
-    out = [f"FILTER-SENSITIVITY PROBE (observation only, zero-burn): {len(POOL)} deterministic pump.dev-format candidates (offline)", ""]
+    out = [
+        f"FILTER-SENSITIVITY PROBE (observation only, zero-burn): {len(POOL)} deterministic pump.dev-format candidates (offline)",
+        "",
+    ]
     for label, cons, gate in VARIANTS:
         out += section(label, cons, gate, verdicts_for(cons, gate))
         out.append("")
@@ -119,16 +131,25 @@ def run_probe():
 
 
 def build_parser():
-    p = argparse.ArgumentParser(prog="phase2_local_simulator.py",
-                                description="Phase 2 paper-window simulator (observation only, zero-burn)")
+    p = argparse.ArgumentParser(
+        prog="phase2_local_simulator.py",
+        description="Phase 2 paper-window simulator (observation only, zero-burn)",
+    )
     g = p.add_mutually_exclusive_group()
     g.add_argument("--v0", action="store_true", help="frozen baseline evidence section (8/0.35)")
     g.add_argument("--v1", action="store_true", help="loose floor section (7/0.25)")
     g.add_argument("--v2", action="store_true", help="derived loose-floor paper log (6/0.20)")
     g.add_argument("--v3", action="store_true", help="tight gate section (8/0.50)")
-    g.add_argument("--probe", action="store_true", help="full frozen round-12 probe log (V0+V1+V2+V3 sections)")
+    g.add_argument(
+        "--probe", action="store_true", help="full frozen round-12 probe log (V0+V1+V2+V3 sections)"
+    )
     g.add_argument("--json", action="store_true", help="JSON summary (V2 verdicts) for the desk")
-    p.add_argument("--pool", type=int, default=None, help="candidate pool index (unused: frozen pool kept read-only)")
+    p.add_argument(
+        "--pool",
+        type=int,
+        default=None,
+        help="candidate pool index (unused: frozen pool kept read-only)",
+    )
     p.add_argument("--out", metavar="PATH", help="write the probe log to PATH")
     return p
 
@@ -144,8 +165,8 @@ def main(argv=None):
             "pool": f"{len(POOL)} deterministic pump.dev-format candidates (frozen adapter pool)",
             "floor": "V2 derived: CONSENSUS_MIN=6, SIGNAL_GATE=0.20",
             "engine": "ConsensusAggregator (8 DISTINCT deterministic bots: 5 heuristics + "
-                      "momentum + age/sniper-risk + exit-risk), "
-                      "qualified <=> (consent >= CONSENSUS_MIN) AND (|combined_score| >= SIGNAL_GATE)",
+            "momentum + age/sniper-risk + exit-risk), "
+            "qualified <=> (consent >= CONSENSUS_MIN) AND (|combined_score| >= SIGNAL_GATE)",
             "verdicts": [
                 {
                     "name": r["name"],
@@ -156,7 +177,8 @@ def main(argv=None):
                     "qualified": r["qualified"],
                     "tag": r["tag"],
                     "decision": r["decision"],
-                } for r in rows
+                }
+                for r in rows
             ],
         }
         print(json.dumps(doc, indent=2))
@@ -176,7 +198,9 @@ def main(argv=None):
         return 0
 
     if args.v0:
-        for line in section("V0  baseline engine (frozen evidence)", 8, 0.35, verdicts_for(8, 0.35)):
+        for line in section(
+            "V0  baseline engine (frozen evidence)", 8, 0.35, verdicts_for(8, 0.35)
+        ):
             print(line)
         return 0
 

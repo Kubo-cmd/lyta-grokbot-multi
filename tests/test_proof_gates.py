@@ -2,6 +2,7 @@
 
 Paper-only. Recorded evidence only. No live execution.
 """
+
 from __future__ import annotations
 
 import json
@@ -32,13 +33,16 @@ def test_five_golden_scenarios_are_named():
     )
 
 
-@pytest.mark.parametrize("name", [
-    "stand_down_weak_tape",
-    "observe_qualified_no_fill",
-    "budget_loss_stand_down",
-    "recon_mismatch_kill",
-    "failed_tx_fee_only",
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "stand_down_weak_tape",
+        "observe_qualified_no_fill",
+        "budget_loss_stand_down",
+        "recon_mismatch_kill",
+        "failed_tx_fee_only",
+    ],
+)
 def test_replay_byte_identical_to_golden(name):
     path = GOLDEN_DIR / f"{name}.json"
     assert path.is_file(), path
@@ -101,7 +105,6 @@ def test_cli_check_and_write_goldens(tmp_path):
     assert check_goldens(dest) == 1
     with pytest.raises(KeyError):
         replay_scenario("not-a-scenario")
-
 
 
 def test_replay_packet_kill_on_mismatch():

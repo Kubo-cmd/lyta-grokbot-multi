@@ -27,6 +27,7 @@ Run:
     python3 pumpfun_pipeline.py --streams  # emit raw candidate stream only
                                              # (skip consensus for data checks)
 """
+
 from __future__ import annotations
 
 import argparse
@@ -102,8 +103,13 @@ def _sanitize(obj):
     if isinstance(obj, (list, tuple)):
         return [_sanitize(v) for v in obj]
     if isinstance(obj, Signal):
-        return {"name": obj.name, "kind": obj.kind, "score": obj.score,
-                "tag": obj.tag, "evidence": obj.evidence}
+        return {
+            "name": obj.name,
+            "kind": obj.kind,
+            "score": obj.score,
+            "tag": obj.tag,
+            "evidence": obj.evidence,
+        }
     if isinstance(obj, (str, int, float, bool)) or obj is None:
         return obj
     if isinstance(obj, (set, frozenset)):
@@ -115,7 +121,7 @@ def _sanitize(obj):
 
 
 def _seen(c: dict) -> str:
-    return f"{c.get('dexId','')}|{c.get('asset','')}"
+    return f"{c.get('dexId', '')}|{c.get('asset', '')}"
 
 
 # ── Public candidate pipeline ──────────────────────────────────────────────
@@ -160,10 +166,7 @@ class CandidatePipeline:
                 continue
             self.state["seen_ids"].add(cid)
             # keep watchlist bounded & free of duplicates
-            self.state["watchlist"] = [
-                x for x in self.state["watchlist"]
-                if _seen(x) != cid
-            ]
+            self.state["watchlist"] = [x for x in self.state["watchlist"] if _seen(x) != cid]
             self.state["watchlist"].append(self._as_record(c))
             new.append(c)
         if new:
@@ -184,8 +187,8 @@ class CandidatePipeline:
         """3-question x-ray + 8-distinct-bot consensus -> verdict record."""
         rnd = self.round_num
         ts = _now()
-        row = _rea.verdict_for(c)          # 3-question x-ray
-        pair = round_to_pair(row, ts)      # map to paper-desk schema
+        row = _rea.verdict_for(c)  # 3-question x-ray
+        pair = round_to_pair(row, ts)  # map to paper-desk schema
         pair["base"] = c.get("asset", pair.get("base", "GOBLIN"))
 
         # Micro-sizing: cash a $0.20-$0.85 position in this token. A token is
@@ -233,10 +236,10 @@ class CandidatePipeline:
         self.state.setdefault("rounds", []).append(round_rec)
 
         verb = {
-            "skip":     f"[SKIP]   {_seen(c):14} seen before",
-            "streams":  self._stream_line(c),
+            "skip": f"[SKIP]   {_seen(c):14} seen before",
+            "streams": self._stream_line(c),
             "stand_down": self._stand_down_line(c, res),
-            "advance":  self._advance_line(c, res),
+            "advance": self._advance_line(c, res),
         }[mode]
         print(verb)
 
@@ -245,20 +248,24 @@ class CandidatePipeline:
         return res
 
     def _stream_line(self, c: dict) -> str:
-        return (f"[STREAM] {_seen(c):14} asset={c.get('asset','?'):12} "
-                f"chain={c.get('chain','?'):6} dexId={c.get('dexId','?'):6} "
-                f"price={c.get('price_usd',0):.6f} buys_5m={c.get('buys_5m',0):>4} "
-                f"sells_5m={c.get('sells_5m',0):>4} vol_h24={c.get('volume_h24',0):.0f} "
-                f"ch5={c.get('change_5m',0):+.1f}% ch24={c.get('change_24h',0):+.1f}%")
+        return (
+            f"[STREAM] {_seen(c):14} asset={c.get('asset', '?'):12} "
+            f"chain={c.get('chain', '?'):6} dexId={c.get('dexId', '?'):6} "
+            f"price={c.get('price_usd', 0):.6f} buys_5m={c.get('buys_5m', 0):>4} "
+            f"sells_5m={c.get('sells_5m', 0):>4} vol_h24={c.get('volume_h24', 0):.0f} "
+            f"ch5={c.get('change_5m', 0):+.1f}% ch24={c.get('change_24h', 0):+.1f}%"
+        )
 
     def _xray_line(self, c: dict, res: dict) -> str:
         s = res.get("signature", {}) if isinstance(res.get("signature"), dict) else {}
         w = res.get("still_works", {}) if isinstance(res.get("still_works"), dict) else {}
-        return (f"[X-RAY]  {_seen(c):14} sig={s.get('mode','?'):14} "
-                f"luck={res.get('luck_label','?'):14} "
-                f"still={w.get('survives_breaker','?'):5} "
-                f"fee={w.get('fee_pct',0):.3f} wash={w.get('wash_est_pct',0):.2f} "
-                f"margin={w.get('margin_vs_overhead_pp',0):+.1f}pp")
+        return (
+            f"[X-RAY]  {_seen(c):14} sig={s.get('mode', '?'):14} "
+            f"luck={res.get('luck_label', '?'):14} "
+            f"still={w.get('survives_breaker', '?'):5} "
+            f"fee={w.get('fee_pct', 0):.3f} wash={w.get('wash_est_pct', 0):.2f} "
+            f"margin={w.get('margin_vs_overhead_pp', 0):+.1f}pp"
+        )
 
     def _sig_tag(self, b) -> str:
         """Accept live Signal objects or JSON dicts (round records read from
@@ -268,18 +275,20 @@ class CandidatePipeline:
     def _consensus_line(self, c: dict, res: dict) -> str:
         votes = res.get("bot_details", [])
         lines = [
-            f"  [CONSENSUS] consent={res.get('consent',0)}/8 | "
-            f"score={res.get('combined_score',0):+.3f} | "
+            f"  [CONSENSUS] consent={res.get('consent', 0)}/8 | "
+            f"score={res.get('combined_score', 0):+.3f} | "
             f"tag={res.get('tag') or '-'} -> {res.get('decision')} "
-            f"[base {res.get('base_change',0):+.1%}]",
+            f"[base {res.get('base_change', 0):+.1%}]",
         ]
         for b in votes:
             tag = f"  <<{self._sig_tag(b)}" if self._sig_tag(b) else ""
-            lines.append(f"        {b.get('name', '?')!s:22} {b.get('kind', '?')!s:5} {float(b.get('score', 0)):+.3f}{tag}")
+            lines.append(
+                f"        {b.get('name', '?')!s:22} {b.get('kind', '?')!s:5} {float(b.get('score', 0)):+.3f}{tag}"
+            )
         return "\n".join(lines)
 
     def _stand_down_line(self, c: dict, res: dict) -> str:
-        s = f"[STAND]  {_seen(c):14} {res.get('decision','standdown')}"
+        s = f"[STAND]  {_seen(c):14} {res.get('decision', 'standdown')}"
         if res.get("stand_down_reasons"):
             s += " << " + " ; ".join(res["stand_down_reasons"])
         if res.get("micro_budget_ok") is False:
@@ -287,10 +296,12 @@ class CandidatePipeline:
         return s
 
     def _advance_line(self, c: dict, res: dict) -> str:
-        return (f"[ADVANCE] {_seen(c):14} {res.get('decision')} -> "
-                f"BASE {res.get('base_change',0):+.1%} "
-                f"consent={res.get('consent',0)}/8 score={res.get('combined_score',0):+.3f} "
-                f"micro_ok={res.get('micro_budget_ok')}")
+        return (
+            f"[ADVANCE] {_seen(c):14} {res.get('decision')} -> "
+            f"BASE {res.get('base_change', 0):+.1%} "
+            f"consent={res.get('consent', 0)}/8 score={res.get('combined_score', 0):+.3f} "
+            f"micro_ok={res.get('micro_budget_ok')}"
+        )
 
     def _audit_line(self, c: dict, res: dict) -> str:
         s = res.get("signature", {}) if isinstance(res.get("signature"), dict) else {}
@@ -298,25 +309,36 @@ class CandidatePipeline:
         x = self._xray_line(c, res)
         votes = res.get("bot_details", [])
         lines = [
-            f"[AUDIT]  {_seen(c):14} mode={s.get('mode','?'):12} "
-            f"narrative={res.get('narrative','?'):6} tag={res.get('tag') or '-'}",
+            f"[AUDIT]  {_seen(c):14} mode={s.get('mode', '?'):12} "
+            f"narrative={res.get('narrative', '?'):6} tag={res.get('tag') or '-'}",
             f"  x-ray    -> {x}",
             f"  consensus consent={res.get('consent')}/8 | "
-            f"combined={res.get('combined_score',0):+.3f} | "
-            f"dec={res.get('decision')} [base {res.get('base_change',0):+.1%}]",
+            f"combined={res.get('combined_score', 0):+.3f} | "
+            f"dec={res.get('decision')} [base {res.get('base_change', 0):+.1%}]",
         ]
         for b in votes:
             tag = f"  <<{self._sig_tag(b)}" if self._sig_tag(b) else ""
-            lines.append(f"        {b.get('name', '?')!s:22} {b.get('kind', '?')!s:5} {float(b.get('score', 0)):+.3f}{tag}")
+            lines.append(
+                f"        {b.get('name', '?')!s:22} {b.get('kind', '?')!s:5} {float(b.get('score', 0)):+.3f}{tag}"
+            )
         return "\n".join(lines)
 
     # -- desk aggregate (learn across rounds) --------------------------------
     def _init_desk(self) -> None:
-        self.state.setdefault("desk", {
-            "rounds": 0, "candidates": 0, "advance": 0, "stand_down": 0,
-            "mean_consent": 0.0, "mean_abs_score": 0.0, "top_picks": [],
-            "tag_counts": {}, "latest_ids": [],
-        })
+        self.state.setdefault(
+            "desk",
+            {
+                "rounds": 0,
+                "candidates": 0,
+                "advance": 0,
+                "stand_down": 0,
+                "mean_consent": 0.0,
+                "mean_abs_score": 0.0,
+                "top_picks": [],
+                "tag_counts": {},
+                "latest_ids": [],
+            },
+        )
 
     def _desk_rank(self, res: dict) -> float:
         """Desk-confidence 0..1: consent share + |combined| magnitude.
@@ -334,10 +356,15 @@ class CandidatePipeline:
         out = []
         for r in rounds:
             v = r["verdict"]
-            out.append({"round": r["round"], "consent": v.get("consent"),
-                        "score": v.get("combined_score"),
-                        "decision": v.get("decision"),
-                        "tag": v.get("tag")})
+            out.append(
+                {
+                    "round": r["round"],
+                    "consent": v.get("consent"),
+                    "score": v.get("combined_score"),
+                    "decision": v.get("decision"),
+                    "tag": v.get("tag"),
+                }
+            )
         desk["rounds"] = len(rounds)
         desk["candidates"] = len(rounds)
         desk["advance"] = sum(1 for d in out if d["decision"] == "BUY-SIG")
@@ -348,15 +375,18 @@ class CandidatePipeline:
         desk["mean_abs_score"] = round(sum(scores) / len(scores), 4) if scores else 0.0
         try:
             from collections import Counter
+
             desk["tag_counts"] = dict(Counter(r["tag"] for r in out if r.get("tag")))
         except Exception:
             desk["tag_counts"] = {}
         desk["top_picks"] = sorted(out, key=self._desk_rank, reverse=True)[:3]
         desk["latest_ids"] = [_seen(r["candidate"]) for r in rounds[-3:]]
         _save_state(self.state, self.state_path)
-        print(f"[DESK] rounds={len(rounds)} candidates={len(rounds)} "
-              f"advance={desk['advance']} stand_down={desk['stand_down']} "
-              f"mean_consent={desk['mean_consent']} mean_abs_score={desk['mean_abs_score']}")
+        print(
+            f"[DESK] rounds={len(rounds)} candidates={len(rounds)} "
+            f"advance={desk['advance']} stand_down={desk['stand_down']} "
+            f"mean_consent={desk['mean_consent']} mean_abs_score={desk['mean_abs_score']}"
+        )
         return desk
 
     def audit(self) -> list:
@@ -365,20 +395,23 @@ class CandidatePipeline:
             c = r.get("candidate", {})
             v = r.get("verdict", {})
             print(self._audit_line(c, v))
-            print(f"  -- {r['round']} --> {v.get('decision')} "
-                  f"[consent {v.get('consent')}/8 | score {v.get('combined_score',0):+.3f}]")
+            print(
+                f"  -- {r['round']} --> {v.get('decision')} "
+                f"[consent {v.get('consent')}/8 | score {v.get('combined_score', 0):+.3f}]"
+            )
             print()
         return list(self.state.get("rounds", []))
 
     # -- entry points -------------------------------------------------
-    def run(self, rounds: int = 3, interval: float = 15.0,
-            pull_limit: int = 12) -> dict:
+    def run(self, rounds: int = 3, interval: float = 15.0, pull_limit: int = 12) -> dict:
         """Live poll loop; each round pulls, scores, emits, updates state."""
         for _ in range(rounds):
             new = self.pull(limit=pull_limit)
             if not new:
-                print(f"[PIPELINE] round {self.round_num}: no new candidates "
-                      f"(live data or fallback seeds only)")
+                print(
+                    f"[PIPELINE] round {self.round_num}: no new candidates "
+                    f"(live data or fallback seeds only)"
+                )
             for c in new:
                 res = self.score(c)
                 if res.get("decision") == "BUY-SIG":
@@ -409,13 +442,16 @@ class CandidatePipeline:
                 print(f"[GUARD] STAND DOWN {s.get('mode'):16} (signature) {_seen(c)}")
                 continue
             if not w.get("survives_breaker"):
-                print(f"[GUARD] STAND DOWN {s.get('mode'):16} "
-                      f"(fee-resilience thin) {_seen(c)}")
+                print(f"[GUARD] STAND DOWN {s.get('mode'):16} (fee-resilience thin) {_seen(c)}")
                 continue
-            micro_ok = _num(c, "price_usd", 0.0) <= MAX_CAPITAL and _num(c, "price_usd", 0.0) >= 1e-6
+            micro_ok = (
+                _num(c, "price_usd", 0.0) <= MAX_CAPITAL and _num(c, "price_usd", 0.0) >= 1e-6
+            )
             if not micro_ok:
-                print(f"[GUARD] STAND DOWN price {_num(c, 'price_usd', 0):.6f} "
-                      f"(micro not size-eligible) {_seen(c)}")
+                print(
+                    f"[GUARD] STAND DOWN price {_num(c, 'price_usd', 0):.6f} "
+                    f"(micro not size-eligible) {_seen(c)}"
+                )
                 continue
             survivors.append((c, self.score(c)))
         if survivors:
@@ -444,15 +480,17 @@ def _num(d, key, default=0.0):
 
 def main() -> int:
     ap = argparse.ArgumentParser(
-        description="Live pump.fun paper candidate pipeline (zero-burn, observation only)")
+        description="Live pump.fun paper candidate pipeline (zero-burn, observation only)"
+    )
     ap.add_argument("--once", action="store_true", help="one round to stdout + state")
     ap.add_argument("--guard", action="store_true", help="batch-guard mode")
     ap.add_argument("--streams", action="store_true", help="raw candidate stream only")
     ap.add_argument("--rounds", type=int, default=3, help="poll-loop rounds")
     ap.add_argument("--interval", type=float, default=15.0, help="poll sleep (s)")
     ap.add_argument("--limit", type=int, default=12, help="candidates per pull")
-    ap.add_argument("--audit", action="store_true",
-                    help="verbose per-candidate evidence dump (learn mode)")
+    ap.add_argument(
+        "--audit", action="store_true", help="verbose per-candidate evidence dump (learn mode)"
+    )
     ap.add_argument("--state", help="state file path override")
     args = ap.parse_args()
 
@@ -476,8 +514,10 @@ def main() -> int:
         return 0
 
     # live poll loop
-    print(f"[PIPELINE] live poll loop: rounds={args.rounds}, "
-          f"interval={args.interval}s, limit={args.limit}")
+    print(
+        f"[PIPELINE] live poll loop: rounds={args.rounds}, "
+        f"interval={args.interval}s, limit={args.limit}"
+    )
     pipe.run(rounds=args.rounds, interval=args.interval, pull_limit=args.limit)
     print(f"[VERIFY] live state written -> {pipe.state_path}")
     return 0

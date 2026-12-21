@@ -5,6 +5,7 @@ data is not order-eligible.
 
 This run is observation only. No trades executed.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

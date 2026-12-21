@@ -1,4 +1,5 @@
 """Tests for the deterministic, LLM-free pre-tool guard."""
+
 from __future__ import annotations
 
 import sys
@@ -47,25 +48,19 @@ class GuardTests(unittest.TestCase):
             "paper_desk_openbot_record.json",
             "/repo/trading_desk.html",
         ):
-            decision = guard().check(
-                "file_write", {"path": path, "content": "<html>paper</html>"}
-            )
+            decision = guard().check("file_write", {"path": path, "content": "<html>paper</html>"})
             self.assertTrue(decision.allowed, path)
             self.assertEqual(decision.level, "allow")
             self.assertEqual(decision.rule_id, "paper_outputs")
 
     def test_shadow_mode_observes_without_blocking(self):
-        decision = guard(mode="shadow").check(
-            "shell", {"command": "python3 -c 'import solana'"}
-        )
+        decision = guard(mode="shadow").check("shell", {"command": "python3 -c 'import solana'"})
         self.assertTrue(decision.allowed)
         self.assertEqual(decision.level, "shadow")
         self.assertIn("no_wallet_import", decision.matched_rules)
 
     def test_ask_mode_requires_approval(self):
-        decision = guard(mode="ask").check(
-            "shell", {"command": "python3 -c 'import solana'"}
-        )
+        decision = guard(mode="ask").check("shell", {"command": "python3 -c 'import solana'"})
         self.assertFalse(decision.allowed)
         self.assertTrue(decision.requires_approval)
         self.assertEqual(decision.level, "ask")
@@ -116,9 +111,7 @@ class GuardTests(unittest.TestCase):
         self.assertIn("spec_simulation_only", decision.matched_rules)
 
     def test_state_flag_warns_when_missing(self):
-        decision = guard().check(
-            "file_write", {"path": "trading_desk_state.json", "content": "{}"}
-        )
+        decision = guard().check("file_write", {"path": "trading_desk_state.json", "content": "{}"})
         self.assertTrue(decision.allowed)
         self.assertEqual(decision.level, "warn")
         self.assertIn("shared_state_paper_flag", decision.matched_rules)
@@ -180,16 +173,12 @@ class PolicyValidationTests(unittest.TestCase):
             Guard(policy)
 
     def test_invalid_match(self):
-        policy = self._policy(
-            rules=[{"id": "r1", "match": "nope", "pattern": "x"}]
-        )
+        policy = self._policy(rules=[{"id": "r1", "match": "nope", "pattern": "x"}])
         with self.assertRaises(PolicyError):
             Guard(policy)
 
     def test_missing_list_is_valid(self):
-        policy = self._policy(
-            rules=[{"id": "r1", "mode": "enforce", "missing": ["PAPER ONLY"]}]
-        )
+        policy = self._policy(rules=[{"id": "r1", "mode": "enforce", "missing": ["PAPER ONLY"]}])
         decision = Guard(policy).check("file_write", {"path": "docs.md", "content": "x"})
         self.assertEqual(decision.level, "enforce")
         self.assertIn("r1", decision.matched_rules)

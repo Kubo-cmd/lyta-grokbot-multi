@@ -107,7 +107,6 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         "PO_MAX_POOL_FEE": 0.04,
         "PO_24_7": True,
         "PO_PNL_LIMITS": False,
-
         # Opt-in perimeters (v3.1 improvements) — disabled by default
         "PO_MAX_POS_PCT": 0.25,
         "PO_LIQ_PRICE_FACTOR": 0.10,
@@ -129,6 +128,7 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
             config.update(file_config)
 
     return config
+
 
 # ── Module-level PO_* variables for backward compatibility ───────────────────
 # These mirror the config dict values so existing code can use PO_STALE,
@@ -179,94 +179,210 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
 
     # Paper Observer config v3
-    parser.add_argument("--buy-size", type=float, default=CONFIG["PO_BNavy"],
-                        help="Buy size in SOL")
-    parser.add_argument("--fee-break-even", type=float, default=CONFIG["PO_FEE_BREAK_EVEN"],
-                        help="Fee break-even target (x)")
-    parser.add_argument("--entry-min", type=float, default=CONFIG["PO_ENTRY_MIN"],
-                        help="Minimum bonding-curve progress (%%): e.g. --entry-min 15")
-    parser.add_argument("--entry-max", type=float, default=CONFIG["PO_ENTRY_MAX"],
-                        help="Maximum bonding-curve progress (%%): e.g. --entry-max 80")
-    parser.add_argument("--min-wallets", type=int, default=CONFIG["PO_MIN_WALLETS"],
-                        help="Minimum unique wallets required")
-    parser.add_argument("--min-buys", type=int, default=CONFIG["PO_MIN_BUYS"],
-                        help="Minimum buys required")
-    parser.add_argument("--min-holders", type=int, default=CONFIG["PO_MIN_HOLDERS"],
-                        help="Minimum holders required")
-    parser.add_argument("--top10-max", type=float, default=CONFIG["PO_TOP10_MAX"],
-                        help="Max top-10 concentration (%%): e.g. --top10-max 30")
-    parser.add_argument("--dev-max", type=float, default=CONFIG["PO_DEV_MAX"],
-                        help="Max developer holdings (%%)")
-    parser.add_argument("--rebuys", action="store_true", default=CONFIG["PO_REBUYS"],
-                        help="Enable rebuys")
-    parser.add_argument("--exit-1", type=float, nargs=2, default=CONFIG["PO_EXIT_1"],
-                        metavar=("MULTIPLE", "FRACTION"),
-                        help="First exit tier: e.g. --exit-1 1.5 0.50 (1.5x at 50%%)")
-    parser.add_argument("--exit-2", type=float, nargs=2, default=CONFIG["PO_EXIT_2"],
-                        metavar=("MULTIPLE", "FRACTION"),
-                        help="Second exit tier: e.g. --exit-2 2.5 1.00 (2.5x for the remainder)")
-    parser.add_argument("--trail", type=float, default=CONFIG["PO_TRAIL"],
-                        help="Retained for compatibility; trailing exits use --trail-dd")
-    parser.add_argument("--trail-dd", type=float, default=CONFIG["PO_TRAIL_DD"],
-                        help="Trailing exit trigger drawdown (e.g. --trail-dd 0.15 = -15%%)")
-    parser.add_argument("--stop-loss", type=float, default=CONFIG["PO_STOP_LOSS"],
-                        help="Stop-loss trigger multiple (e.g. 0.82 = -18%%)")
-    parser.add_argument("--stale", type=int, default=CONFIG["PO_STALE"],
-                        help="Stale exit threshold (seconds)")
-    parser.add_argument("--dead", type=int, default=CONFIG["PO_DEAD"],
-                        help="Dead exit threshold (seconds)")
-    parser.add_argument("--worst-case", action="store_true",
-                        help="Enable worst-case tolerance mode (15%% entry + 5%% exit slippage applied)")
-    parser.add_argument("--hold-grad", action="store_true", default=CONFIG["PO_HOLD_GRAD"],
-                        help="Hold through PumpSwap graduation")
-    parser.add_argument("--slippage-entry", type=float, default=CONFIG["PO_SLIPPAGE_ENTRY"],
-                        help="Slippage at entry (%%)")
-    parser.add_argument("--slippage-exit", type=float, default=CONFIG["PO_SLIPPAGE_EXIT"],
-                        help="Slippage at exit (%%)")
-    parser.add_argument("--mint-auth-required", action="store_true", default=CONFIG["PO_MINT_AUTH_REQUIRED"],
-                        help="Require mint/freeze authority revoked")
-    parser.add_argument("--risky-ext-block", action="store_true", default=CONFIG["PO_RISKY_EXT_BLOCK"],
-                        help="Block risky extensions")
-    parser.add_argument("--max-pool-fee", type=float, default=CONFIG["PO_MAX_POOL_FEE"],
-                        help="Maximum pool fee (%%)")
-    parser.add_argument("--trading-hours", action="store_true", default=CONFIG["PO_24_7"],
-                        help="Trading hours (24/7)")
-    parser.add_argument("--pnl-limits", action="store_true", default=CONFIG["PO_PNL_LIMITS"],
-                        help="Enable session P&L limits")
-    parser.add_argument("--config-file", type=str, default=None,
-                        help="Path to JSON config file")
+    parser.add_argument(
+        "--buy-size", type=float, default=CONFIG["PO_BNavy"], help="Buy size in SOL"
+    )
+    parser.add_argument(
+        "--fee-break-even",
+        type=float,
+        default=CONFIG["PO_FEE_BREAK_EVEN"],
+        help="Fee break-even target (x)",
+    )
+    parser.add_argument(
+        "--entry-min",
+        type=float,
+        default=CONFIG["PO_ENTRY_MIN"],
+        help="Minimum bonding-curve progress (%%): e.g. --entry-min 15",
+    )
+    parser.add_argument(
+        "--entry-max",
+        type=float,
+        default=CONFIG["PO_ENTRY_MAX"],
+        help="Maximum bonding-curve progress (%%): e.g. --entry-max 80",
+    )
+    parser.add_argument(
+        "--min-wallets",
+        type=int,
+        default=CONFIG["PO_MIN_WALLETS"],
+        help="Minimum unique wallets required",
+    )
+    parser.add_argument(
+        "--min-buys", type=int, default=CONFIG["PO_MIN_BUYS"], help="Minimum buys required"
+    )
+    parser.add_argument(
+        "--min-holders", type=int, default=CONFIG["PO_MIN_HOLDERS"], help="Minimum holders required"
+    )
+    parser.add_argument(
+        "--top10-max",
+        type=float,
+        default=CONFIG["PO_TOP10_MAX"],
+        help="Max top-10 concentration (%%): e.g. --top10-max 30",
+    )
+    parser.add_argument(
+        "--dev-max", type=float, default=CONFIG["PO_DEV_MAX"], help="Max developer holdings (%%)"
+    )
+    parser.add_argument(
+        "--rebuys", action="store_true", default=CONFIG["PO_REBUYS"], help="Enable rebuys"
+    )
+    parser.add_argument(
+        "--exit-1",
+        type=float,
+        nargs=2,
+        default=CONFIG["PO_EXIT_1"],
+        metavar=("MULTIPLE", "FRACTION"),
+        help="First exit tier: e.g. --exit-1 1.5 0.50 (1.5x at 50%%)",
+    )
+    parser.add_argument(
+        "--exit-2",
+        type=float,
+        nargs=2,
+        default=CONFIG["PO_EXIT_2"],
+        metavar=("MULTIPLE", "FRACTION"),
+        help="Second exit tier: e.g. --exit-2 2.5 1.00 (2.5x for the remainder)",
+    )
+    parser.add_argument(
+        "--trail",
+        type=float,
+        default=CONFIG["PO_TRAIL"],
+        help="Retained for compatibility; trailing exits use --trail-dd",
+    )
+    parser.add_argument(
+        "--trail-dd",
+        type=float,
+        default=CONFIG["PO_TRAIL_DD"],
+        help="Trailing exit trigger drawdown (e.g. --trail-dd 0.15 = -15%%)",
+    )
+    parser.add_argument(
+        "--stop-loss",
+        type=float,
+        default=CONFIG["PO_STOP_LOSS"],
+        help="Stop-loss trigger multiple (e.g. 0.82 = -18%%)",
+    )
+    parser.add_argument(
+        "--stale", type=int, default=CONFIG["PO_STALE"], help="Stale exit threshold (seconds)"
+    )
+    parser.add_argument(
+        "--dead", type=int, default=CONFIG["PO_DEAD"], help="Dead exit threshold (seconds)"
+    )
+    parser.add_argument(
+        "--worst-case",
+        action="store_true",
+        help="Enable worst-case tolerance mode (15%% entry + 5%% exit slippage applied)",
+    )
+    parser.add_argument(
+        "--hold-grad",
+        action="store_true",
+        default=CONFIG["PO_HOLD_GRAD"],
+        help="Hold through PumpSwap graduation",
+    )
+    parser.add_argument(
+        "--slippage-entry",
+        type=float,
+        default=CONFIG["PO_SLIPPAGE_ENTRY"],
+        help="Slippage at entry (%%)",
+    )
+    parser.add_argument(
+        "--slippage-exit",
+        type=float,
+        default=CONFIG["PO_SLIPPAGE_EXIT"],
+        help="Slippage at exit (%%)",
+    )
+    parser.add_argument(
+        "--mint-auth-required",
+        action="store_true",
+        default=CONFIG["PO_MINT_AUTH_REQUIRED"],
+        help="Require mint/freeze authority revoked",
+    )
+    parser.add_argument(
+        "--risky-ext-block",
+        action="store_true",
+        default=CONFIG["PO_RISKY_EXT_BLOCK"],
+        help="Block risky extensions",
+    )
+    parser.add_argument(
+        "--max-pool-fee",
+        type=float,
+        default=CONFIG["PO_MAX_POOL_FEE"],
+        help="Maximum pool fee (%%)",
+    )
+    parser.add_argument(
+        "--trading-hours",
+        action="store_true",
+        default=CONFIG["PO_24_7"],
+        help="Trading hours (24/7)",
+    )
+    parser.add_argument(
+        "--pnl-limits",
+        action="store_true",
+        default=CONFIG["PO_PNL_LIMITS"],
+        help="Enable session P&L limits",
+    )
+    parser.add_argument("--config-file", type=str, default=None, help="Path to JSON config file")
 
     # Opt-in perimeters (v3.1 improvements) — A/B test toggles
-    parser.add_argument("--enable-max-pos-pct", action="store_true", default=False,
-                        help="Enable max position %% of equity cap (Whale Copier style)")
-    parser.add_argument("--enable-liquidity-watch", action="store_true", default=CONFIG["PO_LIQ_DIST_WATCH"],
-                        help="Enable liquidation distance watch (Paper MILL style)")
-    parser.add_argument("--enable-two-visit", action="store_true", default=CONFIG["PO_TWO_VISIT_CONFIRM"],
-                        help="Enable two-visit entry confirmation (Range Farmer style)")
-    parser.add_argument("--enable-staggered-exits", action="store_true", default=CONFIG["PO_STAGGERED_EXITS"],
-                        help="Enable staggered exit ladder (Pelosi's Bet Tracker style)")
-    parser.add_argument("--max-pos-pct", type=float, default=CONFIG["PO_MAX_POS_PCT"],
-                        help="Max position as %% of equity (used with --enable-max-pos-pct)")
-    parser.add_argument("--liq-dist-watch", action="store_true", default=CONFIG["PO_LIQ_DIST_WATCH"],
-                        help="Liquidation distance watch (overlap with enable-liquidity-watch)")
-    parser.add_argument("--two-visit-window", type=int, default=CONFIG["PO_TWO_VISIT_WINDOW"],
-                        help="Two-visit confirmation window in seconds")
-    parser.add_argument("--ab-name", type=str, default=None,
-                        help="Optional A/B run label (informational)")
+    parser.add_argument(
+        "--enable-max-pos-pct",
+        action="store_true",
+        default=False,
+        help="Enable max position %% of equity cap (Whale Copier style)",
+    )
+    parser.add_argument(
+        "--enable-liquidity-watch",
+        action="store_true",
+        default=CONFIG["PO_LIQ_DIST_WATCH"],
+        help="Enable liquidation distance watch (Paper MILL style)",
+    )
+    parser.add_argument(
+        "--enable-two-visit",
+        action="store_true",
+        default=CONFIG["PO_TWO_VISIT_CONFIRM"],
+        help="Enable two-visit entry confirmation (Range Farmer style)",
+    )
+    parser.add_argument(
+        "--enable-staggered-exits",
+        action="store_true",
+        default=CONFIG["PO_STAGGERED_EXITS"],
+        help="Enable staggered exit ladder (Pelosi's Bet Tracker style)",
+    )
+    parser.add_argument(
+        "--max-pos-pct",
+        type=float,
+        default=CONFIG["PO_MAX_POS_PCT"],
+        help="Max position as %% of equity (used with --enable-max-pos-pct)",
+    )
+    parser.add_argument(
+        "--liq-dist-watch",
+        action="store_true",
+        default=CONFIG["PO_LIQ_DIST_WATCH"],
+        help="Liquidation distance watch (overlap with enable-liquidity-watch)",
+    )
+    parser.add_argument(
+        "--two-visit-window",
+        type=int,
+        default=CONFIG["PO_TWO_VISIT_WINDOW"],
+        help="Two-visit confirmation window in seconds",
+    )
+    parser.add_argument(
+        "--ab-name", type=str, default=None, help="Optional A/B run label (informational)"
+    )
 
     # Run configuration
-    parser.add_argument("--collateral", type=float, default=6.0,
-                        help="Starting collateral in SOL")
-    parser.add_argument("--asset", type=str, default="GOBLIN",
-                        help="Asset/pair name to simulate")
-    parser.add_argument("--verbose", action="store_true", default=True,
-                        help="Enable verbose output")
-    parser.add_argument("--no-verbose", action="store_false", dest="verbose",
-                        help="Disable verbose output")
-    parser.add_argument("--test-mode", action="store_true",
-                        help="Run in test mode (limited iterations, no infinite loop)")
-    parser.add_argument("--test-iterations", type=int, default=100,
-                        help="Number of iterations in test mode")
+    parser.add_argument("--collateral", type=float, default=6.0, help="Starting collateral in SOL")
+    parser.add_argument("--asset", type=str, default="GOBLIN", help="Asset/pair name to simulate")
+    parser.add_argument(
+        "--verbose", action="store_true", default=True, help="Enable verbose output"
+    )
+    parser.add_argument(
+        "--no-verbose", action="store_false", dest="verbose", help="Disable verbose output"
+    )
+    parser.add_argument(
+        "--test-mode",
+        action="store_true",
+        help="Run in test mode (limited iterations, no infinite loop)",
+    )
+    parser.add_argument(
+        "--test-iterations", type=int, default=100, help="Number of iterations in test mode"
+    )
 
     args = parser.parse_args(argv)
     args._explicit_options = _explicit_options(parser, argv)
@@ -330,10 +446,12 @@ def apply_config(args: argparse.Namespace) -> dict[str, Any]:
     cli("PO_PNL_LIMITS", "--pnl-limits", args.pnl_limits)
 
     # Opt-in perimeters — use CLI flags to override
-    cli("PO_MAX_POS_PCT", "--enable-max-pos-pct",
-        args.max_pos_pct if args.enable_max_pos_pct else 0.0)
-    cli("PO_LIQ_DIST_WATCH", "--enable-liquidity-watch",
-        args.enable_liquidity_watch)
+    cli(
+        "PO_MAX_POS_PCT",
+        "--enable-max-pos-pct",
+        args.max_pos_pct if args.enable_max_pos_pct else 0.0,
+    )
+    cli("PO_LIQ_DIST_WATCH", "--enable-liquidity-watch", args.enable_liquidity_watch)
     cli("PO_LIQ_DIST_WATCH", "--liq-dist-watch", args.liq_dist_watch)
     cli("PO_TWO_VISIT_CONFIRM", "--enable-two-visit", args.enable_two_visit)
     cli("PO_STAGGERED_EXITS", "--enable-staggered-exits", args.enable_staggered_exits)
@@ -346,6 +464,7 @@ def apply_config(args: argparse.Namespace) -> dict[str, Any]:
 
     return config
 
+
 # ── Global config variable that gets updated on each run ─────────────────────
 config = dict(CONFIG)
 
@@ -353,6 +472,7 @@ config = dict(CONFIG)
 # State for two-visit confirmation: count of valid entries, timestamp of first
 _enter_count = 0
 _enter_timestamp = 0.0
+
 
 def sync_config_to_module_vars(new_config: dict) -> None:
     """Sync configuration dict values to module-level PO_* variables.
@@ -367,29 +487,49 @@ def sync_config_to_module_vars(new_config: dict) -> None:
         if k in globals():
             globals()[k] = v
 
+
 # ── Market dataclass ────────────────────────────────────────────────────────
 
 # ── 12-bot personalities (still documented, used for the reference 12-bot
 #     consensus strategy that the Paper Observer supersedes in the simulator)
 BotName = Literal[
-    "SCOUT", "FILTER", "ANALYST", "DEV_WATCH", "CONVICTION",
-    "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND", "RESEARCHER",
-    "PORTFOLIO", "EXECUTOR"
+    "SCOUT",
+    "FILTER",
+    "ANALYST",
+    "DEV_WATCH",
+    "CONVICTION",
+    "MOMENTUM",
+    "SCALPER",
+    "CONTRARIAN",
+    "TREND",
+    "RESEARCHER",
+    "PORTFOLIO",
+    "EXECUTOR",
 ]
 
 BOT_NAMES = [
-    "SCOUT", "FILTER", "ANALYST", "DEV_WATCH", "CONVICTION",
-    "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND", "RESEARCHER",
-    "PORTFOLIO", "EXECUTOR"
+    "SCOUT",
+    "FILTER",
+    "ANALYST",
+    "DEV_WATCH",
+    "CONVICTION",
+    "MOMENTUM",
+    "SCALPER",
+    "CONTRARIAN",
+    "TREND",
+    "RESEARCHER",
+    "PORTFOLIO",
+    "EXECUTOR",
 ]
 
 # ── Market dataclass ────────────────────────────────────────────────────────
+
 
 @dataclass
 class Market:
     asset: str
     price: float
-    bonding_curve_progress: float      # 0.0–100.0
+    bonding_curve_progress: float  # 0.0–100.0
     is_new_launch: bool
     analyst_score: float
     rug_risk: float
@@ -406,6 +546,7 @@ class Market:
 
     def in_entry_window(self) -> bool:
         return PO_ENTRY_MIN <= self.bonding_curve_progress <= PO_ENTRY_MAX
+
 
 class MarketPath:
     """Regime-switching price path with mean reversion.
@@ -446,6 +587,7 @@ class MarketPath:
 
 
 # ── Market simulator ────────────────────────────────────────────────────────
+
 
 def make_realistic_market(
     asset: str,
@@ -515,7 +657,9 @@ def make_realistic_market(
         change_24h=random.uniform(-40, 80),
     )
 
+
 # ── Paper Observer decision engine ──────────────────────────────────────────
+
 
 def paper_observer_enter(m: Market) -> dict | None:
     """
@@ -612,7 +756,9 @@ def paper_observer_enter(m: Market) -> dict | None:
         "fee_break_even": PO_FEE_BREAK_EVEN,
     }
 
+
 # ── Exit engine (based on the 12-bot consensus rules, preserved verbatim) ────
+
 
 def _remaining_fraction(position: dict) -> float:
     """Return the fraction of the original position still held (0..1)."""
@@ -622,6 +768,7 @@ def _remaining_fraction(position: dict) -> float:
 def _mark_fully_liquidated(position: dict) -> None:
     """Mark a position closed so the caller stops monitoring the remainder."""
     position["remaining_fraction"] = 0.0
+
 
 def check_exits(
     position: dict | None,
@@ -697,12 +844,22 @@ def check_exits(
             position["tier1"] = True
             sold = min(exit_1_frac, remaining)
             position["remaining_fraction"] = remaining - sold
-            return position, f"staggered exit @{exit_1_pct}x ({exit_1_frac:.0%})", current_price, sold
+            return (
+                position,
+                f"staggered exit @{exit_1_pct}x ({exit_1_frac:.0%})",
+                current_price,
+                sold,
+            )
         if current_price >= tp2 and "tier2" not in position:
             position["tier2"] = True
             sold = min(exit_2_frac * remaining, remaining)
             position["remaining_fraction"] = remaining - sold
-            return position, f"staggered exit @{exit_2_pct}x ({exit_2_frac:.0%} of remainder)", current_price, sold
+            return (
+                position,
+                f"staggered exit @{exit_2_pct}x ({exit_2_frac:.0%} of remainder)",
+                current_price,
+                sold,
+            )
 
     # ── Stale exit: 90s ──
     if elapsed_seconds > PO_STALE:
@@ -718,38 +875,48 @@ def check_exits(
 
     return position, None, None, remaining
 
+
 # ── 12-bot consensus reference (preserved for documentation, not the active
 #     strategy) ─────────────────────────────────────────────────────────────
+
 
 def bot_vote(bot: str, m: Market) -> tuple[str, float]:
     """Reference 12-bot vote (not the active strategy)."""
     if bot == "SCOUT":
-        if abs(m.change_1h) < 0.3: return "pass", 0.0
+        if abs(m.change_1h) < 0.3:
+            return "pass", 0.0
         return ("long" if m.change_1h > 0 else "short"), 0.65
     elif bot == "FILTER":
-        if abs(m.change_24h) < 0.5: return "pass", 0.0
+        if abs(m.change_24h) < 0.5:
+            return "pass", 0.0
         return ("long" if m.change_24h > 0 else "short"), 0.70
     elif bot == "ANALYST":
-        if abs(m.change_24h) < 0.2: return "pass", 0.0
+        if abs(m.change_24h) < 0.2:
+            return "pass", 0.0
         return ("long" if m.change_24h > 0 else "short"), 0.60
     elif bot == "DEV_WATCH":
-        if abs(m.change_1h) < 1.0: return "pass", 0.0
+        if abs(m.change_1h) < 1.0:
+            return "pass", 0.0
         return ("long" if m.change_1h > 0 else "short"), 0.80
     elif bot == "CONVICTION":
         if (m.change_24h > 0 and m.change_1h > 0) or (m.change_24h < 0 and m.change_1h < 0):
             return ("long" if m.change_24h > 0 else "short"), 0.75
         return "pass", 0.0
     elif bot == "MOMENTUM":
-        if abs(m.change_1h) < 0.4: return "pass", 0.0
+        if abs(m.change_1h) < 0.4:
+            return "pass", 0.0
         return ("long" if m.change_1h > 0 else "short"), 0.65
     elif bot == "SCALPER":
-        if abs(m.change_1h) < 0.25: return "pass", 0.0
+        if abs(m.change_1h) < 0.25:
+            return "pass", 0.0
         return ("long" if m.change_1h > 0 else "short"), 0.55
     elif bot == "CONTRARIAN":
-        if abs(m.change_24h) < 2.0: return "pass", 0.0
+        if abs(m.change_24h) < 2.0:
+            return "pass", 0.0
         return ("short" if m.change_24h > 0 else "long"), 0.60
     elif bot == "TREND":
-        if abs(m.change_1h) < 0.3: return "pass", 0.0
+        if abs(m.change_1h) < 0.3:
+            return "pass", 0.0
         if (m.change_1h > 0 and m.change_24h > 0) or (m.change_1h < 0 and m.change_24h < 0):
             return ("long" if m.change_1h > 0 else "short"), 0.70
         return "pass", 0.0
@@ -757,9 +924,13 @@ def bot_vote(bot: str, m: Market) -> tuple[str, float]:
         return "pass", 0.0
     return "pass", 0.0
 
+
 # ── Main run loop ───────────────────────────────────────────────────────────
 
-def run_paper_desk(collateral: float = 6.0, asset: str = "GOBLIN", verbose: bool = True, test_iterations: int = 100):
+
+def run_paper_desk(
+    collateral: float = 6.0, asset: str = "GOBLIN", verbose: bool = True, test_iterations: int = 100
+):
     """Continuously screen and either buy or skip (Paper Observer v3).
 
     Evidence-floor guardrail (warning-only):
@@ -784,10 +955,16 @@ def run_paper_desk(collateral: float = 6.0, asset: str = "GOBLIN", verbose: bool
     print(f"Collateral: {collateral:.2f} SOL | Asset: {asset} | paper-only")
     print("=" * 70)
     print("\n[CONFIG] Config v3 active")
-    print(f"[CONFIG] Enabled perimeters: max-pos-pct={PO_MAX_POS_PCT}, liq-dist-watch={PO_LIQ_DIST_WATCH},")
+    print(
+        f"[CONFIG] Enabled perimeters: max-pos-pct={PO_MAX_POS_PCT}, liq-dist-watch={PO_LIQ_DIST_WATCH},"
+    )
     print(f"         two-visit={PO_TWO_VISIT_CONFIRM}, staggered-exits={PO_STAGGERED_EXITS}")
-    buy_size = c["PO_BNavy"]; entry_min = c["PO_ENTRY_MIN"]; entry_max = c["PO_ENTRY_MAX"]
-    print(f"[CONFIG] Buy size: {buy_size} SOL | analyst-min: {entry_min}% | analyst-max: {entry_max}%")
+    buy_size = c["PO_BNavy"]
+    entry_min = c["PO_ENTRY_MIN"]
+    entry_max = c["PO_ENTRY_MAX"]
+    print(
+        f"[CONFIG] Buy size: {buy_size} SOL | analyst-min: {entry_min}% | analyst-max: {entry_max}%"
+    )
     print("[CONFIG] Risk: 5x max | 12-bot consensus | $2-6 paper capital")
     print("[EVIDENCE] Evidence-floor guardrail: warning-only, below 20 = INSUFFICIENT_EVIDENCE")
 
@@ -849,11 +1026,23 @@ def run_paper_desk(collateral: float = 6.0, asset: str = "GOBLIN", verbose: bool
             }
             position_elapsed = 0.0
             last_update = time.time()
-            print(f"\n[BUY] {market.asset} | price ${entry_price:.4f} | progress {signal['progress']:.1f}%", flush=True)
+            print(
+                f"\n[BUY] {market.asset} | price ${entry_price:.4f} | progress {signal['progress']:.1f}%",
+                flush=True,
+            )
             buy_size_module = c["PO_BNavy"]
-            print(f"  Entry: {buy_size_module} SOL | liquidity ${signal['liquidity']:.0f} | analyst {signal['analyst_score']:.2f}", flush=True)
-            print(f"  P&L basis: full entry cash outflow = {total_cost:.4f} SOL (base + 1% protocol + 0.001015 flat)", flush=True)
-            print(f"  [EXIT LOG] active — stop {PO_STOP_LOSS}x, trail {PO_TRAIL}x/{PO_TRAIL_DD:.0%}", flush=True)
+            print(
+                f"  Entry: {buy_size_module} SOL | liquidity ${signal['liquidity']:.0f} | analyst {signal['analyst_score']:.2f}",
+                flush=True,
+            )
+            print(
+                f"  P&L basis: full entry cash outflow = {total_cost:.4f} SOL (base + 1% protocol + 0.001015 flat)",
+                flush=True,
+            )
+            print(
+                f"  [EXIT LOG] active — stop {PO_STOP_LOSS}x, trail {PO_TRAIL}x/{PO_TRAIL_DD:.0%}",
+                flush=True,
+            )
 
         elif signal is None and position is None:
             # ── SKIP ── silent in continuous mode
@@ -881,7 +1070,9 @@ def run_paper_desk(collateral: float = 6.0, asset: str = "GOBLIN", verbose: bool
                 # Entry cost (SOL): PO_BNavy = 0.05
                 # total_cost pre-computed above (same for all positions in this run)
                 # Per-leg: gross sale value → deduct slippage + protocol fee + flat fee
-                gross_sale_value = c["PO_BNavy"] * (exit_price_border / position["entry_price"]) * fraction_sold
+                gross_sale_value = (
+                    c["PO_BNavy"] * (exit_price_border / position["entry_price"]) * fraction_sold
+                )
                 # Worst-case mode (PO_WORST_CASE_MODE=true): apply configured slippage tolerances
                 # Standard: actual/simulated fills, no slippage
                 # Worst-case: 15% entry + 5% exit slippage (tolerances applied)
@@ -898,7 +1089,11 @@ def run_paper_desk(collateral: float = 6.0, asset: str = "GOBLIN", verbose: bool
                 # P&L denominator = full entry cash outflow (base + protocol + flat), not 0.05 SOL
                 entry_cost_fraction = total_cost * fraction_sold
                 pnl_sol = net_proceeds - entry_cost_fraction
-                pnl_pct = (net_proceeds / entry_cost_fraction - 1) * 100 if entry_cost_fraction > 0 else 0.0
+                pnl_pct = (
+                    (net_proceeds / entry_cost_fraction - 1) * 100
+                    if entry_cost_fraction > 0
+                    else 0.0
+                )
                 # Accumulate realized PnL in SOL (cash basis)
                 realized_pnl += pnl_sol
                 # Determine if the position is fully closed. With a partial
@@ -915,18 +1110,35 @@ def run_paper_desk(collateral: float = 6.0, asset: str = "GOBLIN", verbose: bool
                         print(f"  [COMPLETED] position {completed_positions}")
                 if verbose:
                     print(f"\n[EXIT] {position['asset']} | reason: {exit_reason}")
-                    print(f"  entry ${position['entry_price']:.4f} | exit ${exit_price_border:.4f} | fraction_sold={fraction_sold:.2f}")
-                    print(f"  Gross: {gross_sale_value:.4f} SOL | Net: {net_proceeds:.4f} SOL | PnL: {pnl_sol:+.4f} SOL ({pnl_pct:+.1f}%)")
-                    print(f"  sell_legs={sell_legs} | completed={completed_positions} | realized_pnl={realized_pnl:.4f} SOL")
+                    print(
+                        f"  entry ${position['entry_price']:.4f} | exit ${exit_price_border:.4f} | fraction_sold={fraction_sold:.2f}"
+                    )
+                    print(
+                        f"  Gross: {gross_sale_value:.4f} SOL | Net: {net_proceeds:.4f} SOL | PnL: {pnl_sol:+.4f} SOL ({pnl_pct:+.1f}%)"
+                    )
+                    print(
+                        f"  sell_legs={sell_legs} | completed={completed_positions} | realized_pnl={realized_pnl:.4f} SOL"
+                    )
                     # Two-mode break-even labeling
                     PO_BNavy = c["PO_BNavy"]
-                    total_cost = PO_BNavy + PO_BNavy * c["PO_PROTOCOL_FEE"] + c["PO_FLAT_FEE_PER_LEG"]
-                    std_be = (total_cost + c["PO_FLAT_FEE_PER_LEG"]) / (PO_BNavy * (1 - c["PO_PROTOCOL_FEE"]))
-                    wc_be = (total_cost + c["PO_FLAT_FEE_PER_LEG"]) / (PO_BNavy * (1 - c["PO_SLIPPAGE_ENTRY"]) * (1 - c["PO_SLIPPAGE_EXIT"]) * (1 - c["PO_PROTOCOL_FEE"]))
+                    total_cost = (
+                        PO_BNavy + PO_BNavy * c["PO_PROTOCOL_FEE"] + c["PO_FLAT_FEE_PER_LEG"]
+                    )
+                    std_be = (total_cost + c["PO_FLAT_FEE_PER_LEG"]) / (
+                        PO_BNavy * (1 - c["PO_PROTOCOL_FEE"])
+                    )
+                    wc_be = (total_cost + c["PO_FLAT_FEE_PER_LEG"]) / (
+                        PO_BNavy
+                        * (1 - c["PO_SLIPPAGE_ENTRY"])
+                        * (1 - c["PO_SLIPPAGE_EXIT"])
+                        * (1 - c["PO_PROTOCOL_FEE"])
+                    )
                     print("\n[BE] Two-mode break-even (0.05 SOL):")
                     print(f"  Standard fee model: ≈ {std_be:.2f}x (actual fills)")
                     print(f"  Worst-case tolerance: ≈ {wc_be:.2f}x (15% entry + 5% exit slippage)")
-                    print(f"  P&L % denominator = full entry cash outflow ({total_cost:.5f} SOL), not 0.05 SOL")
+                    print(
+                        f"  P&L % denominator = full entry cash outflow ({total_cost:.5f} SOL), not 0.05 SOL"
+                    )
                 # A partial exit keeps the remainder; a full exit clears it.
                 position_elapsed = 0.0
                 last_update = time.time()
@@ -936,10 +1148,13 @@ def run_paper_desk(collateral: float = 6.0, asset: str = "GOBLIN", verbose: bool
 
         # ── Evidence floor warning (warning-only guardrail) ──
         if completed_positions < 20:
-            print(f"\n[INSUFFICIENT_EVIDENCE] completed_positions={completed_positions} (< 20 floor) | "
-                  f"sell_legs={sell_legs} | realized_pnl={realized_pnl:.4f} SOL | config=v3 | below 20 is NOT proof of profitability")
+            print(
+                f"\n[INSUFFICIENT_EVIDENCE] completed_positions={completed_positions} (< 20 floor) | "
+                f"sell_legs={sell_legs} | realized_pnl={realized_pnl:.4f} SOL | config=v3 | below 20 is NOT proof of profitability"
+            )
 
         time.sleep(sleep_seconds)  # continuous loop; test mode runs without delays
+
 
 if __name__ == "__main__":
     print("Paper Observer v3 — continuous screening mode (paper-only).")
@@ -956,12 +1171,18 @@ if __name__ == "__main__":
     print(f"\n[PERIMETERS] Opt-in v3.1 enabled: max-pos-pct={PO_MAX_POS_PCT},")
     print(f"  liq-dist-watch={PO_LIQ_DIST_WATCH}, two-visit={PO_TWO_VISIT_CONFIRM},")
     print(f"  staggered-exits={PO_STAGGERED_EXITS}")
-    print(f"[A/B TEST] config_id={config.get('PO_AB_NAME', 'default')} "
-          f"(config v{config.get('PO_CONFIG_VERSION', '3')})\n")
+    print(
+        f"[A/B TEST] config_id={config.get('PO_AB_NAME', 'default')} "
+        f"(config v{config.get('PO_CONFIG_VERSION', '3')})\n"
+    )
 
     try:
-        run_paper_desk(collateral=args.collateral, asset=args.asset,
-                       verbose=args.verbose, test_iterations=args.test_iterations)
+        run_paper_desk(
+            collateral=args.collateral,
+            asset=args.asset,
+            verbose=args.verbose,
+            test_iterations=args.test_iterations,
+        )
     except KeyboardInterrupt:
         print("\nStopped.")
         sys.exit(0)

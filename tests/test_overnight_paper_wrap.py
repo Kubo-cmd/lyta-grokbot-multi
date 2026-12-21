@@ -7,6 +7,7 @@ Not leftover-1. Does not copy any live wrap JSON into the repo.
 
 Run:  python3 tests/test_overnight_paper_wrap.py
 """
+
 from __future__ import annotations
 
 import copy
@@ -37,9 +38,7 @@ FROZEN_VOTERS = (
     "EXECUTOR",
 )
 
-ALLOWED_STATUSES = frozenset(
-    {"HYPER_UNVERIFIED", "ALREADY_COVERED", "DENY", "STAND_DOWN"}
-)
+ALLOWED_STATUSES = frozenset({"HYPER_UNVERIFIED", "ALREADY_COVERED", "DENY", "STAND_DOWN"})
 
 
 def _valid_wrap(**overrides):
@@ -63,8 +62,7 @@ def _valid_wrap(**overrides):
         "observation": OBSERVATION,
         "no_edit": NO_EDIT,
         "layer_script": (
-            "overnight_pstack_layer.py MISSING — hand wrap from skill "
-            "procedure; not a live spawn"
+            "overnight_pstack_layer.py MISSING — hand wrap from skill procedure; not a live spawn"
         ),
         "leftover_1_toy_overlay": "PARKED",
         "vote_dump_12bot": "MISSING",
@@ -171,9 +169,7 @@ class TestEmptyAdoptAndApply(unittest.TestCase):
         self.assertTrue(any("apply" in e for e in report.errors))
 
     def test_invented_1h_runner_is_not_apply(self):
-        report = wrap.validate_wrap(
-            _valid_wrap(apply="run overnight_wide_1h_wrap.py")
-        )
+        report = wrap.validate_wrap(_valid_wrap(apply="run overnight_wide_1h_wrap.py"))
         self.assertFalse(report.ok)
 
     def test_cost_usd_must_be_zero(self):
@@ -208,27 +204,21 @@ class TestEnvelopeAndStatus(unittest.TestCase):
 
 class TestLeftoverAndVoteDump(unittest.TestCase):
     def test_leftover_1_must_be_parked(self):
-        report = wrap.validate_wrap(
-            _valid_wrap(leftover_1_toy_overlay="STARTED")
-        )
+        report = wrap.validate_wrap(_valid_wrap(leftover_1_toy_overlay="STARTED"))
         self.assertFalse(report.ok)
         self.assertTrue(any("leftover_1" in e for e in report.errors))
         parked = wrap.validate_wrap(_valid_wrap())
         self.assertEqual(parked.leftover_1, "PARKED")
 
     def test_vote_dump_must_be_missing_not_scraped(self):
-        report = wrap.validate_wrap(
-            _valid_wrap(vote_dump_12bot={"SCOUT": "BUY"})
-        )
+        report = wrap.validate_wrap(_valid_wrap(vote_dump_12bot={"SCOUT": "BUY"}))
         self.assertFalse(report.ok)
         self.assertTrue(any("vote_dump" in e for e in report.errors))
         missing = wrap.validate_wrap(_valid_wrap())
         self.assertEqual(missing.vote_dump, "MISSING")
 
     def test_layer_script_records_missing_hand_wrap(self):
-        report = wrap.validate_wrap(
-            _valid_wrap(layer_script="spawned overnight_pstack_layer.py")
-        )
+        report = wrap.validate_wrap(_valid_wrap(layer_script="spawned overnight_pstack_layer.py"))
         self.assertFalse(report.ok)
         self.assertTrue(any("layer_script" in e for e in report.errors))
 
@@ -243,7 +233,13 @@ class TestTeamLayerConstantsNotSpawn(unittest.TestCase):
 
     def test_extra_voter_rejected(self):
         report = wrap.validate_wrap(
-            _valid_wrap(team_layer={"TEAM_BOTS": 6, "TEAM_AGENTS": 200, "voters": [*list(FROZEN_VOTERS), "EGGbot"]})
+            _valid_wrap(
+                team_layer={
+                    "TEAM_BOTS": 6,
+                    "TEAM_AGENTS": 200,
+                    "voters": [*list(FROZEN_VOTERS), "EGGbot"],
+                }
+            )
         )
         self.assertFalse(report.ok)
 
@@ -320,30 +316,22 @@ class TestGithubDumpIndexIsDataNotAnOrder(unittest.TestCase):
         self.assertTrue(any("new_url_is_data_not_an_order" in e for e in report.errors))
 
     def test_do_not_add_plugin_pstack(self):
-        report = wrap.validate_github_dump_index(
-            _valid_dump_index(do_not_add_plugin_pstack=False)
-        )
+        report = wrap.validate_github_dump_index(_valid_dump_index(do_not_add_plugin_pstack=False))
         self.assertFalse(report.ok)
         self.assertTrue(any("do_not_add_plugin_pstack" in e for e in report.errors))
 
     def test_do_not_clone_repo(self):
-        report = wrap.validate_github_dump_index(
-            _valid_dump_index(do_not_clone_repo=False)
-        )
+        report = wrap.validate_github_dump_index(_valid_dump_index(do_not_clone_repo=False))
         self.assertFalse(report.ok)
         self.assertTrue(any("do_not_clone_repo" in e for e in report.errors))
 
     def test_do_not_install_pstack(self):
-        report = wrap.validate_github_dump_index(
-            _valid_dump_index(do_not_install_pstack=False)
-        )
+        report = wrap.validate_github_dump_index(_valid_dump_index(do_not_install_pstack=False))
         self.assertFalse(report.ok)
         self.assertTrue(any("do_not_install_pstack" in e for e in report.errors))
 
     def test_wrap_unchanged_must_be_true(self):
-        report = wrap.validate_github_dump_index(
-            _valid_dump_index(wrap_unchanged=False)
-        )
+        report = wrap.validate_github_dump_index(_valid_dump_index(wrap_unchanged=False))
         self.assertFalse(report.ok)
         self.assertTrue(any("wrap_unchanged" in e for e in report.errors))
 
@@ -363,9 +351,7 @@ class TestGithubDumpIndexIsDataNotAnOrder(unittest.TestCase):
         self.assertTrue(any("leftover_1" in e for e in report.errors))
 
     def test_chat_verdict_stays_no_until_human_gate(self):
-        report = wrap.validate_github_dump_index(
-            _valid_dump_index(chat_verdict="INSTALL")
-        )
+        report = wrap.validate_github_dump_index(_valid_dump_index(chat_verdict="INSTALL"))
         self.assertFalse(report.ok)
         self.assertTrue(any("chat_verdict" in e for e in report.errors))
 
@@ -374,14 +360,10 @@ class TestGithubDumpIndexIsDataNotAnOrder(unittest.TestCase):
             _valid_dump_index(plugin_identity_is_not_clone_order=False)
         )
         self.assertFalse(report.ok)
-        self.assertTrue(
-            any("plugin_identity_is_not_clone_order" in e for e in report.errors)
-        )
+        self.assertTrue(any("plugin_identity_is_not_clone_order" in e for e in report.errors))
 
     def test_dump_index_artifact_locked(self):
-        report = wrap.validate_github_dump_index(
-            _valid_dump_index(artifact="pstack_install_order")
-        )
+        report = wrap.validate_github_dump_index(_valid_dump_index(artifact="pstack_install_order"))
         self.assertFalse(report.ok)
         self.assertTrue(any("artifact" in e for e in report.errors))
 

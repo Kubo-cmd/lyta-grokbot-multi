@@ -4,6 +4,7 @@ The guard is a pure policy engine. It takes a tool name and an argument
 mapping and returns a :class:`Decision`. It never calls a model and never
 touches the network. ``guard/policy.json`` is the source of truth.
 """
+
 from __future__ import annotations
 
 import json
@@ -133,9 +134,7 @@ def _rule_matches(rule: Mapping[str, Any], tool: str, args: Mapping[str, Any]) -
             if re.search(str(pattern), text, re.IGNORECASE | re.DOTALL) is None:
                 return False
         except re.error as exc:
-            raise PolicyError(
-                f"rule {rule.get('id')!r} has an invalid regex: {exc}"
-            ) from exc
+            raise PolicyError(f"rule {rule.get('id')!r} has an invalid regex: {exc}") from exc
 
     require_all = rule.get("require_all") or []
     if require_all and not all(item in text for item in require_all):
@@ -153,8 +152,7 @@ def _rule_matches(rule: Mapping[str, Any], tool: str, args: Mapping[str, Any]) -
 
     if pattern is None and not require_all and not require_any and not missing:
         raise PolicyError(
-            f"rule {rule.get('id')!r} needs a pattern, require_all, "
-            "require_any, or missing"
+            f"rule {rule.get('id')!r} needs a pattern, require_all, require_any, or missing"
         )
     return True
 
@@ -198,21 +196,16 @@ def _validate_policy(policy: Mapping[str, Any]) -> Policy:
 
             tools = raw.get("tools")
             if tools is not None and (
-                not isinstance(tools, list)
-                or not all(isinstance(t, str) and t for t in tools)
+                not isinstance(tools, list) or not all(isinstance(t, str) and t for t in tools)
             ):
-                raise PolicyError(
-                    f"rule {rule_id!r} tools must be a list of non-empty strings"
-                )
+                raise PolicyError(f"rule {rule_id!r} tools must be a list of non-empty strings")
 
             when = raw.get("when") or {}
             if not isinstance(when, Mapping):
                 raise PolicyError(f"rule {rule_id!r} when must be an object")
             for key in ("path", "command"):
                 if key in when and not isinstance(when[key], str):
-                    raise PolicyError(
-                        f"rule {rule_id!r} when.{key} must be a regex string"
-                    )
+                    raise PolicyError(f"rule {rule_id!r} when.{key} must be a regex string")
 
             if "pattern" in raw and not isinstance(raw["pattern"], str):
                 raise PolicyError(f"rule {rule_id!r} pattern must be a string")
@@ -220,18 +213,14 @@ def _validate_policy(policy: Mapping[str, Any]) -> Policy:
                 try:
                     re.compile(raw["pattern"])
                 except re.error as exc:
-                    raise PolicyError(
-                        f"rule {rule_id!r} has an invalid regex: {exc}"
-                    ) from exc
+                    raise PolicyError(f"rule {rule_id!r} has an invalid regex: {exc}") from exc
 
             for key in ("require_all", "require_any", "missing"):
                 if key in raw and (
                     not isinstance(raw[key], list)
                     or not all(isinstance(item, str) for item in raw[key])
                 ):
-                    raise PolicyError(
-                        f"rule {rule_id!r} {key} must be a list of strings"
-                    )
+                    raise PolicyError(f"rule {rule_id!r} {key} must be a list of strings")
 
             if (
                 "pattern" not in raw
@@ -240,8 +229,7 @@ def _validate_policy(policy: Mapping[str, Any]) -> Policy:
                 and "missing" not in raw
             ):
                 raise PolicyError(
-                    f"rule {rule_id!r} needs a pattern, require_all, "
-                    "require_any, or missing"
+                    f"rule {rule_id!r} needs a pattern, require_all, require_any, or missing"
                 )
 
             validated.append({**raw, "mode": mode, "match": match})
@@ -249,7 +237,7 @@ def _validate_policy(policy: Mapping[str, Any]) -> Policy:
     return Policy(
         default_mode=default_mode,
         allow=tuple(validated[: len(allow)]),
-        rules=tuple(validated[len(allow):]),
+        rules=tuple(validated[len(allow) :]),
         description=str(policy.get("description", "")),
     )
 
@@ -316,9 +304,7 @@ class Guard:
             (rule for rule in self.policy.allow if _rule_matches(rule, tool, args_dict)),
             None,
         )
-        matched = [
-            rule for rule in self.policy.rules if _rule_matches(rule, tool, args_dict)
-        ]
+        matched = [rule for rule in self.policy.rules if _rule_matches(rule, tool, args_dict)]
 
         # An allow rule grants the operation, but it never overrides an enforce
         # rule: a paper-runner allow must not turn `python3 paper_run.py; import
@@ -353,8 +339,7 @@ class Guard:
         effective = self._effective_mode(best["mode"])
         rule_ids = tuple(rule["id"] for rule in matched)
         messages = [
-            rule.get("message") or rule.get("description") or rule["id"]
-            for rule in matched
+            rule.get("message") or rule.get("description") or rule["id"] for rule in matched
         ]
         return Decision(
             tool=tool,

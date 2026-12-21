@@ -3,6 +3,7 @@
 Paper-only fixtures. No RPC, no wallet, no signing, no live capital.
 Lamport integers throughout.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -168,7 +169,12 @@ def test_ata_rent_is_cost():
 
 def test_intent_mismatch_trips_kill_switch():
     kill = KillSwitch()
-    expected = {"pre_sol": 100_000_000, "post_sol": 47_955_720, "pre_token": 0, "post_token": 1_000_000_000}
+    expected = {
+        "pre_sol": 100_000_000,
+        "post_sol": 47_955_720,
+        "pre_token": 0,
+        "post_token": 1_000_000_000,
+    }
     actual = _tx(post_sol=47_955_719)  # one lamport short
     result = reconcile_intent(expected, actual, kill)
     assert result.ok is False

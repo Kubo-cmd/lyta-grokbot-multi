@@ -5,6 +5,7 @@ The matrix is read-only research material. This script checks shape, source
 coverage, and the fields that a report should not silently drop. It does not
 fetch the web, execute anything, or interpret trading advice.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -125,7 +126,9 @@ def validate(
         source_ids = [row.get("source_post_id", "").strip() for row in matrix]
         unknown = sorted({sid for sid in source_ids if sid not in sources})
         if unknown:
-            errors.append(f"matrix source_post_id(s) missing from sources.json: {', '.join(unknown)}")
+            errors.append(
+                f"matrix source_post_id(s) missing from sources.json: {', '.join(unknown)}"
+            )
         missing_rows = sorted(set(sources) - set(source_ids))
         if missing_rows:
             errors.append(f"source(s) with no matrix row: {', '.join(missing_rows)}")
@@ -160,7 +163,9 @@ def validate(
                 # Already reported by the unknown-source check above.
                 pass
             elif not _parse_utc(row.get("source_published_utc", "")):
-                errors.append(f"{row_id}: source_published_utc is not a valid ISO-8601 UTC timestamp")
+                errors.append(
+                    f"{row_id}: source_published_utc is not a valid ISO-8601 UTC timestamp"
+                )
             if not SOURCE_URL_RE.match(row.get("source_url", "")):
                 errors.append(f"{row_id}: source_url is not an x.com status URL")
             if len(row.get("evidence", "")) < 80:
@@ -169,7 +174,9 @@ def validate(
                 errors.append(f"{row_id}: lyta_take is too short to be actionable")
             if len(row.get("next_step", "")) < 15:
                 errors.append(f"{row_id}: next_step is too short")
-            if row.get("candidate_type") == "repo" and not row.get("repo_or_url", "").startswith(("https://", "git@")):
+            if row.get("candidate_type") == "repo" and not row.get("repo_or_url", "").startswith(
+                ("https://", "git@")
+            ):
                 errors.append(f"{row_id}: repo rows need a repo URL or git URL")
 
     if len(sources) != expected_sources:
@@ -182,11 +189,21 @@ def validate(
             errors.append(f"{post_id}: empty post_title")
 
     combined = " ".join(
-        [str(row.get(column, "")) for row in matrix for column in ("name", "lyta_take", "evidence", "risk")]
-        + [str(source.get(key, "")) for source in sources.values() for key in ("post_summary", "notes")]
+        [
+            str(row.get(column, ""))
+            for row in matrix
+            for column in ("name", "lyta_take", "evidence", "risk")
+        ]
+        + [
+            str(source.get(key, ""))
+            for source in sources.values()
+            for key in ("post_summary", "notes")
+        ]
     )
     if SECRET_RE.search(combined):
-        warnings.append("possible secret-like text found in matrix/source text; review before sharing")
+        warnings.append(
+            "possible secret-like text found in matrix/source text; review before sharing"
+        )
 
     status_counts = Counter(row.get("status", "") for row in matrix)
     confidence_counts = Counter(row.get("confidence", "") for row in matrix)

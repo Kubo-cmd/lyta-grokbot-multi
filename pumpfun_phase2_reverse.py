@@ -15,6 +15,7 @@ Run:
     python3 pumpfun_phase2_reverse.py          # verbose, prints report
     python3 pumpfun_phase2_reverse.py --json   # write results JSON
 """
+
 from __future__ import annotations
 
 import argparse
@@ -65,9 +66,11 @@ def run_round(tag: str = "paper") -> dict:
         _l = p.get("luck")
         p["luck_label"] = _l.get("verdict", "?") if isinstance(_l, dict) else (_l or "?")
         payload.append(p)
-        print(f"  [{p['asset']:>10}] {p['signature']['mode'][:28]:<28} "
-              f"{p['luck_label'][:14]:<14} still={p['still_works']!s:<5} "
-              f"{p['opinion']:<12} micro={p['micro_budget_ok']}")
+        print(
+            f"  [{p['asset']:>10}] {p['signature']['mode'][:28]:<28} "
+            f"{p['luck_label'][:14]:<14} still={p['still_works']!s:<5} "
+            f"{p['opinion']:<12} micro={p['micro_budget_ok']}"
+        )
 
     summary["candidate_count"] = len(payload)
     summary["rows"] = payload
@@ -77,9 +80,12 @@ def run_round(tag: str = "paper") -> dict:
     # be a scripted play (PUMP-AND-DUMP / WASH-GRIND).  Everything else is a
     # stand-down lot.
     _SHIP = {"SNIPER-TRANCHE", "KINETIC-HOLD", "MIXED"}
-    winners = [p for p in payload
-               if p.get("still_works", {}).get("survives_breaker")
-               and p.get("signature", {}).get("mode") in _SHIP]
+    winners = [
+        p
+        for p in payload
+        if p.get("still_works", {}).get("survives_breaker")
+        and p.get("signature", {}).get("mode") in _SHIP
+    ]
     summary["surviving_candidates"] = winners
     summary["stand_downs"] = [p for p in payload if p not in winners]
     summary["pass_band"] = {
@@ -103,18 +109,20 @@ def run_round(tag: str = "paper") -> dict:
 
     print("")
     print(f"[VERIFY] results written -> {out_path}")
-    print(f"[VERIFY] candidates={summary['candidate_count']} "
-          f"surviving={len(winners)} "
-          f"zero_burn={summary['zero_burn']}")
+    print(
+        f"[VERIFY] candidates={summary['candidate_count']} "
+        f"surviving={len(winners)} "
+        f"zero_burn={summary['zero_burn']}"
+    )
     return summary
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--json", action="store_true",
-                    help="write round JSON and exit (no pretty print)")
-    ap.add_argument("--limit", type=int, default=12,
-                    help="candidate pool size")
+    ap.add_argument(
+        "--json", action="store_true", help="write round JSON and exit (no pretty print)"
+    )
+    ap.add_argument("--limit", type=int, default=12, help="candidate pool size")
     args = ap.parse_args()
 
     if args.json:

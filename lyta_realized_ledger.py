@@ -5,6 +5,7 @@ Quotes and paper marks never enter realized P&L.
 
 Paper-only module: no RPC, wallet, signing, or live capital.
 """
+
 from __future__ import annotations
 
 import hashlib

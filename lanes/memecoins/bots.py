@@ -86,11 +86,7 @@ def risk_gate(snap: Snapshot) -> tuple[str, float, str]:
 
 def contrarian(snap: Snapshot) -> tuple[str, float, str]:
     f = snap.features
-    if (
-        f["price_change_5m"] < -1.0
-        and f["analyst_score"] >= 0.65
-        and f["rug_risk"] <= 3
-    ):
+    if f["price_change_5m"] < -1.0 and f["analyst_score"] >= 0.65 and f["rug_risk"] <= 3:
         return _vote("long", 0.50, "dip with intact fundamentals")
     return _vote("pass", 0.10, "no dip signal")
 

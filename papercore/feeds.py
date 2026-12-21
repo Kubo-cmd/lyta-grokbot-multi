@@ -89,9 +89,7 @@ class MemecoinFeed:
             self.volume_24h *= rng.uniform(0.90, 1.02)
         else:
             self.price *= max(0.2, 1.0 + rng.gauss(0.0, 0.008))
-            self.progress = min(
-                75.0, max(8.0, self.progress + rng.uniform(-0.4, 0.6))
-            )
+            self.progress = min(75.0, max(8.0, self.progress + rng.uniform(-0.4, 0.6)))
             self.liquidity *= rng.uniform(0.990, 1.010)
             self.holders += rng.randint(-2, 3)
             self.volume_24h *= rng.uniform(0.96, 1.04)
@@ -141,12 +139,8 @@ class MemecoinFeed:
             "volume_5m": volume_5m,
             "progress": self.progress,
             "pump_h1": (self.price / self.start_price - 1.0) * 100.0,
-            "price_change_5m": (
-                self.price / self.price_5m - 1.0 if self.price_5m else 0.0
-            ),
-            "price_change_1h": (
-                self.price / self.price_1h - 1.0 if self.price_1h else 0.0
-            ),
+            "price_change_5m": (self.price / self.price_5m - 1.0 if self.price_5m else 0.0),
+            "price_change_1h": (self.price / self.price_1h - 1.0 if self.price_1h else 0.0),
         }
         return _snap(
             tick=self.tick,
@@ -225,17 +219,11 @@ class PerpsFeed:
         features = {
             "funding_rate": self.funding_rate,
             "open_interest": self.open_interest,
-            "oi_change_1h": (
-                self.open_interest / self.oi_1h - 1.0 if self.oi_1h else 0.0
-            ),
+            "oi_change_1h": (self.open_interest / self.oi_1h - 1.0 if self.oi_1h else 0.0),
             "liquidations_5m": self.liquidations_5m,
             "volatility": self.volatility,
-            "price_change_1h": (
-                self.price / self.price_1h - 1.0 if self.price_1h else 0.0
-            ),
-            "price_change_4h": (
-                self.price / self.price_4h - 1.0 if self.price_4h else 0.0
-            ),
+            "price_change_1h": (self.price / self.price_1h - 1.0 if self.price_1h else 0.0),
+            "price_change_4h": (self.price / self.price_4h - 1.0 if self.price_4h else 0.0),
             "long_short_ratio": 1.0 + self.funding_rate * 1000.0,
             "basis": self.funding_rate * 10_000.0,
             "flow_1h": rng.gauss(0.0, 0.45)
@@ -310,9 +298,7 @@ class PredictionFeed:
         elif self.regime == "down":
             self.yes = max(0.02, self.yes - rng.uniform(0.004, 0.035))
         else:
-            self.yes = min(
-                0.98, max(0.02, self.yes + rng.gauss(0.0, 0.010))
-            )
+            self.yes = min(0.98, max(0.02, self.yes + rng.gauss(0.0, 0.010)))
 
         no = max(0.0, min(1.0, 1.0 - self.yes - 0.010))
         features = {
@@ -327,10 +313,8 @@ class PredictionFeed:
             "volume_trend": rng.gauss(0.0, 0.45)
             + (0.6 if self.regime == "up" else -0.6 if self.regime == "down" else 0.0),
             "disagreement": rng.uniform(0.05, 0.55),
-            "time_to_resolution_hours": max(
-                0.1, (self.resolve_tick - self.tick) * 1.5
-            ),
-            }
+            "time_to_resolution_hours": max(0.1, (self.resolve_tick - self.tick) * 1.5),
+        }
         return _snap(
             tick=self.tick,
             symbol="EVENT",

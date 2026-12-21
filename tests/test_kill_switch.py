@@ -1,4 +1,5 @@
 """Issue #5 — durable kill switch. Fixture-only, not wired."""
+
 from __future__ import annotations
 
 from pathlib import Path

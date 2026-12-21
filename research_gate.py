@@ -73,8 +73,8 @@ def _skew_kurtosis(values: Sequence[float]) -> tuple[float, float]:
     m3 = sum((x - mean) ** 3 for x in values) / n
     m4 = sum((x - mean) ** 4 for x in values) / n
     sd = math.sqrt(m2)
-    skew = m3 / sd ** 3
-    kurtosis = m4 / sd ** 4
+    skew = m3 / sd**3
+    kurtosis = m4 / sd**4
     return skew, kurtosis
 
 
@@ -135,7 +135,7 @@ def probabilistic_sharpe_ratio(
     """P(true Sharpe > benchmark) for a per-period Sharpe."""
     if n_obs < 2:
         raise ValueError("n_obs must be at least 2")
-    var = 1.0 - skew * sr + (kurtosis - 1.0) / 4.0 * sr ** 2
+    var = 1.0 - skew * sr + (kurtosis - 1.0) / 4.0 * sr**2
     if var <= 0:
         raise ValueError("invalid skew/kurtosis for this Sharpe")
     z = (sr - sr_benchmark) * math.sqrt(n_obs - 1) / math.sqrt(var)
@@ -170,7 +170,7 @@ def min_track_record_length(
         raise ValueError("confidence must be in (0, 1)")
     if sr <= sr_benchmark:
         return None
-    var = 1.0 - skew * sr + (kurtosis - 1.0) / 4.0 * sr ** 2
+    var = 1.0 - skew * sr + (kurtosis - 1.0) / 4.0 * sr**2
     if var <= 0:
         return None
     z = statistics.NormalDist().inv_cdf(confidence)
@@ -232,7 +232,7 @@ def parametric_es(sigma: float, value: float, confidence: float = 0.95) -> float
 def kelly_continuous(mu: float, risk_free: float, sigma: float) -> float:
     if sigma <= 0:
         raise ValueError("sigma must be positive")
-    return (mu - risk_free) / sigma ** 2
+    return (mu - risk_free) / sigma**2
 
 
 def _years(periods: float, periods_per_year: float) -> str:
@@ -367,8 +367,7 @@ def check_strategy(
     span = _years(n, ppy)
     if sr_p < 0 and p < SIGNIFICANCE:
         reasons = [
-            f"Sharpe {sr_a:.2f} over {span} is significantly NEGATIVE "
-            f"(t={t:.1f}, p={p:.3f})."
+            f"Sharpe {sr_a:.2f} over {span} is significantly NEGATIVE (t={t:.1f}, p={p:.3f})."
         ]
     else:
         p_one = 0.5 * math.erfc(t / math.sqrt(2.0))  # one-sided P(t' > t)
@@ -389,27 +388,22 @@ def check_strategy(
         )
     if n < MIN_OBS:
         reasons.append(
-            f"Only {n} observations; fewer than {MIN_OBS} can never count as a "
-            f"real edge."
+            f"Only {n} observations; fewer than {MIN_OBS} can never count as a real edge."
         )
     if mintrl is None:
         reasons.append(
-            "Sharpe is not above the luck benchmark, so no track record length "
-            "would be enough."
+            "Sharpe is not above the luck benchmark, so no track record length would be enough."
         )
     elif mintrl > n:
         reasons.append(
-            f"You need about {_years(mintrl, ppy)} of data at this Sharpe; "
-            f"you have {span}."
+            f"You need about {_years(mintrl, ppy)} of data at this Sharpe; you have {span}."
         )
     else:
         reasons.append(
-            f"Track record is long enough: about {mintrl:.0f} periods needed, "
-            f"you have {n}."
+            f"Track record is long enough: about {mintrl:.0f} periods needed, you have {n}."
         )
     reasons.append(
-        f"Max drawdown {mdd:.1%}; longest time under water {longest_underwater} "
-        f"period(s)."
+        f"Max drawdown {mdd:.1%}; longest time under water {longest_underwater} period(s)."
     )
     if kurtosis > 5 or skew < -1:
         reasons.append(
@@ -418,8 +412,7 @@ def check_strategy(
         )
     if kelly <= 0:
         reasons.append(
-            "Kelly leverage is zero or negative: the sample mean does not "
-            "justify any bet."
+            "Kelly leverage is zero or negative: the sample mean does not justify any bet."
         )
     else:
         reasons.append(
@@ -457,13 +450,20 @@ def check_strategy(
 if __name__ == "__main__":
     # Demo: the five closed simulated trades from Route C, scored against a
     # 13-trial calibration. Keep this paper-only and deterministic.
-    sample = [-0.03813333333333333, -0.006048387096774193,
-              0.03580901856763926, 0.03038451196558214, -0.03075117370892019]
+    sample = [
+        -0.03813333333333333,
+        -0.006048387096774193,
+        0.03580901856763926,
+        0.03038451196558214,
+        -0.03075117370892019,
+    ]
     result = check_strategy(sample, periods_per_year=252, n_trials=13)
     mtrl = "inf" if result["min_track_record"] is None else f"{result['min_track_record']:.0f}"
     print(f"verdict: {result['verdict']}")
-    print(f"n={result['n_obs']} Sharpe={result['sharpe']:.2f} "
-          f"t={result['sharpe_t']:.2f} PSR={result['psr']:.1%} "
-          f"DSR={result['dsr']:.1%} MinTRL={mtrl}")
+    print(
+        f"n={result['n_obs']} Sharpe={result['sharpe']:.2f} "
+        f"t={result['sharpe_t']:.2f} PSR={result['psr']:.1%} "
+        f"DSR={result['dsr']:.1%} MinTRL={mtrl}"
+    )
     for reason in result["reasons"]:
         print(f"  - {reason}")

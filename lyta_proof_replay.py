@@ -2,6 +2,7 @@
 
 Recorded evidence only. Byte-identical decision logs. No live execution.
 """
+
 from __future__ import annotations
 
 import json
@@ -223,8 +224,7 @@ def replay_scenario(name: str) -> dict:
 
 def canonical_decision_log(obj: dict) -> bytes:
     return (
-        json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-        + "\n"
+        json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n"
     ).encode("utf-8")
 
 

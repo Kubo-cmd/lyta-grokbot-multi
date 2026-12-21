@@ -33,12 +33,22 @@ class TestSummarize:
     def test_no_trade_cells_are_failures_not_silent(self):
         cells = [
             bench.BenchCell(
-                consensus=7, signal_gate=0.35, seed=0,
-                trades=10, wins=4, win_rate=40.0, returncode=0,
+                consensus=7,
+                signal_gate=0.35,
+                seed=0,
+                trades=10,
+                wins=4,
+                win_rate=40.0,
+                returncode=0,
             ),
             bench.BenchCell(
-                consensus=7, signal_gate=0.35, seed=1,
-                trades=0, wins=0, win_rate=None, returncode=0,
+                consensus=7,
+                signal_gate=0.35,
+                seed=1,
+                trades=0,
+                wins=0,
+                win_rate=None,
+                returncode=0,
                 no_trades=True,
             ),
         ]
@@ -66,8 +76,19 @@ class TestSummarize:
 class TestBenchCli:
     def test_one_step_is_reported_as_no_trade_exit_one(self, tmp_path, capsys):
         rc = bench.main(
-            ["--seeds", "0", "1", "--consensus", "7", "--steps", "1",
-             "--workers", "2", "--out", str(tmp_path / "out.json")]
+            [
+                "--seeds",
+                "0",
+                "1",
+                "--consensus",
+                "7",
+                "--steps",
+                "1",
+                "--workers",
+                "2",
+                "--out",
+                str(tmp_path / "out.json"),
+            ]
         )
         assert rc == 1
         captured = capsys.readouterr()
@@ -79,9 +100,20 @@ class TestBenchCli:
 
     def test_quoted_multi_values_are_accepted(self, tmp_path):
         rc = bench.main(
-            ["--seeds", "0", "--consensus", "7 8",
-             "--signal-gates", "0.35 0.60", "--steps", "1",
-             "--workers", "2", "--out", str(tmp_path / "out.json")]
+            [
+                "--seeds",
+                "0",
+                "--consensus",
+                "7 8",
+                "--signal-gates",
+                "0.35 0.60",
+                "--steps",
+                "1",
+                "--workers",
+                "2",
+                "--out",
+                str(tmp_path / "out.json"),
+            ]
         )
         assert rc == 1
         payload = json.loads((tmp_path / "out.json").read_text())

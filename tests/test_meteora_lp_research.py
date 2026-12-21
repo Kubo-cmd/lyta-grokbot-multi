@@ -32,7 +32,10 @@ def test_position_counts_reconcile() -> None:
     assert counts["unclassified_closed"] == 167
     assert counts["unclassified_closed"] + counts["positions_open_image"] == 168
     assert counts["classified_total"] + counts["unclassified_closed"] == 2074
-    assert counts["positions_total_post"] == counts["positions_closed_image"] + counts["positions_open_image"]
+    assert (
+        counts["positions_total_post"]
+        == counts["positions_closed_image"] + counts["positions_open_image"]
+    )
 
 
 def test_flip_buckets_and_means() -> None:
@@ -114,7 +117,9 @@ def test_position_pnl_identity_and_costs() -> None:
     )
     assert decomp["position_pnl_sol"] - decomp["swap_cost_sol"] == 103.4
     assert data["counts"]["swaps_total"] == 2013
-    assert math.isclose(decomp["swap_cost_sol"] / data["counts"]["swaps_total"], 31 / 2013, rel_tol=1e-12)
+    assert math.isclose(
+        decomp["swap_cost_sol"] / data["counts"]["swaps_total"], 31 / 2013, rel_tol=1e-12
+    )
 
 
 def test_win_rate_ladder_and_image_card() -> None:
@@ -163,7 +168,9 @@ def test_curve_month_captions_and_trough() -> None:
     assert math.isclose(image["month_caption_sum_sol"], 134.5, abs_tol=1e-9)
     assert math.isclose(image["caption_rounding_diff_sol"], -0.1, abs_tol=1e-9)
     assert image["peak_sol"] + image["drawdown_sol"] == image["trough_sol"]
-    assert math.isclose(image["end_sol"] - image["trough_sol"], image["recovery_to_end_sol"], abs_tol=1e-9)
+    assert math.isclose(
+        image["end_sol"] - image["trough_sol"], image["recovery_to_end_sol"], abs_tol=1e-9
+    )
 
 
 def test_profile_567_gap_and_implied_base() -> None:
@@ -203,7 +210,9 @@ def test_verdict_and_rejections() -> None:
     assert "567" in " ".join(verdict["reject"])
     assert "80" in " ".join(verdict["reject"]) and "pool count" in " ".join(verdict["reject"])
     assert "median $6.61" in " ".join(verdict["reject"])
-    assert "adopt" in verdict and "adapt" in verdict and "observe" in verdict and "reject" in verdict
+    assert (
+        "adopt" in verdict and "adapt" in verdict and "observe" in verdict and "reject" in verdict
+    )
     assert "No live strategy code changes" in data["repo_change"]
     assert "No commit" in data["repo_change"] or "no commit" in data["repo_change"].lower()
 

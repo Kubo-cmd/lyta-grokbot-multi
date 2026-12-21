@@ -3,6 +3,7 @@
 
 Stdlib trace — no extra test dependency. Paper-only.
 """
+
 from __future__ import annotations
 
 import ast

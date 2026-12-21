@@ -9,6 +9,7 @@ Contract source: overnight-pstack-paper hand-wrap fields. A marketing wrap
 with empty adopt_now is success. Missing overnight_wide_1h_wrap.py is
 not a license to invent a spawn.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
@@ -61,9 +62,7 @@ FROZEN_VOTERS = frozenset(
     }
 )
 
-ALLOWED_CHECK_STATUSES = frozenset(
-    {"HYPER_UNVERIFIED", "ALREADY_COVERED", "DENY", "STAND_DOWN"}
-)
+ALLOWED_CHECK_STATUSES = frozenset({"HYPER_UNVERIFIED", "ALREADY_COVERED", "DENY", "STAND_DOWN"})
 
 _TRUE_FLAGS = (
     "paper_only",
@@ -120,9 +119,7 @@ def _require_false(payload: Mapping[str, Any], key: str, errors: list[str]) -> N
         errors.append(f"{key} must be False")
 
 
-def _require_equal(
-    payload: Mapping[str, Any], key: str, expected: Any, errors: list[str]
-) -> None:
+def _require_equal(payload: Mapping[str, Any], key: str, expected: Any, errors: list[str]) -> None:
     if payload.get(key) != expected:
         errors.append(f"{key} must be {expected!r}")
 
@@ -137,9 +134,7 @@ def _validate_layer_script(script: Any, errors: list[str]) -> None:
     text = script if isinstance(script, str) else ""
     lowered = text.lower()
     if "MISSING" not in text or "hand wrap" not in lowered or "not a live spawn" not in lowered:
-        errors.append(
-            "layer_script must record MISSING hand wrap; not a live spawn"
-        )
+        errors.append("layer_script must record MISSING hand wrap; not a live spawn")
 
 
 def _validate_team_layer(team: Any, errors: list[str]) -> None:

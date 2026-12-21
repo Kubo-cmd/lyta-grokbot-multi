@@ -8,6 +8,7 @@ Examples:
 
 Exit codes: 0 allow, 2 block, 3 ask, 4 policy error.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -32,7 +33,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--args",
         default="{}",
-        help="JSON object with tool arguments, e.g. '{\"command\":\"ls\"}'",
+        help='JSON object with tool arguments, e.g. \'{"command":"ls"}\'',
     )
     parser.add_argument(
         "--policy",
@@ -76,10 +77,7 @@ def main(argv: list[str] | None = None) -> int:
             status = "ALLOW"
         else:
             status = "BLOCK"
-        print(
-            f"{status} tool={decision.tool} "
-            f"rule={decision.rule_id or '-'} :: {decision.message}"
-        )
+        print(f"{status} tool={decision.tool} rule={decision.rule_id or '-'} :: {decision.message}")
 
     if decision.allowed:
         if decision.requires_approval and not args.approve:

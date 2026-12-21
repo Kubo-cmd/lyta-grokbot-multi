@@ -1,4 +1,5 @@
 """Issue #7 — loss caps from verified equity. Specified, not wired."""
+
 from __future__ import annotations
 
 from lyta_loss_budget import (

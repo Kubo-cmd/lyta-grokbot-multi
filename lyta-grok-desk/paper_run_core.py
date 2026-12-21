@@ -17,6 +17,7 @@ The ONLY pluggable parts are:
 
 Every execution path is paper-only: no real order, no real capital.
 """
+
 from __future__ import annotations
 
 import logging
@@ -34,12 +35,17 @@ logger = logging.getLogger(__name__)
 
 # -- Shared gate constants (imported from the canonical aggregator) ----------
 BASE_CHANGE_BUY = 0.010
-PAPER_MIN_EQUITY = 25.0    # paper guard: stop below this
-PAPER_MAX_POSITIONS = 4    # paper guard: cap open positions
+PAPER_MIN_EQUITY = 25.0  # paper guard: stop below this
+PAPER_MAX_POSITIONS = 4  # paper guard: cap open positions
 
 
-def apply_a3b_gate(pair, votes, narrative: str = "", consensus_min: int = CONSENSUS_MIN,
-                  signal_gate: float = SIGNAL_GATE) -> dict:
+def apply_a3b_gate(
+    pair,
+    votes,
+    narrative: str = "",
+    consensus_min: int = CONSENSUS_MIN,
+    signal_gate: float = SIGNAL_GATE,
+) -> dict:
     """Shared A3b consensus gate. Identical logic for both desks.
 
     ``votes``: flat list of Signal objects.
@@ -96,13 +102,13 @@ class PaperDesk:
     a key the committee stands down (None) and the desk still runs heuristics on
     paper.  OpenBot runs spot/narrative heuristics and no committee.
     """
+
     def __init__(
         self,
         name: str = "shared",
         capital: float = PAPER_CAPITAL,
         vote_fn: Callable[[dict], dict] | None = None,
         advice_fn: Callable[[dict, dict], float] | None = None,
-
         execute_fn: Callable[[dict, str, dict], dict] | None = None,
         verbose: bool = True,
         consensus_min: int = CONSENSUS_MIN,
@@ -138,8 +144,7 @@ class PaperDesk:
         if self.verbose:
             print(f"  [PAPER][{self.name}] {line}")
 
-    def _stand_down(self, pair: dict, symbol: str, gate: dict, advice,
-                    reason: str) -> dict:
+    def _stand_down(self, pair: dict, symbol: str, gate: dict, advice, reason: str) -> dict:
         self.stand_downs += 1
         self._log(
             f"Stand-down {symbol}: {reason} "
@@ -163,7 +168,7 @@ class PaperDesk:
         size = min(self.capital * 0.01, 5.0)
         side = "BUY" if direction == "buy" else "SELL"
         self._log(
-            f"Paper {side} {pair.get('symbol','?')} size={size:.2f} "
+            f"Paper {side} {pair.get('symbol', '?')} size={size:.2f} "
             f"consent={gate['consent']}/{gate.get('consent_min', self.consensus_min)} combined={gate['combined_score']:+.3f} "
             f"base_change={gate['base_change']:+.1%}"
         )
@@ -190,7 +195,6 @@ class PaperDesk:
         narrative: str = "",
         vote_fn: Callable[[dict], dict] | None = None,
         advice_fn: Callable[[dict, dict], float] | None = None,
-
         execute_fn: Callable[[dict, str, dict], dict] | None = None,
     ) -> dict:
         """Run one paper-only tick through the shared engine."""
@@ -210,15 +214,22 @@ class PaperDesk:
                 kind, score, tag = sig[0], float(sig[1]), (str(sig[2]) if len(sig) > 2 else "")
             sig = Signal(name=name, kind=kind, score=score, tag=tag)
             self._log(f"  vote {name:22} {sig.kind:5} {sig.score:+.3f}")
-            self.signals.append({
-                "sym": symbol, "name": name, "kind": sig.kind,
-                "score": sig.score, "tag": sig.tag,
-            })
+            self.signals.append(
+                {
+                    "sym": symbol,
+                    "name": name,
+                    "kind": sig.kind,
+                    "score": sig.score,
+                    "tag": sig.tag,
+                }
+            )
             vote_score_sum += sig.score
-        self._log(f"  votes total: {len(votes)} bots | buy/sell/pass "
-                  f"={sum(1 for s in votes.values() if s.kind=='buy')}/"
-                  f"{sum(1 for s in votes.values() if s.kind=='sell')}/"
-                  f"{sum(1 for s in votes.values() if s.kind=='pass')}")
+        self._log(
+            f"  votes total: {len(votes)} bots | buy/sell/pass "
+            f"={sum(1 for s in votes.values() if s.kind == 'buy')}/"
+            f"{sum(1 for s in votes.values() if s.kind == 'sell')}/"
+            f"{sum(1 for s in votes.values() if s.kind == 'pass')}"
+        )
 
         advisory = advice_fn(pair, votes) if advice_fn else None
         if advisory is not None:
@@ -226,20 +237,22 @@ class PaperDesk:
             self._log(f"  advisory {self.name}: {float(advisory):+.3f}")
             self.signals.append({"sym": symbol, "advisory": float(advisory)})
 
-        gate = apply_a3b_gate(pair, list(votes.values()), narrative,
-                              self.consensus_min, self.signal_gate)
+        gate = apply_a3b_gate(
+            pair, list(votes.values()), narrative, self.consensus_min, self.signal_gate
+        )
 
         if not gate["qualified"]:
-            return self._stand_down(pair, symbol, gate, advisory,
-                                    "A3b gate not met")
+            return self._stand_down(pair, symbol, gate, advisory, "A3b gate not met")
 
         # paper-only capital guard (identical for both desks)
         if not self._enough_equity():
-            return self._stand_down(pair, symbol, gate, advisory,
-                                    "paper guard: minimum equity not met")
+            return self._stand_down(
+                pair, symbol, gate, advisory, "paper guard: minimum equity not met"
+            )
         if len(self.open_positions) >= PAPER_MAX_POSITIONS:
-            return self._stand_down(pair, symbol, gate, advisory,
-                                    "paper guard: open-position cap reached")
+            return self._stand_down(
+                pair, symbol, gate, advisory, "paper guard: open-position cap reached"
+            )
 
         direction = "buy" if vote_score_sum >= 0 else "sell"
         trade = execute_fn(pair, direction, gate)
