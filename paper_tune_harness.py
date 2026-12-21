@@ -32,20 +32,21 @@ import os
 import random
 import sys
 import time
-from datetime import datetime
 
 REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 import importlib.util as _ilu
+
 _core_path = os.path.join(REPO_ROOT, "lyta-grok-desk", "paper_run_core.py")
 _core_spec = _ilu.spec_from_file_location("lyta_grok_desk_paper_core", _core_path)
 _core_mod = _ilu.module_from_spec(_core_spec)
 sys.modules["lyta_grok_desk_paper_core"] = _core_mod
 _core_spec.loader.exec_module(_core_mod)
-from lyta_grok_desk_paper_core import PaperDesk, Signal   # shared engine
-import paper_run as pr                      # market + signal + bots
+from lyta_grok_desk_paper_core import PaperDesk, Signal  # shared engine
+
+import paper_run as pr  # market + signal + bots
 
 BOT_NAMES = pr.BOT_NAMES
 CONSENSUS_MIN = _core_mod.CONSENSUS_MIN       # 7 (A3b gate; core floor)
@@ -215,7 +216,7 @@ def main():
     print(f"  pnl%   : {stats('pnl_mean', pnl)}")
     print(f"  BUY%   : {len(buys)/max(1,len(entered))*100:.0f}% | "
           f"SELL% {len(sells)/max(1,len(entered))*100:.0f}%")
-    print(f"  STAND-DOWN REASONS:")
+    print("  STAND-DOWN REASONS:")
     from collections import Counter
     for reason, c in Counter(r["stand_down_reason"] for r in stand).most_common():
         print(f"    {c:>3}  {reason}")

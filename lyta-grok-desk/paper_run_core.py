@@ -20,10 +20,15 @@ Every execution path is paper-only: no real order, no real capital.
 from __future__ import annotations
 
 import logging
-from typing import Callable, Optional
+from collections.abc import Callable
 
-from consensus_aggregator import (GlintNarrativeProxy, Signal,
-                                 CONSENSUS_MIN, SIGNAL_GATE, PAPER_CAPITAL)
+from consensus_aggregator import (
+    CONSENSUS_MIN,
+    PAPER_CAPITAL,
+    SIGNAL_GATE,
+    GlintNarrativeProxy,
+    Signal,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -95,10 +100,10 @@ class PaperDesk:
         self,
         name: str = "shared",
         capital: float = PAPER_CAPITAL,
-        vote_fn: Optional[Callable[[dict], dict]] = None,
-        advice_fn: Optional[Callable[[dict, dict], float]] = None,
+        vote_fn: Callable[[dict], dict] | None = None,
+        advice_fn: Callable[[dict, dict], float] | None = None,
 
-        execute_fn: Optional[Callable[[dict, str, dict], dict]] = None,
+        execute_fn: Callable[[dict, str, dict], dict] | None = None,
         verbose: bool = True,
         consensus_min: int = CONSENSUS_MIN,
         signal_gate: float = SIGNAL_GATE,
@@ -183,10 +188,10 @@ class PaperDesk:
         self,
         pair: dict,
         narrative: str = "",
-        vote_fn: Optional[Callable[[dict], dict]] = None,
-        advice_fn: Optional[Callable[[dict, dict], float]] = None,
+        vote_fn: Callable[[dict], dict] | None = None,
+        advice_fn: Callable[[dict, dict], float] | None = None,
 
-        execute_fn: Optional[Callable[[dict, str, dict], dict]] = None,
+        execute_fn: Callable[[dict, str, dict], dict] | None = None,
     ) -> dict:
         """Run one paper-only tick through the shared engine."""
         symbol = str(pair.get("symbol") or pair.get("base") or "unknown")

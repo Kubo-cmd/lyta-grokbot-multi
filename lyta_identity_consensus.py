@@ -6,8 +6,8 @@ This run is observation only. No trades executed.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Mapping, Sequence, Union
 
 DECLARATION = "This run is observation only. No trades executed."
 WIRED_INTO_RUNNER = False
@@ -61,14 +61,14 @@ def _normalize_side(raw: str) -> str | None:
     return _SIDE_ALIASES.get(str(raw).strip().lower())
 
 
-def _as_vote(item: Union[Vote, Mapping[str, object]]) -> Vote:
+def _as_vote(item: Vote | Mapping[str, object]) -> Vote:
     if isinstance(item, Vote):
         return item
     return Vote(identity=str(item["identity"]), side=str(item["side"]))
 
 
 def tally_identity_votes(
-    votes: Sequence[Union[Vote, Mapping[str, object]]],
+    votes: Sequence[Vote | Mapping[str, object]],
     *,
     min_same_side: int = MIN_SAME_SIDE,
 ) -> Tally:

@@ -3,22 +3,22 @@ from __future__ import annotations
 
 from lyta_evidence_contract import (
     DECLARATION,
-    SourcedObservation,
     WIRED_INTO_RUNNER,
+    SourcedObservation,
     evaluate_evidence_packet,
 )
 from lyta_identity_consensus import VOTE_IDENTITIES
 
 
 def _obs(**overrides: object) -> SourcedObservation:
-    payload = dict(
-        mint="Mint1111111111111111111111111111111111111",
-        pool="Pool1111111111111111111111111111111111111",
-        observed_at_unix=1000,
-        packet_now_unix=1010,
-        source="fixture.chain",
-        fields={"change_5m": 6.0, "liquidity_usd": 5_000_000},
-    )
+    payload = {
+        "mint": "Mint1111111111111111111111111111111111111",
+        "pool": "Pool1111111111111111111111111111111111111",
+        "observed_at_unix": 1000,
+        "packet_now_unix": 1010,
+        "source": "fixture.chain",
+        "fields": {"change_5m": 6.0, "liquidity_usd": 5_000_000},
+    }
     payload.update(overrides)
     return SourcedObservation(**payload)  # type: ignore[arg-type]
 

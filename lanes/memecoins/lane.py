@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from papercore.feeds import MemecoinFeed
 from papercore.lane import BaseLane
+
 from .bots import BOTS
 
 

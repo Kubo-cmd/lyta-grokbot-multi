@@ -75,7 +75,7 @@ def main() -> int:
         status = "ok" if toks <= BUDGET_TOKENS else "OVER"
         if toks > BUDGET_TOKENS:
             violations.append((path, toks, BUDGET_TOKENS))
-        print(f"{i:<4} {str(path):<55} {toks:>10} {BUDGET_TOKENS:>8} {status:>8}")
+        print(f"{i:<4} {path!s:<55} {toks:>10} {BUDGET_TOKENS:>8} {status:>8}")
 
     if violations:
         n = len(violations)

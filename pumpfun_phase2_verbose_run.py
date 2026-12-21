@@ -27,15 +27,13 @@ REPO_ROOT = str(Path(__file__).resolve().parent)
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-from real_trade_feed import RealTradeFeed  # noqa: E402
 from consensus_aggregator import (  # noqa: E402
-    ConsensusAggregator,
-    SignalSource,
-    VolumeMomentumBot,
-    build_production_voters,
     CONSENSUS_MIN,
     SIGNAL_GATE,
+    ConsensusAggregator,
+    build_production_voters,
 )
+from real_trade_feed import RealTradeFeed  # noqa: E402
 
 
 def build_voters():
@@ -79,7 +77,7 @@ def fetch_pairs(feed, limit=20, retries=3):
             pairs = feed.fetch(query="pump", limit=limit)
             if pairs:
                 return pairs
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             pairs = None
             print(f"[feed] live fetch attempt failed ({exc}); falling back to "
                   f"simulated observation pairs (zero-burn).")

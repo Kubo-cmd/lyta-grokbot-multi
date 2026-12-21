@@ -44,9 +44,10 @@ import json
 import math
 import sys
 from collections import Counter
-from dataclasses import asdict, dataclass, field
+from collections.abc import Mapping, Sequence
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any
 
 Side = str  # "buy" or "sell"
 
@@ -105,11 +106,11 @@ class Snapshot:
     """One market tick: a fair value plus the resting bid/ask book."""
 
     tick: int
-    fair: Optional[float]
-    bids: Tuple[Offer, ...] = ()
-    asks: Tuple[Offer, ...] = ()
+    fair: float | None
+    bids: tuple[Offer, ...] = ()
+    asks: tuple[Offer, ...] = ()
     feed_id: str = "paper"
-    ts: Optional[float] = None
+    ts: float | None = None
     stale: bool = False
 
     def __post_init__(self) -> None:
@@ -152,7 +153,7 @@ class Fill:
     fair: float
     offer_id: str
     feed_id: str = "paper"
-    ts: Optional[float] = None
+    ts: float | None = None
 
     @property
     def edge(self) -> float:
@@ -179,7 +180,7 @@ class Bargain:
 class SendResult:
     """Outcome of submitting one bargain to the matcher."""
 
-    fill: Optional[Fill]
+    fill: Fill | None
     reason: str
 
 
@@ -190,22 +191,22 @@ class Decision:
     tick: int
     action: str  # BUY, SELL, or HOLD
     state: str  # IDLE, SEND->DONE, DONE, or DONE->IDLE
-    side: Optional[Side]
-    price: Optional[float]
-    fair: Optional[float]
+    side: Side | None
+    price: float | None
+    fair: float | None
     reason: str
-    offer_id: Optional[str] = None
+    offer_id: str | None = None
     qty: float = 0.0
-    edge_bps: Optional[float] = None
+    edge_bps: float | None = None
 
 
 @dataclass
 class ReplayResult:
     """The full replay output: decisions, fills, and stand-down counts."""
 
-    decisions: List[Decision]
-    fills: List[Fill]
-    standdowns: Dict[str, int]
+    decisions: list[Decision]
+    fills: list[Fill]
+    standdowns: dict[str, int]
     final_state: str
     busy_ticks: int
 
@@ -221,7 +222,7 @@ class ReplayResult:
     def standdown_total(self) -> int:
         return sum(self.standdowns.values())
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "ticks": len(self.decisions),
             "fills": [asdict(fill) for fill in self.fills],
@@ -286,7 +287,7 @@ class FairValueMatcher:
             self._busy_left -= 1
             self.ready = self._busy_left == 0
 
-    def choose(self, snapshot: Snapshot) -> Optional[Bargain]:
+    def choose(self, snapshot: Snapshot) -> Bargain | None:
         """Return the best bargain, or ``None`` when there is none.
 
         Buy edge = fair - ask; sell edge = bid - fair. Both are converted to
@@ -309,12 +310,12 @@ class FairValueMatcher:
             return best_sell
         return best_buy  # deterministic buy tie-break
 
-    def _best_side(self, snapshot: Snapshot, *, side: Side) -> Optional[Bargain]:
+    def _best_side(self, snapshot: Snapshot, *, side: Side) -> Bargain | None:
         if snapshot.fair is None:
             return None
 
         offers = snapshot.asks if side == "buy" else snapshot.bids
-        best: Optional[Bargain] = None
+        best: Bargain | None = None
         for index, offer in enumerate(offers):
             if side == "buy":
                 if offer.price >= snapshot.fair:
@@ -340,13 +341,17 @@ class FairValueMatcher:
                 best = candidate
                 continue
 
-            if candidate.edge_bps > best.edge_bps + 1e-12:
+            if candidate.edge_bps > best.edge_bps + 1e-12 or (
+                abs(candidate.edge_bps - best.edge_bps) <= 1e-12
+                and (
+                    candidate.offer.price < best.offer.price
+                    or (
+                        candidate.offer.price == best.offer.price
+                        and candidate.offer_index < best.offer_index
+                    )
+                )
+            ):
                 best = candidate
-            elif abs(candidate.edge_bps - best.edge_bps) <= 1e-12:
-                if candidate.offer.price < best.offer.price:
-                    best = candidate
-                elif candidate.offer.price == best.offer.price and candidate.offer_index < best.offer_index:
-                    best = candidate
         return best
 
     def submit(self, snapshot: Snapshot, bargain: Bargain) -> SendResult:
@@ -426,7 +431,7 @@ def _snapshot_from_json(raw: Any) -> Snapshot:
     )
 
 
-def load_replay(path: Path) -> Tuple[List[Snapshot], FairValueMatcher]:
+def load_replay(path: Path) -> tuple[list[Snapshot], FairValueMatcher]:
     """Load a JSON replay file.
 
     Accepted shapes::
@@ -473,7 +478,7 @@ def quote_from_pair(pair: Mapping[str, Any]) -> Quote:
 
     missing = [key for key in ("bid", "ask", "fair") if pair.get(key) is None]
     if missing:
-        available = sorted(str(key) for key in pair.keys())
+        available = sorted(str(key) for key in pair)
         raise MissingQuoteError(
             "pair quote needs bid, ask, and fair; missing "
             f"{missing}. The live pump.fun pair feed has no order book or fair "
@@ -506,13 +511,13 @@ def snapshot_from_quote(quote: Quote, tick: int, *, stale: bool = False) -> Snap
 
 def run_replay(
     ticks: Sequence[Snapshot],
-    matcher: Optional[FairValueMatcher] = None,
+    matcher: FairValueMatcher | None = None,
 ) -> ReplayResult:
     """Run the single-flight bot over a sequence of snapshots."""
 
     matcher = matcher or FairValueMatcher()
-    decisions: List[Decision] = []
-    fills: List[Fill] = []
+    decisions: list[Decision] = []
+    fills: list[Fill] = []
     standdowns: Counter[str] = Counter()
     state = "IDLE"
 
@@ -680,16 +685,14 @@ def run_replay(
     )
 
 
-def _fmt(value: Optional[float], width: int, precision: int) -> str:
+def _fmt(value: float | None, width: int, precision: int) -> str:
     if value is None:
         return f"{'-':>{width}}"
     return f"{value:>{width}.{precision}f}"
 
 
 def format_result(result: ReplayResult) -> str:
-    lines = [
-        "tick  action      state          side  price    fair     edge_bps qty   reason"
-    ]
+    lines = ["tick  action      state          side  price    fair     edge_bps qty   reason"]
     for decision in result.decisions:
         lines.append(
             f"{decision.tick:>4}  {decision.action:<11} {decision.state:<14} "
@@ -706,7 +709,7 @@ def format_result(result: ReplayResult) -> str:
     return "\n".join(lines)
 
 
-def demo_ticks() -> List[Snapshot]:
+def demo_ticks() -> list[Snapshot]:
     """A constructed, deterministic 17-tick replay.
 
     It exercises two buys, one sell, a no-bargain hold, a missing fair, a
@@ -716,27 +719,82 @@ def demo_ticks() -> List[Snapshot]:
 
     return [
         # tick, fair, bids, asks, note
-        Snapshot(0, 102.0, (Offer(99.5, 2.0, "b0"),), (Offer(100.5, 1.0, "a0"),), feed_id="jensen-demo"),  # buy fill
-        Snapshot(1, 102.0, (Offer(101.0, 1.0, "b1"),), (Offer(101.0, 1.0, "a1"),), feed_id="jensen-demo"),  # DONE
-        Snapshot(2, 102.0, (Offer(101.5, 1.0, "b2"),), (Offer(102.0, 1.0, "a2"),), feed_id="jensen-demo"),  # DONE -> IDLE
-        Snapshot(3, 100.0, (Offer(100.5, 1.0, "b3"),), (Offer(100.2, 1.0, "a3"),), feed_id="jensen-demo"),  # sell fill
-        Snapshot(4, 99.0, (Offer(98.5, 1.0, "b4"),), (Offer(99.5, 1.0, "a4"),), feed_id="jensen-demo"),  # DONE
-        Snapshot(5, 99.0, (Offer(98.0, 1.0, "b5"),), (Offer(99.0, 1.0, "a5"),), feed_id="jensen-demo"),  # DONE -> IDLE
-        Snapshot(6, 100.0, (Offer(99.0, 1.0, "b6"),), (Offer(99.5, 1.0, "a6"),), feed_id="jensen-demo"),  # buy fill
-        Snapshot(7, 100.0, (Offer(99.5, 1.0, "b7"),), (Offer(100.5, 1.0, "a7"),), feed_id="jensen-demo"),  # DONE
-        Snapshot(8, 100.0, (Offer(99.5, 1.0, "b8"),), (Offer(100.5, 1.0, "a8"),), feed_id="jensen-demo"),  # DONE -> IDLE
-        Snapshot(9, 100.0, (Offer(99.5, 1.0, "b9"),), (Offer(100.5, 1.0, "a9"),), feed_id="jensen-demo"),  # HOLD NO_BARGAIN
-        Snapshot(10, None, (Offer(99.5, 1.0, "b10"),), (Offer(100.5, 1.0, "a10"),), feed_id="jensen-demo"),  # NO_FAIR
-        Snapshot(11, 100.0, (Offer(99.5, 1.0, "b11"),), (Offer(100.5, 1.0, "a11"),), feed_id="jensen-demo", stale=True),  # STALE
-        Snapshot(12, 100.0, (Offer(99.5, 1.0, "b12"),), (Offer(99.8, 1.0, "a12"),), feed_id="jensen-demo"),  # buy fill
-        Snapshot(13, 100.0, (Offer(99.5, 1.0, "b13"),), (Offer(100.5, 1.0, "a13"),), feed_id="jensen-demo"),  # DONE
-        Snapshot(14, 100.0, (Offer(99.5, 1.0, "b14"),), (Offer(100.5, 1.0, "a14"),), feed_id="jensen-demo"),  # DONE -> IDLE
-        Snapshot(15, 100.0, (Offer(99.5, 1.0, "b15"),), (Offer(100.5, 1.0, "a15"),), feed_id="jensen-demo"),  # HOLD NO_BARGAIN
-        Snapshot(16, 100.0, (Offer(99.5, 1.0, "b16"),), (Offer(100.5, 1.0, "a16"),), feed_id="jensen-demo"),  # HOLD NO_BARGAIN
+        Snapshot(
+            0, 102.0, (Offer(99.5, 2.0, "b0"),), (Offer(100.5, 1.0, "a0"),), feed_id="jensen-demo"
+        ),  # buy fill
+        Snapshot(
+            1, 102.0, (Offer(101.0, 1.0, "b1"),), (Offer(101.0, 1.0, "a1"),), feed_id="jensen-demo"
+        ),  # DONE
+        Snapshot(
+            2, 102.0, (Offer(101.5, 1.0, "b2"),), (Offer(102.0, 1.0, "a2"),), feed_id="jensen-demo"
+        ),  # DONE -> IDLE
+        Snapshot(
+            3, 100.0, (Offer(100.5, 1.0, "b3"),), (Offer(100.2, 1.0, "a3"),), feed_id="jensen-demo"
+        ),  # sell fill
+        Snapshot(
+            4, 99.0, (Offer(98.5, 1.0, "b4"),), (Offer(99.5, 1.0, "a4"),), feed_id="jensen-demo"
+        ),  # DONE
+        Snapshot(
+            5, 99.0, (Offer(98.0, 1.0, "b5"),), (Offer(99.0, 1.0, "a5"),), feed_id="jensen-demo"
+        ),  # DONE -> IDLE
+        Snapshot(
+            6, 100.0, (Offer(99.0, 1.0, "b6"),), (Offer(99.5, 1.0, "a6"),), feed_id="jensen-demo"
+        ),  # buy fill
+        Snapshot(
+            7, 100.0, (Offer(99.5, 1.0, "b7"),), (Offer(100.5, 1.0, "a7"),), feed_id="jensen-demo"
+        ),  # DONE
+        Snapshot(
+            8, 100.0, (Offer(99.5, 1.0, "b8"),), (Offer(100.5, 1.0, "a8"),), feed_id="jensen-demo"
+        ),  # DONE -> IDLE
+        Snapshot(
+            9, 100.0, (Offer(99.5, 1.0, "b9"),), (Offer(100.5, 1.0, "a9"),), feed_id="jensen-demo"
+        ),  # HOLD NO_BARGAIN
+        Snapshot(
+            10, None, (Offer(99.5, 1.0, "b10"),), (Offer(100.5, 1.0, "a10"),), feed_id="jensen-demo"
+        ),  # NO_FAIR
+        Snapshot(
+            11,
+            100.0,
+            (Offer(99.5, 1.0, "b11"),),
+            (Offer(100.5, 1.0, "a11"),),
+            feed_id="jensen-demo",
+            stale=True,
+        ),  # STALE
+        Snapshot(
+            12, 100.0, (Offer(99.5, 1.0, "b12"),), (Offer(99.8, 1.0, "a12"),), feed_id="jensen-demo"
+        ),  # buy fill
+        Snapshot(
+            13,
+            100.0,
+            (Offer(99.5, 1.0, "b13"),),
+            (Offer(100.5, 1.0, "a13"),),
+            feed_id="jensen-demo",
+        ),  # DONE
+        Snapshot(
+            14,
+            100.0,
+            (Offer(99.5, 1.0, "b14"),),
+            (Offer(100.5, 1.0, "a14"),),
+            feed_id="jensen-demo",
+        ),  # DONE -> IDLE
+        Snapshot(
+            15,
+            100.0,
+            (Offer(99.5, 1.0, "b15"),),
+            (Offer(100.5, 1.0, "a15"),),
+            feed_id="jensen-demo",
+        ),  # HOLD NO_BARGAIN
+        Snapshot(
+            16,
+            100.0,
+            (Offer(99.5, 1.0, "b16"),),
+            (Offer(100.5, 1.0, "a16"),),
+            feed_id="jensen-demo",
+        ),  # HOLD NO_BARGAIN
     ]
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Jensen Street-style fair-value paper matcher (paper-only, no orders)."
     )
@@ -744,7 +802,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     source.add_argument("--demo", action="store_true", help="run the built-in constructed demo")
     source.add_argument("--ticks", type=Path, help="JSON replay file")
 
-    parser.add_argument("--busy-ticks", type=int, default=5, help="matcher busy ticks after a fill (default: 5)")
+    parser.add_argument(
+        "--busy-ticks", type=int, default=5, help="matcher busy ticks after a fill (default: 5)"
+    )
     parser.add_argument(
         "--external-busy-ticks",
         type=int,

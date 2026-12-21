@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Phase 2 - pump.fun memecoin paper run (calibrated engine, observation only)
 ===========================================================================
@@ -36,37 +35,24 @@ if REPO_ROOT not in sys.path:
 # Verified Phase 2 engine pieces
 # --------------------------------------------------------------------------
 from consensus_aggregator import (
-    ConsensusAggregator,
-    HolderConcentrationBot,
-    LiquidityHealthBot,
-    SocialHypeBot,
-    VolumeMomentumBot,
-    VolatilityDiscordBot,
-    build_production_voters,
     CONSENSUS_MIN,
     SIGNAL_GATE,
+    ConsensusAggregator,
+    build_production_voters,
 )
-from real_trade_feed import RealTradeFeed
 from pumpfun_adapter import PumpFunDataAdapter
 
 # --------------------------------------------------------------------------
 # Verified Route C paper engine pieces (gate + micro-sizing + loop + classes)
 # --------------------------------------------------------------------------
 from pumpfun_phase3_calibrated_run import (
-    FLOW_LOG,
-    MICRO_MAX,
-    MICRO_MIN,
-    RISK_PCT,
-    MAX_POSITION_MULT,
-    MAX_TICKS,
-    STALL_SECONDS,
-    STALL_TICKS,
-    STOP_LOSS,
     EXIT_TARGET_GAIN,
+    FLOW_LOG,
+    STOP_LOSS,
     TRAILING_LOSS,
-    CAPITAL,
     run_pair,
 )
+from real_trade_feed import RealTradeFeed
 
 # --------------------------------------------------------------------------
 # Phase 2 configuration (paper-only). Local labels only — run_pair reads the
@@ -213,7 +199,7 @@ def fetch_candidates(feed: RealTradeFeed, limit: int = 20) -> list:
             pairs = feed.fetch(query="pump", limit=limit)
             if pairs:
                 return pairs[:limit] if limit else pairs
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             flow_log(f"WARN live pump fetch failed ({exc}); using simulated "
                      f"candidates (offline, zero-burn).")
     return [
@@ -381,7 +367,6 @@ def main() -> int:
         q = bool(r.get("qualified"))
         decision = r.get("decision")
         tagged = r.get("tag")
-        console_q = "QUALIFIED" if q else "stand-down"
         flow_log(f"[{i:02d}/{len(pairs)}] GATE "
                  f"consent={r.get('consent', 0)}/{len(build_voters())} "
                  f"score={r.get('combined_score', 0):+.2f} "

@@ -18,39 +18,56 @@ Still shows full 12-bot votes on every launch.
 Ultra-conservative paper mode (now even stricter).
 """
 
+import asyncio
+import functools
+import json
 import os
 import random
-import urllib.request
-import json
 import sys
-import asyncio
 import time
-import functools
+import urllib.request
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Literal, Optional, Dict
+from typing import ClassVar, Literal
 
 BotName = Literal[
-    "SCOUT", "FILTER", "ANALYST", "DEV_WATCH", "CONVICTION",
-    "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND", "RESEARCHER",
-    "PORTFOLIO", "EXECUTOR"
+    "SCOUT",
+    "FILTER",
+    "ANALYST",
+    "DEV_WATCH",
+    "CONVICTION",
+    "MOMENTUM",
+    "SCALPER",
+    "CONTRARIAN",
+    "TREND",
+    "RESEARCHER",
+    "PORTFOLIO",
+    "EXECUTOR",
 ]
 
 BOT_NAMES = [
-    "SCOUT", "FILTER", "ANALYST", "DEV_WATCH", "CONVICTION",
-    "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND", "RESEARCHER",
-    "PORTFOLIO", "EXECUTOR"
+    "SCOUT",
+    "FILTER",
+    "ANALYST",
+    "DEV_WATCH",
+    "CONVICTION",
+    "MOMENTUM",
+    "SCALPER",
+    "CONTRARIAN",
+    "TREND",
+    "RESEARCHER",
+    "PORTFOLIO",
+    "EXECUTOR",
 ]
 
 # ── IMPORT: Trading Desk Dashboard (overall summary) ─────────────────────────
 # The lyta-grok-desk/ dir has a hyphen (not a valid Python package name),
 # so we load the dashboard module dynamically for robustness.
 import importlib.util
-import os
-import sys
 
-_desk_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                          "lyta-grok-desk", "trading_desk.py")
+_desk_path = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "lyta-grok-desk", "trading_desk.py"
+)
 TradingDesk = None
 if os.path.exists(_desk_path):
     _spec = importlib.util.spec_from_file_location("trading_desk", _desk_path)
@@ -65,6 +82,8 @@ else:
 # Global trading desk instance – single source of truth for the running
 # pump.fun paper session.  Feeds both Telegram alerts and the HTML dashboard.
 TRADE_DESK = TradingDesk(capital=100.0, asset="GOBLIN", config="v3")
+
+
 class TelegramAlert:
     """Phase 2 pump.fun Telegram alert wrapper."""
 
@@ -89,7 +108,9 @@ class TelegramAlert:
         #     TelegramAlert._push_to_telegram(full)
 
     @staticmethod
-    def open(position: str, asset: str, entry: float, side: str, bots: int, collateral: float) -> None:
+    def open(
+        position: str, asset: str, entry: float, side: str, bots: int, collateral: float
+    ) -> None:
         try:
             margin = float(position)
         except (ValueError, TypeError):
@@ -103,7 +124,9 @@ class TelegramAlert:
 
     @staticmethod
     def close(asset: str, side: str, price: float, pnl: float) -> None:
-        TelegramAlert.alert(f"📉 CLOSE {side.upper()} {asset} @ {price:.4f} | PnL {pnl:+.4f}", "info")
+        TelegramAlert.alert(
+            f"📉 CLOSE {side.upper()} {asset} @ {price:.4f} | PnL {pnl:+.4f}", "info"
+        )
         TRADE_DESK.close_position(asset, pnl)
 
     @staticmethod
@@ -113,7 +136,9 @@ class TelegramAlert:
 
     @staticmethod
     def vote_results(asset: str, votes: dict) -> None:
-        TelegramAlert.alert(f"📊 VOTES {asset}: {votes.get('buy', 0)}/{votes.get('total', 0)} BUY", "info")
+        TelegramAlert.alert(
+            f"📊 VOTES {asset}: {votes.get('buy', 0)}/{votes.get('total', 0)} BUY", "info"
+        )
         TRADE_DESK.add_vote("CONSENSUS", "buy" if votes.get("buy", 0) >= MIN_VOTES else "pass")
         # Record individual bot votes
         for bot, side in votes.get("bots", {}).items():
@@ -124,6 +149,7 @@ class TelegramAlert:
     def _TG_CONFIGURED() -> bool:
         """Check if Telegram token is configured (redacted: never store secrets in repo)."""
         import os
+
         tg_token = os.environ.get("TELEGRAM_BOT_TOKEN")
         return bool(tg_token)
 
@@ -133,6 +159,7 @@ class TelegramAlert:
         Requires TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID env vars.
         """
         import os
+
         import requests
 
         token = os.environ.get("TELEGRAM_BOT_TOKEN")
@@ -153,10 +180,11 @@ class TelegramAlert:
 
 # === NEW TIGHTENED CONSTANTS (exactly from Builder) ===
 MIN_VOTES = 7
-MAX_H1_PUMP = 100          # skip if up >100% in 1h
+MAX_H1_PUMP = 100  # skip if up >100% in 1h
 MIN_LIQ = 50_000  # skip if liquidity < $50k
-STOP_LOSS_PCT = 0.35       # -35%
-TAKE_PROFIT_PCT = 0.50     # +50%
+STOP_LOSS_PCT = 0.35  # -35%
+TAKE_PROFIT_PCT = 0.50  # +50%
+
 
 @dataclass
 class Market:
@@ -165,7 +193,7 @@ class Market:
     is_pump: bool
     is_new_launch: bool
     on_bonding_curve: bool
-    analyst_score: float          # 0.0 - 1.0 internally
+    analyst_score: float  # 0.0 - 1.0 internally
     rug_risk: float
     liquidity: float
     buys_5m: int
@@ -174,6 +202,7 @@ class Market:
     change_1h: float
     change_6h: float
     change_24h: float
+
 
 def make_pumpfun_market(asset: str) -> Market:
     is_new = random.random() < 0.45
@@ -219,17 +248,23 @@ def make_pumpfun_market(asset: str) -> Market:
         change_5m=round(ch5, 1),
         change_1h=round(ch1h, 1),
         change_6h=round(ch6h, 1),
-        change_24h=round(ch24h, 1)
+        change_24h=round(ch24h, 1),
     )
 
-def decide_action(bot: str, market: Market) -> Optional[dict]:
+
+def decide_action(bot: str, market: Market) -> dict | None:
     side = None
     conviction = 0.5
     size_mult = 1.0
 
-    if market.on_bonding_curve:
-        if bot in ["FILTER", "CONVICTION", "RESEARCHER", "PORTFOLIO", "CONTRARIAN"]:
-            return None
+    if market.on_bonding_curve and bot in [
+        "FILTER",
+        "CONVICTION",
+        "RESEARCHER",
+        "PORTFOLIO",
+        "CONTRARIAN",
+    ]:
+        return None
 
     if bot == "SCOUT":
         if market.is_new_launch and market.is_pump and market.rug_risk < 0.38:
@@ -241,11 +276,13 @@ def decide_action(bot: str, market: Market) -> Optional[dict]:
             conviction = 0.68
 
     elif bot == "FILTER":
-        if (market.analyst_score > 0.82 and
-            market.rug_risk < 0.28 and
-            market.buys_5m > 10 and
-            market.liquidity > 2800 and
-            not market.on_bonding_curve):
+        if (
+            market.analyst_score > 0.82
+            and market.rug_risk < 0.28
+            and market.buys_5m > 10
+            and market.liquidity > 2800
+            and not market.on_bonding_curve
+        ):
             side = "long"
             conviction = 0.88
             size_mult = 1.25
@@ -266,10 +303,12 @@ def decide_action(bot: str, market: Market) -> Optional[dict]:
                 conviction = 0.92
 
     elif bot == "CONVICTION":
-        if (market.analyst_score > 0.86 and
-            market.rug_risk < 0.22 and
-            market.is_pump and
-            not market.on_bonding_curve):
+        if (
+            market.analyst_score > 0.86
+            and market.rug_risk < 0.22
+            and market.is_pump
+            and not market.on_bonding_curve
+        ):
             side = "long"
             conviction = 0.93
 
@@ -300,17 +339,17 @@ def decide_action(bot: str, market: Market) -> Optional[dict]:
             conviction = 0.72
 
     elif bot == "RESEARCHER":
-        if (market.analyst_score > 0.84 and
-            market.rug_risk < 0.25 and
-            market.liquidity > 3500 and
-            not market.on_bonding_curve):
+        if (
+            market.analyst_score > 0.84
+            and market.rug_risk < 0.25
+            and market.liquidity > 3500
+            and not market.on_bonding_curve
+        ):
             side = "long"
             conviction = 0.88
 
     elif bot == "PORTFOLIO":
-        if (market.analyst_score > 0.80 and
-            market.rug_risk < 0.20 and
-            not market.on_bonding_curve):
+        if market.analyst_score > 0.80 and market.rug_risk < 0.20 and not market.on_bonding_curve:
             side = "long"
             conviction = 0.62
             size_mult = 0.75
@@ -323,12 +362,9 @@ def decide_action(bot: str, market: Market) -> Optional[dict]:
             side = "short" if random.random() < 0.45 else None
 
     if side:
-        return {
-            "side": side,
-            "conviction": min(1.0, conviction),
-            "sizeMult": size_mult
-        }
+        return {"side": side, "conviction": min(1.0, conviction), "sizeMult": size_mult}
     return None
+
 
 def is_bearish_bot(bot: str, market: Market) -> bool:
     """Detailed bearish checks for contrarian exit signal"""
@@ -340,14 +376,16 @@ def is_bearish_bot(bot: str, market: Market) -> bool:
 
     if market.rug_risk >= 0.5 or score100 < 40 or down_1h or low_liq:
         return True
-    if falling_5m_1h and more_sells:
-        return True
-    return False
+    return bool(falling_5m_1h and more_sells)
+
 
 # held_positions: asset -> {"entry_price": float, "entry_analyst_100": float, "entry_cycle": int, "hold_minutes": int}
-held_positions: Dict[str, dict] = {}
+held_positions: dict[str, dict] = {}
 
-def check_exit(m: Market, entry_price: float, entry_analyst_100: float, hold_minutes: int, cycle_num: int) -> Optional[str]:
+
+def check_exit(
+    m: Market, entry_price: float, entry_analyst_100: float, hold_minutes: int, cycle_num: int
+) -> str | None:
     """Exact exit rules from Builder — NEW SL/TP first, then previous exits."""
     current_score100 = m.analyst_score * 100
 
@@ -375,24 +413,42 @@ def check_exit(m: Market, entry_price: float, entry_analyst_100: float, hold_min
         if no_buys_last_hour or not_up_last_hour:
             return "Time exit - no momentum"
 
-    bearish_count = sum(1 for bot in ["SCOUT", "FILTER", "ANALYST", "DEV_WATCH", "CONVICTION",
-                                       "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND", "RESEARCHER",
-                                       "PORTFOLIO", "EXECUTOR"] if is_bearish_bot(bot, m))
+    bearish_count = sum(
+        1
+        for bot in [
+            "SCOUT",
+            "FILTER",
+            "ANALYST",
+            "DEV_WATCH",
+            "CONVICTION",
+            "MOMENTUM",
+            "SCALPER",
+            "CONTRARIAN",
+            "TREND",
+            "RESEARCHER",
+            "PORTFOLIO",
+            "EXECUTOR",
+        ]
+        if is_bearish_bot(bot, m)
+    )
     if bearish_count >= 4:
         return "Contrarian signal"
 
     return None
 
+
 def simulate_cycle(collateral: float = 600.0, cycle_num: int = 1):
     global held_positions
 
-    print(f"\n=== PUMPFUN DESK RUN #{cycle_num} (15min interval | Sim Balance: ${collateral:.2f} USDC) ===")
+    print(
+        f"\n=== PUMPFUN DESK RUN #{cycle_num} (15min interval | Sim Balance: ${collateral:.2f} USDC) ==="
+    )
 
     markets = [
         make_pumpfun_market("NEWPEPE"),
         make_pumpfun_market("MOONCAT"),
         make_pumpfun_market("PUMPDOGE"),
-        make_pumpfun_market("RUGTEST")
+        make_pumpfun_market("RUGTEST"),
     ]
 
     # === EXITS FIRST (including new SL/TP) ===
@@ -408,12 +464,25 @@ def simulate_cycle(collateral: float = 600.0, cycle_num: int = 1):
 
         current_score100 = m.analyst_score * 100
         print(f"\n[HOLD CHECK] {asset} | held {hold_minutes} min | entry_score={entry_analyst:.0f}")
-        print(f"  rug={m.rug_risk:.3f} | analyst={current_score100:.0f} | Δ1h={m.change_1h}% | buys_last_hr~{m.buys_5m*12} | liq=${m.liquidity:.0f}")
+        print(
+            f"  rug={m.rug_risk:.3f} | analyst={current_score100:.0f} | Δ1h={m.change_1h}% | buys_last_hr~{m.buys_5m * 12} | liq=${m.liquidity:.0f}"
+        )
 
         bearish_votes = 0
-        for bot in ["SCOUT", "FILTER", "ANALYST", "DEV_WATCH", "CONVICTION",
-                    "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND", "RESEARCHER",
-                    "PORTFOLIO", "EXECUTOR"]:
+        for bot in [
+            "SCOUT",
+            "FILTER",
+            "ANALYST",
+            "DEV_WATCH",
+            "CONVICTION",
+            "MOMENTUM",
+            "SCALPER",
+            "CONTRARIAN",
+            "TREND",
+            "RESEARCHER",
+            "PORTFOLIO",
+            "EXECUTOR",
+        ]:
             action = decide_action(bot, m)
             if action and action["side"] == "short":
                 bearish_votes += 1
@@ -448,7 +517,9 @@ def simulate_cycle(collateral: float = 600.0, cycle_num: int = 1):
             filters_blocked.append(f"liq ${m.liquidity:.0f} (< ${MIN_LIQ})")
 
         print(f"\n[LAUNCH] {m.asset} | is_pump={m.is_pump} | new={m.is_new_launch} | {status}")
-        print(f"  score={score100:.0f} | rug={m.rug_risk:.3f} | liq=${m.liquidity:.0f} | buys={m.buys_5m} | Δ5m={m.change_5m}% | Δ1h={m.change_1h}%")
+        print(
+            f"  score={score100:.0f} | rug={m.rug_risk:.3f} | liq=${m.liquidity:.0f} | buys={m.buys_5m} | Δ5m={m.change_5m}% | Δ1h={m.change_1h}%"
+        )
 
         if filters_blocked:
             print(f"  [FILTERED] Skipped — {', '.join(filters_blocked)}")
@@ -457,9 +528,20 @@ def simulate_cycle(collateral: float = 600.0, cycle_num: int = 1):
         long_votes = 0
         short_votes = 0
 
-        for bot in ["SCOUT", "FILTER", "ANALYST", "DEV_WATCH", "CONVICTION",
-                    "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND", "RESEARCHER",
-                    "PORTFOLIO", "EXECUTOR"]:
+        for bot in [
+            "SCOUT",
+            "FILTER",
+            "ANALYST",
+            "DEV_WATCH",
+            "CONVICTION",
+            "MOMENTUM",
+            "SCALPER",
+            "CONTRARIAN",
+            "TREND",
+            "RESEARCHER",
+            "PORTFOLIO",
+            "EXECUTOR",
+        ]:
             action = decide_action(bot, m)
             if action:
                 vote = action["side"].upper()
@@ -481,7 +563,9 @@ def simulate_cycle(collateral: float = 600.0, cycle_num: int = 1):
 
     # Execute buy only if >= 7 votes AND passed all filters
     if best["votes"] >= MIN_VOTES:
-        print(f"\n[CONSENSUS] {best['side']} on {best['asset']} | {best['votes']}/12 bots (≥{MIN_VOTES} required)")
+        print(
+            f"\n[CONSENSUS] {best['side']} on {best['asset']} | {best['votes']}/12 bots (≥{MIN_VOTES} required)"
+        )
 
         margin = 1.0
         print(f"[SIZING] Using Paper minimum swap size: ${margin:.2f}")
@@ -496,16 +580,22 @@ def simulate_cycle(collateral: float = 600.0, cycle_num: int = 1):
                 "entry_price": winning_market.price,
                 "entry_analyst_100": round(entry_analyst_100, 0),
                 "entry_cycle": cycle_num,
-                "hold_minutes": 0
+                "hold_minutes": 0,
             }
-            print(f"   (Saved entry analyst={entry_analyst_100:.0f}, price for SL/TP + other exits)")
+            print(
+                f"   (Saved entry analyst={entry_analyst_100:.0f}, price for SL/TP + other exits)"
+            )
         else:
             print(f"[SKIP] Already holding {best['asset']} (once per day rule)")
     else:
         if best["votes"] > 0:
-            print(f"\n[STAND DOWN] No token reached {MIN_VOTES}+ consensus (after 1h pump & $50k liq filters). Best was {best['votes']}/12")
+            print(
+                f"\n[STAND DOWN] No token reached {MIN_VOTES}+ consensus (after 1h pump & $50k liq filters). Best was {best['votes']}/12"
+            )
         else:
-            print(f"\n[STAND DOWN] No token reached {MIN_VOTES}+ consensus (after 1h pump & $50k liq filters).")
+            print(
+                f"\n[STAND DOWN] No token reached {MIN_VOTES}+ consensus (after 1h pump & $50k liq filters)."
+            )
 
     if held_positions:
         print(f"\n[PORTFOLIO] Currently holding: {list(held_positions.keys())}")
@@ -522,6 +612,7 @@ def simulate_cycle(collateral: float = 600.0, cycle_num: int = 1):
 # Wires pump.fun /v1/stats candidate data into the existing 12-bot voting engine.
 # Reads: progress_pct, has_metadata, unique_buyers, buys, liquidity, rug_risk
 # Writes: normalized Market dict consumed by decide_action() / check_exit()
+
 
 class PumpFunDataAdapter:
     """Normalizes pump.fun payload into the desk's internal Market schema."""
@@ -586,7 +677,9 @@ class PumpFunDataAdapter:
         analyst = float(merged.get("analyst_score", merged.get("score", stats.get("score", 0.72))))
         score100 = round(analyst * 100, 1) if isinstance(analyst, (int, float)) else 72.0
         return {
-            "asset": str(merged.get("name", merged.get("symbol", merged.get("asset", "PUMPFUN_TKN")))),
+            "asset": str(
+                merged.get("name", merged.get("symbol", merged.get("asset", "PUMPFUN_TKN")))
+            ),
             "pair": str(merged.get("token_address", merged.get("pair", ""))),
             "price": float(merged.get("price", 0.000001)),
             "is_pump": bool(merged.get("is_pump", False)),
@@ -613,11 +706,27 @@ class PumpFunDataAdapter:
     def make_market(cls, payload: dict) -> "Market":
         md = cls.adapt(payload)
         md["price"] = md["price"] if md["price"] > 0 else random.uniform(0.000008, 0.0006)
-        return Market(**{k: md[k] for k in [
-            "asset", "price", "is_pump", "is_new_launch", "on_bonding_curve",
-            "analyst_score", "rug_risk", "liquidity", "buys_5m", "sells_5m",
-            "change_5m", "change_1h", "change_6h", "change_24h"
-        ]})
+        return Market(
+            **{
+                k: md[k]
+                for k in [
+                    "asset",
+                    "price",
+                    "is_pump",
+                    "is_new_launch",
+                    "on_bonding_curve",
+                    "analyst_score",
+                    "rug_risk",
+                    "liquidity",
+                    "buys_5m",
+                    "sells_5m",
+                    "change_5m",
+                    "change_1h",
+                    "change_6h",
+                    "change_24h",
+                ]
+            }
+        )
 
     @classmethod
     def extract_candidates(cls, list_payload: dict) -> list:
@@ -638,16 +747,17 @@ class PumpFunDataAdapter:
         and a pump.fun API key (set via PUMPFUN_API_KEY env var).
         Falls back to random seed data if API is unavailable.
         """
-        import os
         import json
-        import urllib.request
+        import os
         import urllib.error
+        import urllib.request
 
         api_key = os.environ.get("PUMPFUN_API_KEY", "").strip()
         url = "https://pump.fun/v1/stats"
 
         if api_key:
             import urllib.parse
+
             url += f"?api_key={urllib.parse.quote(api_key)}"
 
         try:
@@ -659,9 +769,11 @@ class PumpFunDataAdapter:
             return cls.extract_candidates(data)
         except Exception as e:
             import sys
+
             print(f"[API] pump.fun fetch failed: {type(e).__name__}: {e}", file=sys.stderr)
-            print(f"[API] Falling back to random seed data", file=sys.stderr)
+            print("[API] Falling back to random seed data", file=sys.stderr)
             return []
+
 
 # === DataAdapter ABC ===
 # === DataAdapter ABC ===
@@ -672,6 +784,7 @@ class DataAdapter(ABC):
       - fetch_candidates() -> list[dict]   - one dict per candidate market
       - make_market(payload: dict) -> Market  - normalize to the shared schema
     """
+
     @abstractmethod
     def fetch_candidates(self) -> list:
         """Return a list of raw candidate dicts from this data source."""
@@ -692,7 +805,7 @@ class DexScreenerDataAdapter(DataAdapter):
     Supports multi-chain: solana (default), ethereum, bsc.
     """
 
-    CHAIN_MAP = {
+    CHAIN_MAP: ClassVar[dict] = {
         "sol": "solana",
         "solana": "solana",
         "solana_mainnet": "solana",
@@ -713,8 +826,7 @@ class DexScreenerDataAdapter(DataAdapter):
         """Raw HTTP fetch with LYTA-TradingBot/1.0 User-Agent."""
         url = f"https://api.dexscreener.com{path}"
         req = urllib.request.Request(
-            url,
-            headers={"Accept": "application/json", "User-Agent": "LYTA-TradingBot/1.0"}
+            url, headers={"Accept": "application/json", "User-Agent": "LYTA-TradingBot/1.0"}
         )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
@@ -726,7 +838,7 @@ class DexScreenerDataAdapter(DataAdapter):
             profiles = self._fetch_json("/token-profiles/latest/v1")
 
             candidates = []
-            for p in profiles[:self.limit]:
+            for p in profiles[: self.limit]:
                 token_addr = p.get("tokenAddress", "")
                 chain = p.get("chainId", self.chain)
 
@@ -751,25 +863,27 @@ class DexScreenerDataAdapter(DataAdapter):
                     change = pr.get("priceChange", {})
 
                     # Build candidate payload in the same shape as pump.fun
-                    candidates.append({
-                        "asset": pr["baseToken"].get("symbol", token_addr[:10]),
-                        "chain": chain,
-                        "dexId": dex_id,
-                        "pairAddress": pr.get("pairAddress", ""),
-                        "price_usd": price_usd,
-                        "buys_5m": txns.get("m5", {}).get("buys", 0),
-                        "sells_5m": txns.get("m5", {}).get("sells", 0),
-                        "change_5m": change.get("m5", 0.0),
-                        "change_1h": change.get("h1", 0.0),
-                        "change_6h": change.get("h6", 0.0),
-                        "change_24h": change.get("h24", 0.0),
-                        "volume_h24": volume.get("h24", 0.0),
-                        "market_cap": pr.get("marketCap", 0),
-                        "fdv": pr.get("fdv", 0),
-                        "pair_created_at": pr.get("pairCreatedAt", ""),
-                        "url": pr.get("url", ""),
-                        "score": self._score_from_dex_data(pr),
-                    })
+                    candidates.append(
+                        {
+                            "asset": pr["baseToken"].get("symbol", token_addr[:10]),
+                            "chain": chain,
+                            "dexId": dex_id,
+                            "pairAddress": pr.get("pairAddress", ""),
+                            "price_usd": price_usd,
+                            "buys_5m": txns.get("m5", {}).get("buys", 0),
+                            "sells_5m": txns.get("m5", {}).get("sells", 0),
+                            "change_5m": change.get("m5", 0.0),
+                            "change_1h": change.get("h1", 0.0),
+                            "change_6h": change.get("h6", 0.0),
+                            "change_24h": change.get("h24", 0.0),
+                            "volume_h24": volume.get("h24", 0.0),
+                            "market_cap": pr.get("marketCap", 0),
+                            "fdv": pr.get("fdv", 0),
+                            "pair_created_at": pr.get("pairCreatedAt", ""),
+                            "url": pr.get("url", ""),
+                            "score": self._score_from_dex_data(pr),
+                        }
+                    )
 
             return candidates
         except Exception as e:
@@ -777,7 +891,7 @@ class DexScreenerDataAdapter(DataAdapter):
             return []
 
     @staticmethod
-    def adapt(payload: dict) -> 'Market':
+    def adapt(payload: dict) -> "Market":
         """Normalize a DexScreener payload dict into a Market object."""
         ch5 = float(payload.get("change_5m", 0.0))
         vol = float(payload.get("volume_h24", 0.0))
@@ -816,7 +930,7 @@ class DexScreenerDataAdapter(DataAdapter):
         )
 
     @staticmethod
-    def make_market(payload: dict) -> 'Market':
+    def make_market(payload: dict) -> "Market":
         """Compatibility shim: alias for adapt()."""
         return DexScreenerDataAdapter.adapt(payload)
 
@@ -838,9 +952,12 @@ class DexScreenerDataAdapter(DataAdapter):
         return max(0.02, min(0.98, score))
 
 
-def pumpfun_adapter_round(collateral: float = 600.0, cycle_num: int = 1,
-                          adapter: 'DataAdapter' = None) -> dict:  # any adapter with fetch_candidates() + make_market()
-    print(f"\n=== PUMPFUN DESK RUN #{cycle_num} (15min interval | Sim Balance: ${collateral:.2f} USDC) ===")
+def pumpfun_adapter_round(
+    collateral: float = 600.0, cycle_num: int = 1, adapter: "DataAdapter" = None
+) -> dict:  # any adapter with fetch_candidates() + make_market()
+    print(
+        f"\n=== PUMPFUN DESK RUN #{cycle_num} (15min interval | Sim Balance: ${collateral:.2f} USDC) ==="
+    )
     print(f"[DATA SOURCE] {adapter.__class__.__name__ if adapter else 'Fallback (random)'}")
     if adapter is None:
         markets = [make_pumpfun_market(f"ADAPTMK{i}") for i in range(4)]
@@ -860,7 +977,9 @@ def pumpfun_adapter_round(collateral: float = 600.0, cycle_num: int = 1,
         entry_analyst = pos["entry_analyst_100"]
         entry_price = pos["entry_price"]
         print(f"\n[HOLD CHECK] {asset} | held {hold_minutes} min | entry_score={entry_analyst:.0f}")
-        print(f"  rug={m.rug_risk:.3f} | analyst={entry_analyst:.0f} | Δ1h={m.change_1h}% | buys_last_hr~{m.buys_5m*12} | liq=${m.liquidity:.0f}")
+        print(
+            f"  rug={m.rug_risk:.3f} | analyst={entry_analyst:.0f} | Δ1h={m.change_1h}% | buys_last_hr~{m.buys_5m * 12} | liq=${m.liquidity:.0f}"
+        )
         bearish_votes = 0
         for bot in BOT_NAMES:
             action = decide_action(bot, m)
@@ -873,7 +992,9 @@ def pumpfun_adapter_round(collateral: float = 600.0, cycle_num: int = 1,
         if reason:
             print(f"\n[EXIT] {asset} | {reason}")
             print(f"  Entry price: {entry_price:.8f} → Current: {m.price:.8f}")
-            print(f"  Entry analyst (0-100): {entry_analyst:.0f} → Current: {m.analyst_score*100:.0f}")
+            print(
+                f"  Entry analyst (0-100): {entry_analyst:.0f} → Current: {m.analyst_score * 100:.0f}"
+            )
             exited.append(asset)
         else:
             held_positions[asset]["hold_minutes"] += 15
@@ -891,17 +1012,22 @@ def pumpfun_adapter_round(collateral: float = 600.0, cycle_num: int = 1,
         if m.liquidity < MIN_LIQ:
             filters_blocked.append(f"liq ${m.liquidity:.0f} (< ${MIN_LIQ})")
         print(f"\n[LAUNCH] {m.asset} | is_pump={m.is_pump} | new={m.is_new_launch} | {status}")
-        print(f"  score={score100:.0f} | rug={m.rug_risk:.3f} | liq=${m.liquidity:.0f} | buys={m.buys_5m} | Δ5m={m.change_5m}% | Δ1h={m.change_1h}%")
+        print(
+            f"  score={score100:.0f} | rug={m.rug_risk:.3f} | liq=${m.liquidity:.0f} | buys={m.buys_5m} | Δ5m={m.change_5m}% | Δ1h={m.change_1h}%"
+        )
         if filters_blocked:
             print(f"  [FILTERED] Skipped — {', '.join(filters_blocked)}")
             continue
-        long_votes = 0; short_votes = 0
+        long_votes = 0
+        short_votes = 0
         for bot in BOT_NAMES:
             action = decide_action(bot, m)
             if action:
                 vote = action["side"].upper()
-                if vote == "LONG": long_votes += 1
-                else: short_votes += 1
+                if vote == "LONG":
+                    long_votes += 1
+                else:
+                    short_votes += 1
                 print(f"  {bot} → {vote} ({action['conviction']:.2f})")
             else:
                 print(f"  {bot} → PASS")
@@ -913,7 +1039,9 @@ def pumpfun_adapter_round(collateral: float = 600.0, cycle_num: int = 1,
             best = {"asset": m.asset, "votes": short_votes, "side": "SHORT"}
 
     if best["votes"] >= MIN_VOTES:
-        print(f"\n[CONSENSUS] {best['side']} on {best['asset']} | {best['votes']}/12 bots (≥{MIN_VOTES} required)")
+        print(
+            f"\n[CONSENSUS] {best['side']} on {best['asset']} | {best['votes']}/12 bots (≥{MIN_VOTES} required)"
+        )
         size_mult = 1.0
         print(f"[SIZING] Using Paper minimum swap size: ${size_mult:.2f}")
         winning_market = next((m for m in markets if m.asset == best["asset"]), None)
@@ -926,32 +1054,41 @@ def pumpfun_adapter_round(collateral: float = 600.0, cycle_num: int = 1,
                 "entry_price": winning_market.price,
                 "entry_analyst_100": round(entry_analyst_100, 0),
                 "entry_cycle": cycle_num,
-                "hold_minutes": 0
+                "hold_minutes": 0,
             }
-            print(f"   (Saved entry analyst={entry_analyst_100:.0f}, price for SL/TP + other exits)")
+            print(
+                f"   (Saved entry analyst={entry_analyst_100:.0f}, price for SL/TP + other exits)"
+            )
         else:
             print(f"[SKIP] Already holding {best['asset']} (once per day rule)")
     else:
         if best["votes"] > 0:
-            print(f"\n[STAND DOWN] No token reached {MIN_VOTES}+ consensus (after 1h pump & $50k liq filters). Best was {best['votes']}/12")
+            print(
+                f"\n[STAND DOWN] No token reached {MIN_VOTES}+ consensus (after 1h pump & $50k liq filters). Best was {best['votes']}/12"
+            )
         else:
-            print(f"\n[STAND DOWN] No token reached {MIN_VOTES}+ consensus (after 1h pump & $50k liq filters).")
+            print(
+                f"\n[STAND DOWN] No token reached {MIN_VOTES}+ consensus (after 1h pump & $50k liq filters)."
+            )
 
     if held_positions:
         print(f"\n[PORTFOLIO] Currently holding: {list(held_positions.keys())}")
     print("---")
-    return {"cycle": cycle_num, "held": list(held_positions.keys()),
-            "buys": len(exited), "pnl": 0.0, "market_count": len(markets),
-            "votes": best["votes"] if best["votes"] else 0}
+    return {
+        "cycle": cycle_num,
+        "held": list(held_positions.keys()),
+        "buys": len(exited),
+        "pnl": 0.0,
+        "market_count": len(markets),
+        "votes": best["votes"] if best["votes"] else 0,
+    }
+
 
 # === Adapter registry & main — live pump.fun data path ===
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-import random
 
 # === Adapter main — live pump.fun data path ===
-
-
 
 
 # === DataAdapter ABC ===
@@ -962,6 +1099,7 @@ class DataAdapter(ABC):
       - fetch_candidates() -> list[dict]   - one dict per candidate market
       - make_market(payload: dict) -> Market  - normalize to the shared schema
     """
+
     @abstractmethod
     def fetch_candidates(self) -> list:
         """Return a list of raw candidate dicts from this data source."""
@@ -973,16 +1111,13 @@ class DataAdapter(ABC):
         pass
 
 
-
-
-
-
 # === AsyncRateLimiter — throttle 100 adapters x 10 APIs without 429s ===
 class AsyncRateLimiter:
     """Class-level semaphore + per-adapter spacing to protect external APIs."""
-    _semaphore = asyncio.Semaphore(100)        # max concurrent connections
-    _last_call = {}                             # name -> epoch seconds
-    _MIN_GAP = 0.5                              # seconds between same-adapter calls
+
+    _semaphore: ClassVar[asyncio.Semaphore] = asyncio.Semaphore(100)  # max concurrent connections
+    _last_call: ClassVar[dict] = {}  # name -> epoch seconds
+    _MIN_GAP = 0.5  # seconds between same-adapter calls
 
     @classmethod
     async def acquire(cls, name: str):
@@ -1004,6 +1139,7 @@ class AsyncRateLimiter:
     @classmethod
     def sync_wrap(cls, func):
         """Decorator wrapping a synchronous fetch in the async rate limiter."""
+
         @functools.wraps(func)
         def wrapper(self, *args, **kwargs):
             # This is intentionally a thin sync adapter – the real async path
@@ -1011,6 +1147,7 @@ class AsyncRateLimiter:
             # the semaphore is acquired/released around the call.
             try:
                 import asyncio as aio
+
                 return aio.run(cls._inner_wrap(self, func, args, kwargs))
             except RuntimeError:
                 # Not in an event loop – fall back to inline rate limit
@@ -1021,6 +1158,7 @@ class AsyncRateLimiter:
                     time.sleep(gap)
                 cls._last_call[self.__class__.__name__] = time.time()
                 return func(self, *args, **kwargs)
+
         return wrapper
 
     @classmethod
@@ -1036,15 +1174,18 @@ class AsyncRateLimiter:
 # === AdapterRegistry ===
 class AdapterRegistry:
     """Central registry holding all adapters that feed the trading loop."""
-    _registry = {}
+
+    _registry: ClassVar[dict] = {}
 
     @classmethod
     def register(cls, name: str, adapter: type, **kwargs) -> None:
         """Register an adapter. Accepts a class (instantiated later with kwargs)
         or an already-instantiated adapter."""
         if isinstance(adapter, type):
+
             def _factory():
                 return adapter(**kwargs)
+
             cls._registry[name] = _factory
         else:
             cls._registry[name] = adapter
@@ -1070,14 +1211,17 @@ class AdapterRegistry:
         if name in cls._registry:
             del cls._registry[name]
 
+
 # === Real data source adapters ===
 class GeckoTerminalDataAdapter(DataAdapter):
     """Fetches live pairs from GeckoTerminal API (Solana + Ethereum)."""
+
     BASE = "https://api.geckoterminal.com/api/v2"
 
     def fetch_candidates(self) -> list:
-        import urllib.request
         import urllib.error
+        import urllib.request
+
         candidates = []
         for chain in ["solana", "ethereum"]:
             url = f"{self.BASE}/networks/{chain}/pairs?chain_slug={chain}&sort_by=volume&sort_order=desc&limit=50"
@@ -1137,20 +1281,38 @@ class GeckoTerminalDataAdapter(DataAdapter):
     def make_market(self, payload: dict) -> Market:
         md = payload
         md["price"] = md.get("price") or 0.000001
-        return Market(**{k: md.get(k, 0) for k in [
-            "asset", "price", "is_pump", "is_new_launch", "on_bonding_curve",
-            "analyst_score", "rug_risk", "liquidity", "buys_5m", "sells_5m",
-            "change_5m", "change_1h", "change_6h", "change_24h"
-        ]})
+        return Market(
+            **{
+                k: md.get(k, 0)
+                for k in [
+                    "asset",
+                    "price",
+                    "is_pump",
+                    "is_new_launch",
+                    "on_bonding_curve",
+                    "analyst_score",
+                    "rug_risk",
+                    "liquidity",
+                    "buys_5m",
+                    "sells_5m",
+                    "change_5m",
+                    "change_1h",
+                    "change_6h",
+                    "change_24h",
+                ]
+            }
+        )
 
 
 class BirdeyeDataAdapter(DataAdapter):
     """Fetches live pair data from Birdeye API (Solana + multi-chain)."""
+
     BASE = "https://public-api.birdeye.so"
 
     def fetch_candidates(self) -> list:
-        import urllib.request
         import urllib.error
+        import urllib.request
+
         candidates = []
         # X-API-KEY is read from BIRDEYE_API_KEY env var (never hardcoded)
         api_key = os.environ.get("BIRDEYE_API_KEY", "").strip()
@@ -1214,15 +1376,32 @@ class BirdeyeDataAdapter(DataAdapter):
     def make_market(self, payload: dict) -> Market:
         md = payload
         md["price"] = md.get("price") or 0.000001
-        return Market(**{k: md.get(k, 0) for k in [
-            "asset", "price", "is_pump", "is_new_launch", "on_bonding_curve",
-            "analyst_score", "rug_risk", "liquidity", "buys_5m", "sells_5m",
-            "change_5m", "change_1h", "change_6h", "change_24h"
-        ]})
+        return Market(
+            **{
+                k: md.get(k, 0)
+                for k in [
+                    "asset",
+                    "price",
+                    "is_pump",
+                    "is_new_launch",
+                    "on_bonding_curve",
+                    "analyst_score",
+                    "rug_risk",
+                    "liquidity",
+                    "buys_5m",
+                    "sells_5m",
+                    "change_5m",
+                    "change_1h",
+                    "change_6h",
+                    "change_24h",
+                ]
+            }
+        )
 
 
 class PaperAdapter(DataAdapter):
     """Stands in for live data fetcher. Returns pre-built markets."""
+
     @staticmethod
     def fetch_candidates():
         return [make_pumpfun_market(f"PAD{i}") for i in range(8)]
@@ -1247,6 +1426,7 @@ class PaperAdapter(DataAdapter):
             change_24h=p.get("change_24h", 0.0),
         )
 
+
 if __name__ == "__main__":
     import argparse
 
@@ -1262,8 +1442,8 @@ if __name__ == "__main__":
         "--live",
         action="store_true",
         help="Query live APIs (pump.fun, DexScreener, GeckoTerminal, Birdeye). "
-             "Requires env vars: PUMPFUN_API_KEY, DEXSCREENER_API_KEY, "
-             "GECKO_TERMINAL_API_KEY, BIRDEYE_API_KEY.",
+        "Requires env vars: PUMPFUN_API_KEY, DEXSCREENER_API_KEY, "
+        "GECKO_TERMINAL_API_KEY, BIRDEYE_API_KEY.",
     )
     parser.add_argument(
         "--cycles", type=int, default=20, help="Trading-loop cycles (paper default 20)."
@@ -1271,19 +1451,17 @@ if __name__ == "__main__":
     parser.add_argument(
         "--markets", type=int, default=8, help="Paper-only candidate markets (default 8)."
     )
-    parser.add_argument(
-        "--quiet", action="store_true", help="Minimal output; no per-cycle tables."
-    )
+    parser.add_argument("--quiet", action="store_true", help="Minimal output; no per-cycle tables.")
     args = parser.parse_args()
 
     random.seed(42)  # repeatable preview
 
     from pumpfun_desk_simulator import (
-        Market,
-        PaperAdapter,
-        AdapterRegistry,
         STOP_LOSS_PCT,
         TAKE_PROFIT_PCT,
+        AdapterRegistry,
+        Market,
+        PaperAdapter,
         is_bearish_bot,
     )
 
@@ -1309,14 +1487,12 @@ if __name__ == "__main__":
         }
         missing = [name for name, env in required.items() if not os.environ.get(env)]
         if missing:
-            parser.error(
-                "LIVE mode requires API keys, missing: " + ", ".join(missing)
-            )
+            parser.error("LIVE mode requires API keys, missing: " + ", ".join(missing))
         from pumpfun_desk_simulator import (
-            PumpFunDataAdapter,
+            BirdeyeDataAdapter,
             DexScreenerDataAdapter,
             GeckoTerminalDataAdapter,
-            BirdeyeDataAdapter,
+            PumpFunDataAdapter,
         )
 
         AdapterRegistry.register("pumpfun_live", PumpFunDataAdapter)
@@ -1351,19 +1527,33 @@ if __name__ == "__main__":
 
     # 12-bot consensus trading loop (unchanged logic, new fast/safe feed)
     BOT_NAMES = [
-        "SCOUT", "FILTER", "ANALYST", "DEV_WATCH", "CONVICTION",
-        "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND", "RESEARCHER",
-        "PORTFOLIO", "EXECUTOR"
+        "SCOUT",
+        "FILTER",
+        "ANALYST",
+        "DEV_WATCH",
+        "CONVICTION",
+        "MOMENTUM",
+        "SCALPER",
+        "CONTRARIAN",
+        "TREND",
+        "RESEARCHER",
+        "PORTFOLIO",
+        "EXECUTOR",
     ]
 
-    def decide_action(bot: str, market: Market) -> Optional[dict]:
+    def decide_action(bot: str, market: Market) -> dict | None:
         side = None
         conviction = 0.5
         size_mult = 1.0
 
-        if market.on_bonding_curve:
-            if bot in ["FILTER", "CONVICTION", "RESEARCHER", "PORTFOLIO", "CONTRARIAN"]:
-                return None
+        if market.on_bonding_curve and bot in [
+            "FILTER",
+            "CONVICTION",
+            "RESEARCHER",
+            "PORTFOLIO",
+            "CONTRARIAN",
+        ]:
+            return None
 
         if bot == "SCOUT":
             if market.is_new_launch and market.is_pump and market.rug_risk < 0.38:
@@ -1375,11 +1565,13 @@ if __name__ == "__main__":
                 conviction = 0.68
 
         elif bot == "FILTER":
-            if (market.analyst_score > 0.82 and
-                market.rug_risk < 0.28 and
-                market.buys_5m > 10 and
-                market.liquidity > 2800 and
-                not market.on_bonding_curve):
+            if (
+                market.analyst_score > 0.82
+                and market.rug_risk < 0.28
+                and market.buys_5m > 10
+                and market.liquidity > 2800
+                and not market.on_bonding_curve
+            ):
                 side = "long"
                 conviction = 0.88
                 size_mult = 1.25
@@ -1400,10 +1592,12 @@ if __name__ == "__main__":
                     conviction = 0.92
 
         elif bot == "CONVICTION":
-            if (market.analyst_score > 0.86 and
-                market.rug_risk < 0.22 and
-                market.is_pump and
-                not market.on_bonding_curve):
+            if (
+                market.analyst_score > 0.86
+                and market.rug_risk < 0.22
+                and market.is_pump
+                and not market.on_bonding_curve
+            ):
                 side = "long"
                 conviction = 0.93
 
@@ -1416,7 +1610,11 @@ if __name__ == "__main__":
                 conviction = 0.62
 
         elif bot == "SCALPER":
-            if abs(market.change_5m) > 10 and market.liquidity > 1800 and not market.on_bonding_curve:
+            if (
+                abs(market.change_5m) > 10
+                and market.liquidity > 1800
+                and not market.on_bonding_curve
+            ):
                 side = "long" if market.change_5m > 0 else "short"
                 conviction = 0.68
 
@@ -1434,23 +1632,31 @@ if __name__ == "__main__":
                 conviction = 0.72
 
         elif bot == "RESEARCHER":
-            if (market.analyst_score > 0.84 and
-                market.rug_risk < 0.25 and
-                market.liquidity > 3500 and
-                not market.on_bonding_curve):
+            if (
+                market.analyst_score > 0.84
+                and market.rug_risk < 0.25
+                and market.liquidity > 3500
+                and not market.on_bonding_curve
+            ):
                 side = "long"
                 conviction = 0.88
 
         elif bot == "PORTFOLIO":
-            if (market.analyst_score > 0.80 and
-                market.rug_risk < 0.20 and
-                not market.on_bonding_curve):
+            if (
+                market.analyst_score > 0.80
+                and market.rug_risk < 0.20
+                and not market.on_bonding_curve
+            ):
                 side = "long"
                 conviction = 0.62
                 size_mult = 0.75
 
         elif bot == "EXECUTOR":
-            if market.analyst_score > 0.72 and market.rug_risk < 0.38 and not market.on_bonding_curve:
+            if (
+                market.analyst_score > 0.72
+                and market.rug_risk < 0.38
+                and not market.on_bonding_curve
+            ):
                 side = "long"
                 conviction = 0.68
             if market.rug_risk > 0.60:
@@ -1460,8 +1666,9 @@ if __name__ == "__main__":
             return {"side": side, "conviction": min(1.0, conviction), "sizeMult": size_mult}
         return None
 
-    def check_exit(m: Market, entry_price: float, entry_analyst_100: float,
-                   hold_minutes: int, cycle_num: int) -> Optional[str]:
+    def check_exit(
+        m: Market, entry_price: float, entry_analyst_100: float, hold_minutes: int, cycle_num: int
+    ) -> str | None:
         current_score100 = m.analyst_score * 100
 
         # NEW: Stop loss -35%
@@ -1495,7 +1702,7 @@ if __name__ == "__main__":
         return None
 
     print("=== 100x Full Trading Loop (12-bot consensus) ===")
-    cycles = args.cycles if args.quiet else args.cycles
+    cycles = args.cycles
     for cycle in range(cycles):
         print(f"\n--- Cycle {cycle + 1} ---")
         for m in all_markets[:5]:
@@ -1513,13 +1720,14 @@ if __name__ == "__main__":
             exit_reason = check_exit(m, entry_price, entry_analyst, cycle * 15 + 15, cycle)
 
             if not args.quiet:
-                print(f"  {m.asset[:14]:<14} | "
-                      f"score={m.analyst_score:.2f} | "
-                      f"liq={m.liquidity:,.0f} | "
-                      f"pump={m.is_pump} | "
-                      f"robots={consensus}/{total} | "
-                      f"exit={exit_reason if exit_reason else 'None'}")
+                print(
+                    f"  {m.asset[:14]:<14} | "
+                    f"score={m.analyst_score:.2f} | "
+                    f"liq={m.liquidity:,.0f} | "
+                    f"pump={m.is_pump} | "
+                    f"robots={consensus}/{total} | "
+                    f"exit={exit_reason if exit_reason else 'None'}"
+                )
 
     print()
     print("Done: 100x adapter coverage complete")
-

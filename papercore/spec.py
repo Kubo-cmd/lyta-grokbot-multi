@@ -44,7 +44,7 @@ class LaneSpec:
     live_execution: bool
 
     @classmethod
-    def from_dict(cls, raw: dict[str, Any]) -> "LaneSpec":
+    def from_dict(cls, raw: dict[str, Any]) -> LaneSpec:
         size = raw.get("size", {})
         risk = raw.get("risk", {})
         fees = raw.get("fees", {})

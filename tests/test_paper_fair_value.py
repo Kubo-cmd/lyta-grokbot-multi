@@ -18,19 +18,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from paper_fair_value import (  # noqa: E402
-    FILLED,
     INVALID_FAIR,
     MATCHER_BUSY,
-    NO_BARGAIN,
     NO_FAIR,
     OFFER_CHANGED,
     OFFER_GONE,
-    SINGLE_FLIGHT,
     STALE_FAIR,
-    Snapshot,
-    MissingQuoteError,
     FairValueMatcher,
+    MissingQuoteError,
     Offer,
+    Snapshot,
     demo_ticks,
     load_replay,
     quote_from_pair,

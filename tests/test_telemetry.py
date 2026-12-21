@@ -19,6 +19,7 @@ if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 
 import make_eval_dataset as ed  # noqa: E402
+
 import telemetry as te  # noqa: E402
 
 
@@ -74,9 +75,8 @@ class TestTelemetry(TestTelemetryBase):
         rid = te.init_run("trace-test")
         with te.trace("my-call"):
             pass
-        with self.assertRaises(RuntimeError):
-            with te.trace("failing-call"):
-                raise RuntimeError("ouch")
+        with self.assertRaises(RuntimeError), te.trace("failing-call"):
+            raise RuntimeError("ouch")
         text = Path(self.tmp.name, "telemetry", rid + ".jsonl").read_text(encoding="utf-8")
         self.assertIn('"state": "start"', text)
         self.assertIn('"state": "end"', text)

@@ -5,8 +5,9 @@ Uses the verified live sources:
   Source 2 - pump.dev WS (real pump.fun mint/trade events)
   Gate     - consensus_aggregator multi-bot A3b gate (5+ bots)
 """
+from consensus_aggregator import ConsensusAggregator
+from consensus_aggregator import sources as _bots
 from real_trade_feed import RealTradeFeed
-from consensus_aggregator import ConsensusAggregator, sources as _bots
 
 rf = RealTradeFeed()
 agg = ConsensusAggregator(list(_bots()))   # 5 heuristics + 3 volume copies
@@ -17,7 +18,7 @@ for _ in range(RETRY):
     try:
         pairs = rf.fetch(query="pump", limit=12)
         break
-    except Exception as e:
+    except Exception:
         pairs = None
 
 if pairs is None:

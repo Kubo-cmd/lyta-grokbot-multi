@@ -26,13 +26,12 @@ Real data source (no API key needed):
   buy/sell buckets, volume, market cap).
 """
 
+import json
 import os
 import sys
-import json
-import urllib.request
 import urllib.error
-import datetime
-from datetime import datetime, timezone
+import urllib.request
+from datetime import UTC, datetime
 
 REPO = os.path.dirname(os.path.abspath(__file__))
 if REPO not in sys.path:
@@ -42,11 +41,11 @@ if REPO not in sys.path:
 # Real public data fetch
 # ---------------------------------------------------------------------------
 
+
 def _get_json(url: str, timeout: int = 12) -> dict:
     req = urllib.request.Request(
         url,
-        headers={"Accept": "application/json",
-                 "User-Agent": "LYTA-GrokBot-Paper/1.0"},
+        headers={"Accept": "application/json", "User-Agent": "LYTA-GrokBot-Paper/1.0"},
     )
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
@@ -61,44 +60,48 @@ def fetch_real_candidates(limit: int = 8) -> list:
     """
     try:
         from pumpfun_desk_simulator import DexScreenerDataAdapter as _Adapter
+
         adapter = _Adapter(chain="solana", limit=limit)
         real = adapter.fetch_candidates()
         if real:
             return real
     except Exception as e:
-        print(f"[REAL] adapter unavailable ({type(e).__name__}: {e}); "
-              f"using fallback seed pool")
+        print(f"[REAL] adapter unavailable ({type(e).__name__}: {e}); using fallback seed pool")
     return _seed_candidates()
 
 
 def _seed_candidates() -> list:
     """Fallback seed pool; never used for live trade decisions."""
     import random
+
     random.seed(0)
     out = []
-    for i, (asset, pump_id) in enumerate([
-            ("PUMPFUN_TKN", i) for i in range(8)]):
-        out.append({
-            "asset": asset, "chain": "solana",
-            "dexId": "pumpfun" if i % 2 == 0 else "pumpswap",
-            "price_usd": random.uniform(1e-6, 4e-5),
-            "buys_5m": random.randint(15, 520),
-            "sells_5m": random.randint(10, 380),
-            "change_5m": random.uniform(-5, 60),
-            "change_1h": random.uniform(5, 120),
-            "change_6h": random.uniform(3, 90),
-            "change_24h": random.uniform(-10, 100),
-            "volume_h24": random.uniform(2000, 120000),
-            "market_cap": random.uniform(1000, 100000),
-            "score": random.uniform(0.1, 0.98),
-            "pair_created_at": "seed",
-        })
+    for i, (asset, _pump_id) in enumerate([("PUMPFUN_TKN", i) for i in range(8)]):
+        out.append(
+            {
+                "asset": asset,
+                "chain": "solana",
+                "dexId": "pumpfun" if i % 2 == 0 else "pumpswap",
+                "price_usd": random.uniform(1e-6, 4e-5),
+                "buys_5m": random.randint(15, 520),
+                "sells_5m": random.randint(10, 380),
+                "change_5m": random.uniform(-5, 60),
+                "change_1h": random.uniform(5, 120),
+                "change_6h": random.uniform(3, 90),
+                "change_24h": random.uniform(-10, 100),
+                "volume_h24": random.uniform(2000, 120000),
+                "market_cap": random.uniform(1000, 100000),
+                "score": random.uniform(0.1, 0.98),
+                "pair_created_at": "seed",
+            }
+        )
     return out
 
 
 # ---------------------------------------------------------------------------
 # The "Bot-X-Ray": what does the public fill pattern actually say?
 # ---------------------------------------------------------------------------
+
 
 def reconstruct_bot_signature(c: dict) -> dict:
     """Reconstruct a public-trade 'bot signature' from one snapshot."""
@@ -110,8 +113,9 @@ def reconstruct_bot_signature(c: dict) -> dict:
     mc = float(c.get("market_cap", 0) or 0)
 
     # Momentum ramp: how much speed came in the last 5 minutes vs the hour.
-    momentum_ramp = (ch5 / max(1.0, abs(chh))) if abs(chh) > 1.0 else (
-        ch5 if abs(ch5) > 1.0 else 0.0)
+    momentum_ramp = (
+        (ch5 / max(1.0, abs(chh))) if abs(chh) > 1.0 else (ch5 if abs(ch5) > 1.0 else 0.0)
+    )
 
     # Fills imbalance - share of first-window buys among all first-window fills.
     fills_share = buys / (buys + sells)
@@ -125,12 +129,14 @@ def reconstruct_bot_signature(c: dict) -> dict:
     # Pump pace: minutes to 50% of the 5m move (fast = sniper early-entry).
     m50 = max(0.1, ch5 / max(1e-6, abs(ch5))) * 1.0
 
-    mode = _classify_mode({
-        "momentum_ramp": momentum_ramp,
-        "fills_share": fills_share,
-        "dilution_risk_pct": dilution_risk,
-        "volume_vs_mcap": volume_vs_mcap,
-    })
+    mode = _classify_mode(
+        {
+            "momentum_ramp": momentum_ramp,
+            "fills_share": fills_share,
+            "dilution_risk_pct": dilution_risk,
+            "volume_vs_mcap": volume_vs_mcap,
+        }
+    )
 
     signature = {
         "asset": c.get("asset", "?"),
@@ -151,17 +157,17 @@ def _classify_mode(sig: dict) -> str:
     """Pick the 'bot style' the public pattern most resembles."""
     ramp = sig["momentum_ramp"]
     share = sig["fills_share"]
-    dill = sig["dilution_risk_pct"]
+    sig["dilution_risk_pct"]
     vmc = sig["volume_vs_mcap"]
 
     if ramp > 40 and share > 0.62:
-        return "SNIPER-TRANCHE"      # front-loaded, late-2h dip still holding
+        return "SNIPER-TRANCHE"  # front-loaded, late-2h dip still holding
     if ramp > 25 and share < 0.45 and vmc > 2.0:
-        return "PUMP-AND-DUMP"     # big early swing, volume far outpaces cap
+        return "PUMP-AND-DUMP"  # big early swing, volume far outpaces cap
     if ramp > 12 and share > 0.5:
-        return "KINETIC-HOLD"      # steady between-monotonic buy, held into
+        return "KINETIC-HOLD"  # steady between-monotonic buy, held into
     if ramp < 8 and vmc < 1.0:
-        return "WASH-GRIND"        # thin book, slow grind, low conviction
+        return "WASH-GRIND"  # thin book, slow grind, low conviction
     return "MIXED"
 
 
@@ -169,10 +175,11 @@ def _classify_mode(sig: dict) -> str:
 # Question 2: skill or luck?
 # ---------------------------------------------------------------------------
 
+
 def skill_or_luck(c: dict, sig: dict) -> dict:
     """A luck proxy + a sniper-suction index for the 'coin man 2' hold."""
-    buys = max(1, sig["buys_5m"])
-    sells = max(1, sig["sells_5m"])
+    max(1, sig["buys_5m"])
+    max(1, sig["sells_5m"])
     fill_balance = sig["fill_balance"]
 
     # Fair-coin baseline: in an efficient pump, net buys of the first window
@@ -205,13 +212,13 @@ def _luck_verdict(buyer_share, signal_delta, suction):
     s = suction if suction > 0 else 0.0
     d = abs(signal_delta)
     if buyer_share > 0.66 and s > 0.005 and d > 0.12:
-        return "SKILL-THIN"       # informed flow, tight book, holds
+        return "SKILL-THIN"  # informed flow, tight book, holds
     if buyer_share > 0.60 and d > 0.10:
         return "SKILL-PARTIAL"
     if buyer_share < 0.55 and s < 0.002:
         return "LUCK-FAIR"
     if s > 0.01:
-        return "LUCK-STICKY"      # traffic jam, not evidence of edge
+        return "LUCK-STICKY"  # traffic jam, not evidence of edge
     return "SKILL-UNK"
 
 
@@ -219,13 +226,14 @@ def _luck_verdict(buyer_share, signal_delta, suction):
 # Question 3: still works after the setting change?
 # ---------------------------------------------------------------------------
 
+
 def still_works_after_setting_change(c: dict, sig: dict, luck: dict) -> dict:
     """Paper-only sensitivity check vs fee / slippage / liquidity-drain."""
     buys = sig["buys_5m"] or 1
     sells = sig["sells_5m"] or 1
     fee = 0.01  # pump.fun protocol fee
     slip = 0.003  # fills slippage on bonding curve
-    wash = 0.10   # wash-trade estimate (your '12-bot' buy questions are a
+    wash = 0.10  # wash-trade estimate (your '12-bot' buy questions are a
     buy_vol = sig["buys_5m"] or 1.0
     sell_vol = sig["sells_5m"] or 1.0
     rebalance = sell_vol - buy_vol  # sell-side grabs liquidity
@@ -255,6 +263,7 @@ def still_works_after_setting_change(c: dict, sig: dict, luck: dict) -> dict:
 # Question 1 + 2 + 3 verdict + stand-down reasons
 # ---------------------------------------------------------------------------
 
+
 def verdict_for(c: dict) -> dict:
     sig = reconstruct_bot_signature(c)
     luck = skill_or_luck(c, sig)
@@ -278,17 +287,21 @@ def _determine_opinion(sig, luck, works) -> str:
         "MIXED": "mixed",
     }[sig["mode"]]
 
-    parts = [f"signature={sig['mode']} ({modes})",
-             f"informed-flow={'edge' if luck['verdict'].startswith('SKILL') else 'noise'}",
-             f"fee-resilience={'ok' if works['survives_breaker'] else 'thin'}"]
+    parts = [
+        f"signature={sig['mode']} ({modes})",
+        f"informed-flow={'edge' if luck['verdict'].startswith('SKILL') else 'noise'}",
+        f"fee-resilience={'ok' if works['survives_breaker'] else 'thin'}",
+    ]
     return "; ".join(parts)
 
 
 def _stand_down_reason(c: dict, verdict: dict) -> str:
     reasons = []
     if verdict["signature"]["mode"] in ("PUMP-AND-DUMP", "WASH-GRIND"):
-        reasons.append("signal-clean only in a thin window; rotate toward the "
-                       "top-of-list candidates for breadth")
+        reasons.append(
+            "signal-clean only in a thin window; rotate toward the "
+            "top-of-list candidates for breadth"
+        )
     return "; ".join(reasons) if reasons else "no stand-down"
 
 
@@ -296,36 +309,44 @@ def _stand_down_reason(c: dict, verdict: dict) -> str:
 # Main reversible-paper run
 # ---------------------------------------------------------------------------
 
+
 def run_reverser(limit: int = 8, verbose: bool = True):
     candidates = fetch_real_candidates(limit)
     rows = [verdict_for(c) for c in candidates]
 
     if verbose:
         print("\n=== PUMPFUN REVERSE ENGINEER (paper-only, no trades executed) ===")
-        print(f"[DATA SOURCE] DexScreener Solana public pairs (best-effort)")
+        print("[DATA SOURCE] DexScreener Solana public pairs (best-effort)")
         print(f"[N_CANDIDATES] {len(candidates)}\n")
 
         print("ASSET          DEEDI  MODE                 OPINION")
         for r in rows:
-            print(f"{r['asset'][:13]:<14} {r['dexId'][:5]:<5} "
-                  f"{r['signature']['mode'][:18]:<20} {r['opinion']}")
+            print(
+                f"{r['asset'][:13]:<14} {r['dexId'][:5]:<5} "
+                f"{r['signature']['mode'][:18]:<20} {r['opinion']}"
+            )
 
         print("\n--- VERDICT DETAILS (paper-only) ---")
         for r in rows:
-            s, l, w = r["signature"], r["luck"], r["still_works"]
+            s, luck, w = r["signature"], r["luck"], r["still_works"]
             print(f"\n[{r['asset']}]")
-            print(f"  signature: {s['mode']} | fills {s['fills_share']:.2f} {s['fill_balance']:+d}/{s['buys_5m']+s['sells_5m']} "
-                  f"m5 | ramp {s['momentum_ramp']}x | dilute {s['dilution_risk_pct']} "
-                  f"vol/mcap {s['volume_vs_mcap']}p")
-            print(f"  luck: {l['verdict']} | buyer_share {l['buyer_share_of_first_window']} "
-                  f"suction {l['sniper_suction_index']} | fatigue {l['momentum_fatigue_px']}")
-            print(f"  still-works: survives={w['survives_breaker']} "
-                  f"margin-vs-overhead {w['margin_vs_overhead_pp']}pp "
-                  f"overhead {w['operating_overhead_pct']}pp")
+            print(
+                f"  signature: {s['mode']} | fills {s['fills_share']:.2f} {s['fill_balance']:+d}/{s['buys_5m'] + s['sells_5m']} "
+                f"m5 | ramp {s['momentum_ramp']}x | dilute {s['dilution_risk_pct']} "
+                f"vol/mcap {s['volume_vs_mcap']}p"
+            )
+            print(
+                f"  luck: {luck['verdict']} | buyer_share {luck['buyer_share_of_first_window']} "
+                f"suction {luck['sniper_suction_index']} | fatigue {luck['momentum_fatigue_px']}"
+            )
+            print(
+                f"  still-works: survives={w['survives_breaker']} "
+                f"margin-vs-overhead {w['margin_vs_overhead_pp']}pp "
+                f"overhead {w['operating_overhead_pct']}pp"
+            )
             print(f"  STAND DOWN: {r['opinion']}")
 
     return rows
-
 
 
 # ---------------------------------------------------------------------------
@@ -340,10 +361,12 @@ def _write_doc(rows: list, as_of: str) -> str:
     Envelope matches the retired session's round_<ts>.json shape so downstream
     tools (pumpfun_paper_gate.py) consume identical schemas.
     """
-    passes = [r for r in rows
-              if r.get("still_works", {}).get("survives_breaker")
-              and r.get("signature", {}).get("mode") in
-              ("SNIPER-TRANCHE", "KINETIC-HOLD", "MIXED")]
+    passes = [
+        r
+        for r in rows
+        if r.get("still_works", {}).get("survives_breaker")
+        and r.get("signature", {}).get("mode") in ("SNIPER-TRANCHE", "KINETIC-HOLD", "MIXED")
+    ]
     doc = {
         "tag": "paper",
         "as_of": as_of,
@@ -353,10 +376,12 @@ def _write_doc(rows: list, as_of: str) -> str:
         "candidate_count": len(rows),
         "rows": rows,
         "surviving_candidates": len(passes),
-        "stand_downs": [r["asset"] for r in rows
-                        if r.get("still_works", {}).get("survives_breaker") is not True
-                        or r.get("signature", {}).get("mode")
-                        not in ("SNIPER-TRANCHE", "KINETIC-HOLD", "MIXED")],
+        "stand_downs": [
+            r["asset"]
+            for r in rows
+            if r.get("still_works", {}).get("survives_breaker") is not True
+            or r.get("signature", {}).get("mode") not in ("SNIPER-TRANCHE", "KINETIC-HOLD", "MIXED")
+        ],
         "pass_band": [r["asset"] for r in passes],
         "next_step": "paper_gate verdict over surviving candidates",
     }
@@ -371,5 +396,5 @@ if __name__ == "__main__":
     verbose = "--verbose" in sys.argv
     rows = run_reverser(limit=8, verbose=verbose)
     if rows:
-        written = _write_doc(rows, datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+        written = _write_doc(rows, datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"))
         print(f"[REVERSE] wrote paper document {written}")

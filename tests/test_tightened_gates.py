@@ -1,8 +1,8 @@
 """Tightened 7/12 paper-desk gates — observation only, no live trades."""
 
-from pathlib import Path
 import re
 import uuid
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 

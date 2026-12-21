@@ -11,7 +11,7 @@ import csv
 import json
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -62,8 +62,8 @@ def build_report(
     rows = load_rows(matrix_path)
     sources = load_sources(sources_path)
     validation = validator.validate(matrix_path, sources_path)
-    now = now or datetime.now(timezone.utc)
-    generated = now.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    now = now or datetime.now(UTC)
+    generated = now.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
     status_counts = Counter(row["status"] for row in rows)
     sorted_rows = sorted(rows, key=_sort_key)

@@ -25,12 +25,8 @@ sys.modules["lyta_grok_desk.grok_team"] = _gt  # dataclasses introspect this dur
 _spec.loader.exec_module(_gt)
 
 from lyta_grok_desk.grok_team import (  # noqa: E402
-    DelegationRouter,
-    EvidencePacket,
-    EvidenceRevoke,
-    TeamContext,
-    TEAM_BOTS,
-    TEAM_AGENTS,
+    PAPER_MAX_SIZE,
+    PAPER_MIN_SIZE,
     ROLE_CHIEF_OF_STAFF,
     ROLE_GROK_BOT,
     ROLE_MANAGER_LIQUIDITY,
@@ -40,8 +36,12 @@ from lyta_grok_desk.grok_team import (  # noqa: E402
     ROLE_WORKER_MONITOR,
     ROLE_WORKER_PACKET,
     ROLE_WORKER_PATTERN,
-    PAPER_MAX_SIZE,
-    PAPER_MIN_SIZE,
+    TEAM_AGENTS,
+    TEAM_BOTS,
+    DelegationRouter,
+    EvidencePacket,
+    EvidenceRevoke,
+    TeamContext,
 )
 
 gt = _gt  # module exposed under dotted name `lyta_grok_desk.grok_team`

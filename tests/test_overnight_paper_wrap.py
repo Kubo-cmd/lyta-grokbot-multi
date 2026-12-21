@@ -19,7 +19,6 @@ sys.path.insert(0, str(ROOT))
 
 import overnight_paper_wrap as wrap  # noqa: E402
 
-
 OBSERVATION = "This run is observation only. No trades executed."
 NO_EDIT = "NO_EDIT: paper.toml index.ts DESCRIPTION.md unchanged"
 
@@ -244,7 +243,7 @@ class TestTeamLayerConstantsNotSpawn(unittest.TestCase):
 
     def test_extra_voter_rejected(self):
         report = wrap.validate_wrap(
-            _valid_wrap(team_layer={"TEAM_BOTS": 6, "TEAM_AGENTS": 200, "voters": list(FROZEN_VOTERS) + ["EGGbot"]})
+            _valid_wrap(team_layer={"TEAM_BOTS": 6, "TEAM_AGENTS": 200, "voters": [*list(FROZEN_VOTERS), "EGGbot"]})
         )
         self.assertFalse(report.ok)
 

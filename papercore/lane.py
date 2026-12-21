@@ -8,7 +8,7 @@ is shared so the four lanes remain comparable.
 from __future__ import annotations
 
 from collections import Counter
-from typing import Sequence
+from collections.abc import Sequence
 
 from .engine import Bot, BotVote, Decision, Position, SizePlan, Snapshot
 from .spec import LaneSpec

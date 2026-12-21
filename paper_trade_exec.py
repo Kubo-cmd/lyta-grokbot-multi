@@ -39,39 +39,35 @@ SECURITY NOTE
 
 from __future__ import annotations
 
-import json
-import random
 import sys
 import time
 from pathlib import Path
-from lyta_budget import (_GATE_LEDGER, LAYERS,
-                         evaluate_budget as _system_evaluate_budget,
-                         _apply_budget as _system_apply_budget)
+
+from lyta_budget import _GATE_LEDGER
+from lyta_budget import _apply_budget as _system_apply_budget
+from lyta_budget import evaluate_budget as _system_evaluate_budget
 
 BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from real_trade_feed import RealTradeFeed, fetch_pairs  # real live DEX + pump.dev feed (paper-observable)
+from consensus_aggregator import (  # A3b multi-bot consensus gate (paper-only proxy)
+    ConsensusAggregator,
+    build_production_voters,
+)
 
 # paper_desk_simulator's Market is only used at runtime here, so it stays a lazy
 # import inside the builder (keeps this import set light).
 from paper_desk_simulator import Market  # paper desk Market (v3), used in type hints/builder
-
-from consensus_aggregator import (  # A3b multi-bot consensus gate (paper-only proxy)
-    ConsensusAggregator,
-    VolatilityDiscordBot,
-    HolderConcentrationBot,
-    LiquidityHealthBot,
-    SocialHypeBot,
-    VolumeMomentumBot,
-    build_production_voters,
+from real_trade_feed import (  # real live DEX + pump.dev feed (paper-observable)
+    RealTradeFeed,
+    fetch_pairs,
 )
 
 # ── Paper-desk defaults we agree to run against (paper-only) ───────────────────
-PAPER_CAPITAL = 6.0        # paper account equity we start with (isotonic, $2-6)
-ASSET = "GOBLIN"           # demo pair base (mirrors committed demo)
-BUY_SIZE = 0.05            # PO_BNavy = 0.05 SOL paper entry size
+PAPER_CAPITAL = 6.0  # paper account equity we start with (isotonic, $2-6)
+ASSET = "GOBLIN"  # demo pair base (mirrors committed demo)
+BUY_SIZE = 0.05  # PO_BNavy = 0.05 SOL paper entry size
 
 # Paper-desk exit & risk constants (mirror paper_desk_simulator.py config v10):
 #   stop-loss trigger  -18% --> PO_STOP_LOSS=0.82  (trigger ONLY, not a guaranteed
@@ -79,18 +75,18 @@ BUY_SIZE = 0.05            # PO_BNavy = 0.05 SOL paper entry size
 #   trailing exit      -15% --> PO_TRAIL_DD=0.15 (price <= peak x 0.85)
 #   stale exit          90s --> PO_STALE=90
 #   dead exit          240s -> PO_DEAD=240
-STOP_LOSS = 0.82           # paper-desk stop-loss distance figure (trigger only)
-TRAILING_DD = 0.15         # paper-desk trailing drawdown from peak
-STALE = 90.0               # paper-desk stale exit seconds
-DEAD = 240.0               # paper-desk dead exit seconds
-STEPS = 300                # max simulated ticks per position (5 min)
+STOP_LOSS = 0.82  # paper-desk stop-loss distance figure (trigger only)
+TRAILING_DD = 0.15  # paper-desk trailing drawdown from peak
+STALE = 90.0  # paper-desk stale exit seconds
+DEAD = 240.0  # paper-desk dead exit seconds
+STEPS = 300  # max simulated ticks per position (5 min)
 # ═══════════════════════════════════════════════════════════════════════════════
 # Budget ledger (Inference Engineering Ch. 1: budget latency & cost per layer)
 # ═══════════════════════════════════════════════════════════════════════════════
-BUDGET_DECISION_LATENCY_S = 0.100    # target wall-clock per decide_pair()
-BUDGET_COST_TOKENS        = 6_000    # paper-only proxy budget per decision
+BUDGET_DECISION_LATENCY_S = 0.100  # target wall-clock per decide_pair()
+BUDGET_COST_TOKENS = 6_000  # paper-only proxy budget per decision
 # (paper proxy = 0 tokens; real Grok-bot scoring is a future cost line)
-PAPER_TICK = 1.0                     # simulated seconds per paper tick
+PAPER_TICK = 1.0  # simulated seconds per paper tick
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Real-market builder: maps a REAL DEX pair → (augmented dict + paper Market)
@@ -129,7 +125,7 @@ class RealMarketBuilder:
     """
 
     @staticmethod
-    def from_pair(pair: dict, fee: float | None = None) -> tuple[dict, "Market"]:
+    def from_pair(pair: dict, fee: float | None = None) -> tuple[dict, Market]:
         price = float(pair.get("price_usd") or 0.0)
         vol24 = float(pair.get("vol24_usd") or 0.0)
         liq = float(pair.get("liquidity_usd") or 0.0)
@@ -273,21 +269,25 @@ class PaperTradeSimulator:
         self.ledger = _GATE_LEDGER  # single source of truth (shared system ledger)
         self.paper_size = float(BUY_SIZE)
 
-    def decide_pair(self, pair: dict, narrative: str = "") -> tuple[Optional[dict], Optional["Market"]]:
+    def decide_pair(self, pair: dict, narrative: str = "") -> tuple[dict | None, Market | None]:
         """Score a real live pair; returns (result, market) or (None, None)."""
         augmented, mkt = RealMarketBuilder.from_pair(pair)
         r = self.agg.consensus(augmented, narrative=narrative)
         r["symbol"] = augmented.get("base", "?") + "/" + augmented.get("quote", "?")
         return r, mkt
 
-    def enter_live_pair(self, pair: dict, result: dict, market, entry_size: Optional[float] = None) -> Optional[dict]:
+    def enter_live_pair(
+        self, pair: dict, result: dict, market, entry_size: float | None = None
+    ) -> dict | None:
         """Entry signal (paper). Returns None unless qualified BUY."""
         d = result.get("decision")
         if d != "BUY-SIG":
             return None
         p = market.price
         return {
-            "pair_id": pair.get("pair_id", "live-" + pair.get("base", "?") + "/" + pair.get("quote", "?")),
+            "pair_id": pair.get(
+                "pair_id", "live-" + pair.get("base", "?") + "/" + pair.get("quote", "?")
+            ),
             "asset": ASSET,
             "entry_price": p,
             "peak_price": p,
@@ -320,7 +320,7 @@ class PaperTradeSimulator:
         # pair_id), so the demo is stable across runs.
         entry = position["entry_price"]
         trajectory = [
-            0.008,   # ticks 0-100:   +0.8%/tick ramp up (entry near trough)
+            0.008,  # ticks 0-100:   +0.8%/tick ramp up (entry near trough)
             -0.001,  # ticks 100-200: gentle pullback
             -0.010,  # ticks 200-270: sell-off below 85% of peak -> trailing exit
         ]
@@ -330,13 +330,11 @@ class PaperTradeSimulator:
             phase = (tick // 100) % len(trajectory)
             return trajectory[phase]
 
-        tick = 0
-        for _ in range(STEPS):
-            drift_pct = drift_at(tick % STEPS) * entry
+        for tick in range(1, STEPS + 1):
+            drift_pct = drift_at((tick - 1) % STEPS) * entry
             market.price = market.price + drift_pct
-            tick += 1
 
-            reason, price, sold = self._check(position, market)
+            reason, price, _sold = self._check(position, market)
             if reason:
                 position["exit_reason"] = reason
                 position["exit_price"] = price
@@ -358,10 +356,10 @@ class PaperTradeSimulator:
             position["pnl_pct"] = round(gross - fee, 4)
         return position
 
-    def _check(self, position: dict, market) -> tuple[Optional[str], Optional[float], float]:
+    def _check(self, position: dict, market) -> tuple[str | None, float | None, float]:
         from paper_desk_simulator import check_exits  # lazy import for paper desk
 
-        p, reason, price, sold = check_exits(position, market, PAPER_TICK, time.time())
+        _p, reason, price, sold = check_exits(position, market, PAPER_TICK, time.time())
         return reason, price, sold
 
     # ── Paper-only scenario runners ───────────────────────────────────────────
@@ -384,11 +382,13 @@ class PaperTradeSimulator:
             r, mkt = self.decide_pair(pair)
             decision_latency = round(time.perf_counter() - t0, 6)
             if r is None:
-                print(f"  -> gate return None (stand down); no paper trade")
+                print("  -> gate return None (stand down); no paper trade")
                 self._apply_budget(decision_latency, 0, None, record=False)
                 continue
-            print(f"  -> consent  = {r['consent']}/{8}  score = {r['combined_score']:+.3f}"
-                  f"  tag = {r['tag'] or '-'}  -> {r['decision']}")
+            print(
+                f"  -> consent  = {r['consent']}/{8}  score = {r['combined_score']:+.3f}"
+                f"  tag = {r['tag'] or '-'}  -> {r['decision']}"
+            )
             if r["qualified"]:
                 entry = self.enter_live_pair(pair, r, mkt)
                 if entry:
@@ -406,12 +406,13 @@ class PaperTradeSimulator:
 
     # ── Book's "taste and optimize" loop — budget gating (Ch. 1) ──────────────
     @staticmethod
-    def evaluate_budget(latency_s: float, cost_tokens: int, pnl_pct: Optional[float]) -> dict:
+    def evaluate_budget(latency_s: float, cost_tokens: int, pnl_pct: float | None) -> dict:
         """Delegates to the shared system gate (lyta_budget.py) for one verdict."""
         return _system_evaluate_budget(latency_s, cost_tokens, pnl_pct)
 
-    def _apply_budget(self, latency_s: float, cost_tokens: int,
-                      pnl_pct: Optional[float], *, record: bool = False) -> dict:
+    def _apply_budget(
+        self, latency_s: float, cost_tokens: int, pnl_pct: float | None, *, record: bool = False
+    ) -> dict:
         """Taste-and-optimize gate hook. The shared module (lyta_budget.py) is
         the single source of truth: it records the cycle to the ledger and
         halves paper_size on stand-down (floored at BUDGET_PAPER_SIZE_FLOOR)
@@ -421,9 +422,12 @@ class PaperTradeSimulator:
         # Feed the runner's own current paper size into the shared hook so no
         # observation-only stand-down can wipe the account state.
         budget, self.paper_size = _system_apply_budget(
-            latency_s, cost_tokens, pnl_pct, record=record, paper_size=self.paper_size)
-        print(f"  [budget] verdict={budget['verdict']} latency_ok={budget['latency_ok']} "
-              f"cost_ok={budget['cost_ok']} pnl_ok={budget['pnl_ok']}")
+            latency_s, cost_tokens, pnl_pct, record=record, paper_size=self.paper_size
+        )
+        print(
+            f"  [budget] verdict={budget['verdict']} latency_ok={budget['latency_ok']} "
+            f"cost_ok={budget['cost_ok']} pnl_ok={budget['pnl_ok']}"
+        )
         return budget
 
     def run_realistic(self) -> int:
@@ -451,7 +455,7 @@ class PaperTradeSimulator:
         qualified_pair = {
             "base": "GOBLIN",
             "quote": "SOL",
-            "price_usd": 0.0287,       # paper construction: realistic GOBLIN/SOL peg
+            "price_usd": 0.0287,  # paper construction: realistic GOBLIN/SOL peg
             "vol24_usd": 3_000_000,
             "liquidity_usd": 4_000_000,
             "fee": 0.002,
@@ -474,45 +478,57 @@ class PaperTradeSimulator:
         r, mkt = self.decide_pair(qualified_pair, narrative="green")
         decision_latency = round(time.perf_counter() - t0, 6)
         if r is None or not r.get("qualified"):
-            print(f"  -> gate did not qualify: consent={r.get('consent')} score={r.get('combined_score'):.3f}")
+            print(
+                f"  -> gate did not qualify: consent={r.get('consent')} score={r.get('combined_score'):.3f}"
+            )
             return 0
 
-        print(f"  -> consent  = {r['consent']}/{8}  |score| = {abs(r['combined_score']):.3f}"
-              f"  -> BUY-SIG (simulated)")
+        print(
+            f"  -> consent  = {r['consent']}/{8}  |score| = {abs(r['combined_score']):.3f}"
+            f"  -> BUY-SIG (simulated)"
+        )
         entry = self.enter_live_pair(qualified_pair, r, mkt)
         if entry is None:
             print("  -> entry returned None")
             return 0
 
-        print(f"  -> ENTRY price = {entry['entry_price']:.4f} SOL "
-              f"(paper size {entry['size']} SOL)")
+        print(f"  -> ENTRY price = {entry['entry_price']:.4f} SOL (paper size {entry['size']} SOL)")
         closed = self.drift_to_exit(entry, mkt)
         self._log_cycle(closed, "paper-simulated", decision_latency, 0)
 
         pnl = closed.get("pnl_pct")
         budget = self._apply_budget(decision_latency, 0, pnl, record=True)
         status = "compounding (green)" if budget["verdict"] == "compounding" else "stand-down (red)"
-        print(f"\n  PAPER P&L: {pnl:+.3f}%  exit={closed.get('exit_price')}  reason={closed.get('exit_reason')}")
+        print(
+            f"\n  PAPER P&L: {pnl:+.3f}%  exit={closed.get('exit_price')}  reason={closed.get('exit_reason')}"
+        )
         print(f"  -> {status}: simulated, NO real capital, NO real orders")
         self.ledger.report()
         return 0
 
     @staticmethod
     def _log_cycle(closed: dict, tag: str, latency_s: float = 0.0, cost_tokens: int = 0) -> None:
-        print(f"\n  [{tag}] drift limited to {STEPS} ticks (max 5 min) - "
-              f"exit_reason={closed.get('exit_reason')} exit_price={closed.get('exit_price')}"
-              f" pnl_pct={closed.get('pnl_pct'):+.3f}%")
-        print(f"  [paper] decision latency {latency_s}s, cost proxy {cost_tokens} tokens, "
-              f"{closed.get('pair_id', ASSET + '/' + ASSET)}")
+        print(
+            f"\n  [{tag}] drift limited to {STEPS} ticks (max 5 min) - "
+            f"exit_reason={closed.get('exit_reason')} exit_price={closed.get('exit_price')}"
+            f" pnl_pct={closed.get('pnl_pct'):+.3f}%"
+        )
+        print(
+            f"  [paper] decision latency {latency_s}s, cost proxy {cost_tokens} tokens, "
+            f"{closed.get('pair_id', ASSET + '/' + ASSET)}"
+        )
         if closed.get("pnl_pct") is not None:
-            print(f"  [paper] P&L ${closed.get('pnl_pct'):+.3f}% on paper pair "
-                  f"{closed.get('pair_id', ASSET + '/' + ASSET)}")
+            print(
+                f"  [paper] P&L ${closed.get('pnl_pct'):+.3f}% on paper pair "
+                f"{closed.get('pair_id', ASSET + '/' + ASSET)}"
+            )
 
 
 # ── Book Ch.1 "taste and optimize" loop — per-layer budget ledger ─────────────
 # Ledger semantics and the gate live in the shared system module (lyta_budget.py).
 # This duplicate class was removed so both the paper runner and the lyta system
 # use one source of truth.
+
 
 def main() -> int:
     sim = PaperTradeSimulator()

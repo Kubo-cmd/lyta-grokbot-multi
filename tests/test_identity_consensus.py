@@ -5,8 +5,8 @@ from lyta_identity_consensus import (
     DECLARATION,
     MIN_SAME_SIDE,
     VOTE_IDENTITIES,
-    Vote,
     WIRED_INTO_RUNNER,
+    Vote,
     tally_identity_votes,
 )
 from pumpfun_adapter import BOT_NAMES

@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import math
 import statistics
-from typing import Iterable, Optional, Sequence
+from collections.abc import Iterable, Sequence
 
 REAL_PROB = 0.975
 PROMISING_PROB = 0.80
@@ -161,7 +161,7 @@ def min_track_record_length(
     skew: float = 0.0,
     kurtosis: float = 3.0,
     confidence: float = 0.95,
-) -> Optional[float]:
+) -> float | None:
     """Observations needed for the PSR to reach ``confidence``.
 
     MinTRL = 1 + [1 - skew*SR + (kurtosis-1)/4 * SR^2] * (z_c / (SR - SR*))^2
@@ -199,8 +199,8 @@ def _quantile(sorted_values: Sequence[float], q: float) -> float:
     if q >= 1:
         return sorted_values[-1]
     pos = (len(sorted_values) - 1) * q
-    lo = int(math.floor(pos))
-    hi = int(math.ceil(pos))
+    lo = math.floor(pos)
+    hi = math.ceil(pos)
     if lo == hi:
         return sorted_values[lo]
     weight = pos - lo
@@ -246,7 +246,7 @@ def check_strategy(
     returns: Sequence[float],
     periods_per_year: float = 252.0,
     n_trials: int = 1,
-    trials_sharpe_std: Optional[float] = None,
+    trials_sharpe_std: float | None = None,
     risk_free: float = 0.0,
     confidence: float = 0.95,
 ) -> dict:
@@ -309,7 +309,7 @@ def check_strategy(
             return probabilistic_sharpe_ratio(sr_p, bench, n)
 
     psr = _psr(0.0)
-    dsr: Optional[float] = None
+    dsr: float | None = None
     sr0_p = 0.0
     if n_trials > 1:
         if trials_sharpe_std is None:

@@ -1,3 +1,4 @@
-# Test-only dependencies. Runtime code is Python standard library only;
+# Dev/test/tooling dependencies. Runtime code is Python standard library only;
 # the desk scripts are run from the repository root.
 pytest>=9.2.0,<10
+ruff>=0.14,<1

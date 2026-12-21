@@ -22,20 +22,21 @@ Paper-only default.  --live refuses unless all of these env keys are set:
 
 Output: print + JSON file (research/artifacts/pumpfun_guardian_results_<run_id>.json) for the ledger.
 """
+
 from __future__ import annotations
 
 import json
 import os
 import random
 import sys
-from dataclasses import dataclass, asdict
-from datetime import datetime, timezone
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 
 # ---- gate thresholds (frozen Phase-2 constants carried into the guardian) ---
-QUORUM = 8                    # A3b fixed consensus ceiling the desk requires
-CONSENT_CEILING = 7           # observed loose-floor ceiling (V1/V2) -> hard stand-down
-SIGNAL_GATE = 0.35            # |score| >= gate to stay alive to fill stage
-LIQ_RATIO = 2.0               # liquidity must be >= 2.0 x vol24h else hidden_liquidity
+QUORUM = 8  # A3b fixed consensus ceiling the desk requires
+CONSENT_CEILING = 7  # observed loose-floor ceiling (V1/V2) -> hard stand-down
+SIGNAL_GATE = 0.35  # |score| >= gate to stay alive to fill stage
+LIQ_RATIO = 2.0  # liquidity must be >= 2.0 x vol24h else hidden_liquidity
 DATA_DIR = os.path.dirname(os.path.abspath(__file__))
 ARTIFACT_DIR = os.path.join(DATA_DIR, "research/artifacts")
 
@@ -49,10 +50,15 @@ class KillRule:
 
 def _live_safe() -> bool:
     """True only when every required live key is set (paper mode: all unset)."""
-    return all(os.environ.get(k) for k in (
-        "PUMPFUN_API_KEY", "DEXSCREENER_API_KEY",
-        "GECKO_TERMINAL_API_KEY", "BIRDEYE_API_KEY",
-    ))
+    return all(
+        os.environ.get(k)
+        for k in (
+            "PUMPFUN_API_KEY",
+            "DEXSCREENER_API_KEY",
+            "GECKO_TERMINAL_API_KEY",
+            "BIRDEYE_API_KEY",
+        )
+    )
 
 
 def dev_wallet_exit_from_observed(cand: dict) -> bool:
@@ -126,8 +132,8 @@ class Guardian:
             "unique_buyers": rng.randint(8, 90),
             "has_metadata": rng.random() < 0.7,
             "vol24h": round(rng.uniform(50, 4000), 0),
-            "dev_holdings": None,     # not observed in the offline pool; never fabricated
-            "xray_verdict": "hold",     # "hold" | "luck" | "still-works"
+            "dev_holdings": None,  # not observed in the offline pool; never fabricated
+            "xray_verdict": "hold",  # "hold" | "luck" | "still-works"
             "consent": 8,
             "score": round(rng.uniform(-0.6, 0.95), 3),
             "tag": "",
@@ -161,7 +167,7 @@ class Guardian:
             "unique_buyers": 11,
             "has_metadata": True,
             "vol24h": 410.0,
-            "dev_holdings": None,     # frozen probe log has no dev data; do not fake it
+            "dev_holdings": None,  # frozen probe log has no dev data; do not fake it
             "xray_verdict": "hold",
             "consent": consent,
             "score": score,
@@ -182,10 +188,14 @@ class Guardian:
                 reasons.append("hidden_liquidity (liquidity<2x vol24h)")
                 verdict = "STANDBY"
 
-        if self.rules["K2"].active and isinstance(cand.get("consent"), int):
-            if cand["consent"] < QUORUM and cand["consent"] <= CONSENT_CEILING:
-                reasons.append(f"consent_quota ceiling {cand['consent']}/{QUORUM}")
-                verdict = "STANDBY"
+        if (
+            self.rules["K2"].active
+            and isinstance(cand.get("consent"), int)
+            and cand["consent"] < QUORUM
+            and cand["consent"] <= CONSENT_CEILING
+        ):
+            reasons.append(f"consent_quota ceiling {cand['consent']}/{QUORUM}")
+            verdict = "STANDBY"
 
         if self.rules["K3"].active:
             score = float(cand.get("score", 0) or 0)
@@ -199,8 +209,7 @@ class Guardian:
 
         if self.rules["K5"].active and dev_wallet_exit_from_observed(cand):
             reasons.append(
-                "dev_watch exit-flag" if cand.get("dev_wallet_exit")
-                else "dev_watch dev_holdings=0"
+                "dev_watch exit-flag" if cand.get("dev_wallet_exit") else "dev_watch dev_holdings=0"
             )
             verdict = "KILL"
 
@@ -219,8 +228,9 @@ class Guardian:
         }
 
     # -- batch run --
-    def run(self, candidates: list[dict], label: str = "paper-pool",
-            journal_path: str | None = None) -> dict:
+    def run(
+        self, candidates: list[dict], label: str = "paper-pool", journal_path: str | None = None
+    ) -> dict:
         results = []
         for c in candidates:
             r = self.judge(c)
@@ -229,7 +239,7 @@ class Guardian:
         for r in results:
             counts[r["verdict"]] += 1
         out = {
-            "run_id": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
+            "run_id": datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"),
             "label": label,
             "guardian_version": "v0.1.0-paper-only",
             "seed": self.seed,
@@ -259,17 +269,23 @@ class Guardian:
         os.makedirs(parent, exist_ok=True)
         with open(path, "a", encoding="utf-8") as fh:
             for r in results:
-                fh.write(json.dumps({
-                    **r,
-                    "event": "guardian_decision",
-                    "ts": datetime.now(timezone.utc).isoformat(),
-                    "run_id": out["run_id"],
-                    "label": out["label"],
-                    "seed": out["seed"],
-                    "guardian_version": out["guardian_version"],
-                    "paper_only": out["summary"]["paper_only"],
-                    "live_mode": out["summary"]["live_mode"],
-                }, sort_keys=True) + "\n")
+                fh.write(
+                    json.dumps(
+                        {
+                            **r,
+                            "event": "guardian_decision",
+                            "ts": datetime.now(UTC).isoformat(),
+                            "run_id": out["run_id"],
+                            "label": out["label"],
+                            "seed": out["seed"],
+                            "guardian_version": out["guardian_version"],
+                            "paper_only": out["summary"]["paper_only"],
+                            "live_mode": out["summary"]["live_mode"],
+                        },
+                        sort_keys=True,
+                    )
+                    + "\n"
+                )
         return path
 
     def save(self, out: dict, path: str | None = None) -> str:
@@ -287,19 +303,31 @@ if __name__ == "__main__":
 
     ap = argparse.ArgumentParser(description="LYTA pump.fun paper kill switch")
     ap.add_argument("--paper", action="store_true", help="paper-only mode (default)")
-    ap.add_argument("--live", action="store_true", help="live: requires 4 env keys (refused otherwise)")
+    ap.add_argument(
+        "--live", action="store_true", help="live: requires 4 env keys (refused otherwise)"
+    )
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--count", type=int, default=40,
-                    help="new synthetic candidates to build (frozen log rebuilt separately)")
-    ap.add_argument("--journal", default=os.path.join(DATA_DIR, "pumpfun_guardian_journal.jsonl"),
-                    help="append-only JSONL decision journal (default: enabled)")
-    ap.add_argument("--no-journal", action="store_true",
-                    help="disable the append-only JSONL journal")
+    ap.add_argument(
+        "--count",
+        type=int,
+        default=40,
+        help="new synthetic candidates to build (frozen log rebuilt separately)",
+    )
+    ap.add_argument(
+        "--journal",
+        default=os.path.join(DATA_DIR, "pumpfun_guardian_journal.jsonl"),
+        help="append-only JSONL decision journal (default: enabled)",
+    )
+    ap.add_argument(
+        "--no-journal", action="store_true", help="disable the append-only JSONL journal"
+    )
     args = ap.parse_args()
 
     if args.live and not _live_safe():
-        print("[guardian] REFUSED live mode - set the four env keys first; "
-              "paper mode is the default and is all this desk runs on.")
+        print(
+            "[guardian] REFUSED live mode - set the four env keys first; "
+            "paper mode is the default and is all this desk runs on."
+        )
         sys.exit(2)
     live = args.live and _live_safe()
 
@@ -310,7 +338,9 @@ if __name__ == "__main__":
     frozen_log = os.path.join(DATA_DIR, "p2adapter_ext_20261115_181248.log")
     if os.path.exists(frozen_log):
         rows = []
-        for line in open(frozen_log, encoding="utf-8"):
+        with open(frozen_log, encoding="utf-8") as fh:
+            lines = fh.readlines()
+        for line in lines:
             if "] GATE stand-down" in line:
                 parts = line.split()
                 try:
@@ -338,4 +368,8 @@ if __name__ == "__main__":
     print(f"[guardian] results -> {p}")
     if args.journal and not args.no_journal:
         print(f"[guardian] journal -> {args.journal}")
-    print("[guardian] paper-only? %s | live_mode=%s" % (out["summary"]["paper_only"], out["summary"]["live_mode"]))
+    print(
+        "[guardian] paper-only? {} | live_mode={}".format(
+            out["summary"]["paper_only"], out["summary"]["live_mode"]
+        )
+    )

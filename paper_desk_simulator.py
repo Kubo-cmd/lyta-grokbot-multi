@@ -124,7 +124,7 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
     }
     # Load from JSON file if provided
     if config_path and os.path.exists(config_path):
-        with open(config_path, 'r') as f:
+        with open(config_path) as f:
             file_config = json.load(f)
             config.update(file_config)
 

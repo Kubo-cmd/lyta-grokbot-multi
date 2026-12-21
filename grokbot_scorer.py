@@ -30,7 +30,7 @@ from __future__ import annotations
 import json as _json
 import os
 import time as _time
-from typing import Any, Dict, Optional
+from typing import Any
 
 # Paper-only: this module must never trigger a real order. It only reads a
 # committee score/risk and the paper gate decides whether anything executes.
@@ -61,7 +61,7 @@ def _standdown(msg: str = "") -> None:
     print(f"[grokbot_scorer] STAND_DOWN {msg}", flush=True)
 
 
-def _remote_call(token: str, pair: Dict[str, Any], kind: str) -> Optional[Any]:
+def _remote_call(token: str, pair: dict[str, Any], kind: str) -> Any | None:
     """Real remote POST to the Grok-bot committee RPC.
 
     Realness: this IS a live HTTP call when a token is set. Network unavailability
@@ -90,7 +90,7 @@ def _remote_call(token: str, pair: Dict[str, Any], kind: str) -> Optional[Any]:
         if kind == "risk":
             return str(payload.get("risk", "stand_down"))
         return float(payload.get("score", 0.0))
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         _standdown(f"Grok-bot committee call failed: {e}; STAND_DOWN")
         return None
 
@@ -100,18 +100,18 @@ _grok_score = None  # type: Optional[float]
 _grok_risk = None   # type: Optional[str]
 
 
-def set_grok_committee_score(score: Optional[float], risk: Optional[str]) -> None:
+def set_grok_committee_score(score: float | None, risk: str | None) -> None:
     """Real Grok-bot engine fires this every poll cycle (components) only."""
     global _grok_score, _grok_risk
     _grok_score = score
     _grok_risk = risk
 
 
-def get_grok_committee_score() -> Optional[float]:
+def get_grok_committee_score() -> float | None:
     return _grok_score
 
 
-def get_grok_committee_risk() -> Optional[str]:
+def get_grok_committee_risk() -> str | None:
     return _grok_risk
 
 
@@ -119,7 +119,7 @@ def is_grok_committee_configured() -> bool:
     return _grok_score is not None or _grok_risk is not None
 
 
-def GROK_BOT_SCORE(token: str, pair: Dict[str, Any]) -> Optional[float]:
+def GROK_BOT_SCORE(token: str, pair: dict[str, Any]) -> float | None:
     """Return the remote committee score, or None on stand-down (no fabrication)."""
     tok = token or _GROK_BOT_TOKEN
     if not tok:
@@ -128,7 +128,7 @@ def GROK_BOT_SCORE(token: str, pair: Dict[str, Any]) -> Optional[float]:
     return _remote_call(tok, pair, "score")  # type: ignore[return-value]
 
 
-def GROK_BOT_RISK(token: str, pair: Dict[str, Any]) -> Optional[str]:
+def GROK_BOT_RISK(token: str, pair: dict[str, Any]) -> str | None:
     """Return the remote committee risk tag, or None on stand-down."""
     tok = token or _GROK_BOT_TOKEN
     if not tok:

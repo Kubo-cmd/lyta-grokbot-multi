@@ -81,6 +81,7 @@ class PumpDevStream:
 
     async def _listen(self):
         import asyncio
+
         import websockets
         async with websockets.connect("wss://pumpdev.io/ws", ping_interval=None) as ws:
             await ws.send(json.dumps({"method": "subscribeNewToken"}))
