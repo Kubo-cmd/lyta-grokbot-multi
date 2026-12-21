@@ -3,7 +3,7 @@
 [![CI](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml/badge.svg)](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Mode: paper-only](https://img.shields.io/badge/mode-paper--only-success)](#-what-this-is)
-[![Tests](https://img.shields.io/badge/tests-398%20passed-brightgreen)](RESULTS.md)
+[![Tests](https://img.shields.io/badge/tests-413%20passed-brightgreen)](RESULTS.md)
 
 ---
 ## 📋 Contents
@@ -30,7 +30,7 @@ No keys, no network, no capital. Runtime code is Python standard library only; p
 ```bash
 python3 -m pip install -r requirements-dev.txt
 make tests-smoke            # 18 passed — fastest health check
-make tests                  # 398 passed (380 in tests/ + 18 paper-desk adapter)
+make tests                  # 413 passed (395 in tests/ + 18 paper-desk adapter)
 make research-x20           # OK — 20 rows / 10 sources / 0 warnings
 python3 consensus_aggregator.py                         # gate demo: QUALIFIED BUY only on scan #3, rest stand down
 python3 paper_fair_value.py --demo --busy-ticks 2       # deterministic replay: ticks=17 fills=4
@@ -144,6 +144,19 @@ re-entry, and pre-submit offer existence/change checks.
 
 ---
 
+## 🧾 Paper Ledger & Claim Arithmetic (`paper_ledger.py`)
+
+A small, pure-Python, paper-only helper for reconciling paper fills against a reported balance and checking the arithmetic in self-reported claim posts. It is not an execution engine, a strategy, or a live-trade ledger.
+
+- **Paper-only by construction:** no network, no wallet, no signing, no order path. It uses `Decimal` so the OSTR example does not drift.
+- **Reconcile fills:** `Fill` / `fill_cash_flow` / `reconstruct`. A buy is negative cash (`qty × price + fee + slippage`); a sell is positive (`qty × price − fee − slippage`).
+- **Partial exits:** `partial_exit` separates sold basis, gross/net proceeds, gross profit, and remaining basis. It is claim arithmetic, not a fill.
+- **Claim counts/ratios:** `claim_counts` requires `wins + losses == trades` (and `checks - rejected == trades` when supplied); `claim_ratio` returns the multiple and percentage return.
+- **Fixtures:** Lumix OSTR (`$303.33 → $2,369.08` via `$124.13 × 18 − $44.46`) and OLEKSA Fireball (`$24`, 30% at `2.3×` → `$16.56` proceeds, `$9.36` gross profit, `$16.80` remaining basis).
+- **Tests:** `python3 -m pytest tests/test_paper_ledger.py -q` — 8 tests, including negative count/fill cases.
+
+---
+
 ## 🟣 Jensen Street paper replay (`paper_jensen.py`)
 
 A single-file, deterministic Python port of the market model and matcher from
@@ -174,7 +187,7 @@ No wallet, no signing, no network: it is paper-only by construction.
   per-order `order_id`, `side`, `price`, `qty`, fair value, edge, and edge_bps.
 - **Tests:** `python3 -m pytest tests/test_paper_jensen.py -q` — 25 tests covering the ROM word
   decode, ROM determinism/profit, the LFSR period and seed validation, the Verilog bit mapping,
-  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **398 tests** (`make tests`: 380 in `tests/` + 18 paper-desk adapter).
+  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **413 tests** (`make tests`: 395 in `tests/` + 18 paper-desk adapter).
 
 ---
 
@@ -446,6 +459,7 @@ lyta-grokbot-multi/
 ├── SECURITY.md                 # Reporting & secrets policy (paper-only)
 ├── CONTRIBUTING.md             # How to add rules / agents
 ├── paper_run.py                # Continuous paper-trading runner (12-bot consensus; Phase 1 legacy, 5/12)
+├── paper_ledger.py             # Paper-only fill reconciliation + claim arithmetic (8 tests)
 ├── run_paper.py                # 4-lane paper runner (7/12; spot 5/12), $6 per lane, 0.20–0.85 sizes
 ├── paper_desk_simulator.py     # Active 7/12, 0.05 SOL paper observer ($6 default; -18% stop trigger / 15% trailing; tightened gates 35%/50%)
 ├── pumpfun_desk_simulator.py   # Legacy/comparison adapter (100x / 600-SOL; only file with TelegramAlert)
