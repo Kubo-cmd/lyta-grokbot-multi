@@ -35,7 +35,6 @@ Read-only: no wallet, no signing, no live capital — everything is simulated.
 """
 from __future__ import annotations
 
-import json
 import os
 import random
 import sys
@@ -46,13 +45,9 @@ REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-from real_trade_feed import RealTradeFeed, fetch_pairs  # read-only live DEX
+from consensus_aggregator import ConsensusAggregator, build_production_voters
 from pumpfun_gate_config import CONSENSUS_MIN, SIGNAL_GATE
-from consensus_aggregator import (ConsensusAggregator, Signal, VolumeMomentumBot,
-                                  LiquidityHealthBot, HolderConcentrationBot,
-                                  VolatilityDiscordBot, SocialHypeBot,
-                                  build_production_voters,
-                                  BASE_CHANGE_BUY)
+from real_trade_feed import RealTradeFeed  # read-only live DEX
 from research_gate import check_strategy
 
 # ————————————————————————————————————————————————————————————————————
@@ -77,7 +72,7 @@ STOP_LOSS = 0.35                  # -35% stop triggers
 TRAILING_LOSS = 0.30              # -30% trailing
 TICK_SECONDS = 2.5                # simulated seconds per price tick
 STALL_SECONDS = 30                # no new high for 30 simulated seconds
-STALL_TICKS = int(round(STALL_SECONDS / TICK_SECONDS))  # 12 ticks
+STALL_TICKS = round(STALL_SECONDS / TICK_SECONDS)  # 12 ticks
 MAX_TICKS = 200                   # per-position time cap (~8m20s)
 
 # ————————————————————————————————————————————————————————————————————
@@ -122,11 +117,11 @@ class PaperPosition:
         self.trades = 0
         self.pnl_total = 0.0
 
-    def tick(self, sim: "PaperMarket") -> dict:
+    def tick(self, sim: PaperMarket) -> dict:
         self.price *= (1.0 + sim.next_change())
         self.price = max(1e-9, min(1e6, self.price))
         self.open_tick_count += 1
-        now = time.monotonic()
+        time.monotonic()
         # track a new high (trailing logic needs it)
         if self.price > self.top:
             self.top = self.price
@@ -414,7 +409,7 @@ def normalize_pair(p: dict) -> dict:
             value = p.get(key)
             if isinstance(value, (list, tuple)):
                 addresses.extend(value)
-        unique = len(set(str(x) for x in addresses)) if addresses else None
+        unique = len({str(x) for x in addresses}) if addresses else None
 
     # Gate measurements must be numeric and observed. Missing fee/age/rug/price
     # are omitted here (and stand down in screen_pair); they are never defaulted.
@@ -667,11 +662,11 @@ def main() -> int:
     print("  ROUTE C — paper-only calibrated execution (observation only)")
     print("  No real trades, no wallet, no signing. All paper.")
     print("=" * 74)
-    print(f"  direction       long-only; no shorts, leverage, perps, or OTC")
-    print(f"  quality screen  age>=2min liq>=$50,000 24h_vol>=$500,000 rug<=0.55 fee<=1.2%")
+    print("  direction       long-only; no shorts, leverage, perps, or OTC")
+    print("  quality screen  age>=2min liq>=$50,000 24h_vol>=$500,000 rug<=0.55 fee<=1.2%")
     print(f"  capital    ${CAPITAL:.2f}  (paper)        micro-size {MICRO_MIN:.2f}–{MICRO_MAX:.2f}  risk 3%  5× cap")
     print(f"  consensus  {CONSENSUS_MIN} of {BOT_COUNT} (A3b)   entry gate |score|>={SIGNAL_GATE}")
-    print(f"  exits      +3% target / -35% stop / -30% trailing / 30s stall / 200-tick cap")
+    print("  exits      +3% target / -35% stop / -30% trailing / 30s stall / 200-tick cap")
     print("-" * 74)
     live_now = datetime.now().strftime('%H:%M:%S')
     print(f"  Start {live_now}   pools:  live DEX scan + calibrated simulated pool")
@@ -722,7 +717,7 @@ def main() -> int:
     all_closed = live_closed + sim_closed
     if all_closed:
         print(f"  realized P&L : ${sum(x['pnl'] for x in all_closed):+.4f}  | avg/trade ${sum(x['pnl'] for x in all_closed)/len(all_closed):+.4f}")
-        print(f"  exit reasons : { {k: sum(1 for x in all_closed if x['exit_reason']==k) for k in sorted(set(x['exit_reason'] for x in all_closed))} }")
+        print(f"  exit reasons : { {k: sum(1 for x in all_closed if x['exit_reason']==k) for k in sorted({x['exit_reason'] for x in all_closed})} }")
         won_all = sum(1 for x in all_closed if x["pnl"] > 0)
         print(f"  win rate     : {won_all/len(all_closed)*100:.0f}% (all pools)")
         # Research gate: a profitable handful of paper trades can be luck. The

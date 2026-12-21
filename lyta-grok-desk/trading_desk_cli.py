@@ -87,7 +87,7 @@ def run_html(output_path: str = "trading_desk.html") -> None:
     with open(output_path, "w") as f:
         f.write(html)
     print(f"HTML dashboard written to: {os.path.abspath(output_path)}")
-    print(f"Open it in a browser to see the live trading desk summary.")
+    print("Open it in a browser to see the live trading desk summary.")
 
 
 if __name__ == "__main__":

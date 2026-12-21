@@ -14,11 +14,9 @@ Render methods:
 from __future__ import annotations
 
 import json
-import os
 import time
-from datetime import datetime
 from dataclasses import dataclass, field
-from typing import Optional
+from datetime import datetime
 
 # ---------------------------------------------------------------------------
 # PHASE 2 ACTIVE — PUMP.FUN MEMECOIN (PAPER ONLY)
@@ -54,11 +52,11 @@ class Position:
     asset: str
     side: str           # "LONG" | "SHORT" | "PASS"
     entry: float        # entry price / price at open
-    exit: Optional[float] = None
-    pnl: Optional[float] = None
+    exit: float | None = None
+    pnl: float | None = None
     bots: int = 0
     entry_time: float = field(default_factory=time.time)
-    exit_time: Optional[float] = None
+    exit_time: float | None = None
     notional: float = 0.0  # notional value of position
 
 @dataclass
@@ -72,7 +70,7 @@ class DeskState:
     completed_positions: int = 0
     sell_legs: int = 0
     realized_pnl: float = 0.0
-    pending_alert: Optional[str] = None
+    pending_alert: str | None = None
     last_updated: float = field(default_factory=time.time)
     tick_history: list[dict] = field(default_factory=list)
 
@@ -157,7 +155,7 @@ class TradingDesk:
         self.state.positions.append(Position(asset=asset, side=side, entry=entry, bots=bots))
 
     def close_position(self, asset: str, pnl: float) -> None:
-        for i, pos in enumerate(self.state.positions):
+        for _i, pos in enumerate(self.state.positions):
             if pos.asset == asset and pos.exit is None:
                 pos.exit = time.time()
                 pos.pnl = pnl
@@ -341,7 +339,7 @@ window.TELEGRAM_ALERTS = false;
   h1 {{
     font-size:1.25rem;
     margin-bottom:2px;
-    color:{s.asset and '#f59e0b' or 'white'};
+    color:{(s.asset and '#f59e0b') or 'white'};
   }}
   .sub {{ color:var(--muted); font-size:0.85rem; margin-bottom:14px; }}
   .grid {{
@@ -497,14 +495,10 @@ window.TELEGRAM_ALERTS = false;
         if "positions" in updates:
             self.state.positions_count = updates["positions"]
         # Also write the JSON state file for web_dashboard.py to serve
-        import json
         from pathlib import Path
         state_file = Path("trading_desk_state.json")
         try:
-            if state_file.exists():
-                current = json.loads(state_file.read_text())
-            else:
-                current = {}
+            current = json.loads(state_file.read_text()) if state_file.exists() else {}
             current.update(updates)
             current["last_updated"] = datetime.now().strftime("%H:%M:%S")
             state_file.write_text(json.dumps(current, indent=2))

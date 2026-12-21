@@ -21,8 +21,7 @@ import argparse
 import json
 import os
 import sys
-import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 if REPO_ROOT not in sys.path:
@@ -41,7 +40,7 @@ PASS_BAND_HIGH = 0.55
 
 def run_round(tag: str = "paper") -> dict:
     """Execute one phase-2 paper round against live pump.fun candidates."""
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     summary = {
         "tag": tag,
         "as_of": ts,

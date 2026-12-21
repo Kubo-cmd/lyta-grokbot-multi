@@ -12,7 +12,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from paper_desk_simulator import Market, paper_observer_enter  # noqa: E402
+from paper_desk_simulator import paper_observer_enter  # noqa: E402
 from paper_trade_exec import RealMarketBuilder  # noqa: E402
 
 

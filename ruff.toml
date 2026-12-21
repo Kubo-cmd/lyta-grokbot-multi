@@ -1,0 +1,59 @@
+# Ruff configuration for the LYTA paper desk.
+#
+# Scope: Python source and tests only. Generated logs, exports, and archived
+# experiment trees are intentionally not lint inputs.
+# Target: Python 3.11+ (the CI matrix); the code uses `from __future__`
+# annotations and standard-library-only dependencies.
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = [
+  "E4",   # import syntax and missing imports
+  "E7",   # one-line statement hygiene
+  "E9",   # syntax/runtime errors that cannot be safely ignored
+  "F",    # pyflakes: unused imports/variables, undefined names, etc.
+  "I",    # import ordering
+  "UP",   # pyupgrade: modern standard-library idioms
+  "B",    # bugbear: common bug patterns
+  "SIM",  # simplify: clearer control flow
+  "C4",   # comprehensions
+  "RUF",  # Ruff-specific cleanups
+]
+ignore = [
+  # These are style/consistency checks, not correctness gates. The repo uses
+  # intentionally compact CLI script style and unicode arrows/emoji in logs.
+  "E701",
+  "E702",
+  "RUF001",
+  "RUF002",
+  "RUF003",
+]
+
+[lint.per-file-ignores]
+# Probe scripts are throwaway experiment harnesses, not shipped modules.
+"tools/probes/*" = ["E402"]
+# CLI entry points intentionally insert the repo root into sys.path before
+# importing local modules; the import order is required, not an error.
+"_probe_random.py" = ["E402"]
+"_verify_final.py" = ["E402"]
+"grokbot_multi.py" = ["E402"]
+"lyta-grok-desk/trading_desk_cli.py" = ["E402"]
+"paper_run.py" = ["E402"]
+"paper_trade_exec.py" = ["E402"]
+"paper_tune_harness.py" = ["E402"]
+"phase2_local_simulator.py" = ["E402"]
+"pumpfun_desk_simulator.py" = ["E402"]
+"pumpfun_paper_gate.py" = ["E402"]
+"pumpfun_phase2_adapter_ext_run.py" = ["E402"]
+"pumpfun_phase2_pumpfun_run.py" = ["E402"]
+"pumpfun_phase2_reverse.py" = ["E402"]
+"pumpfun_phase3_calibrated_run.py" = ["E402"]
+"pumpfun_pipeline.py" = ["E402"]
+"pumpfun_test.py" = ["E402"]
+"scripts/sweep_gate_thresholds.py" = ["E402"]
+"tests/test_phase3_trade_spec.py" = ["E402"]
+
+[format]
+quote-style = "double"
+indent-style = "space"

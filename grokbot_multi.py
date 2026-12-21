@@ -34,28 +34,31 @@ Run:
 """
 
 import csv
+
+# ── Shared paper-only run engine for BOTH desks (OpenBot + Grok-Bot) ─────────
+# lyta-grok-desk is a hyphen dir → not a Python package, so load by path.
+import importlib.util as _ilu
 import json
 import os
 import random
 import sys
 import time
 from collections import Counter
-from dataclasses import dataclass, field, asdict
-from typing import List, Dict, Any, Optional, Tuple
+from dataclasses import dataclass, field
 from datetime import datetime
 
-# ── Shared paper-only run engine for BOTH desks (OpenBot + Grok-Bot) ─────────
-# lyta-grok-desk is a hyphen dir → not a Python package, so load by path.
-import importlib.util as _ilu
-_CORE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                          "lyta-grok-desk", "paper_run_core.py")
+_CORE_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "lyta-grok-desk", "paper_run_core.py"
+)
 _CORE_SPEC = _ilu.spec_from_file_location("lyta_grok_desk_paper_core", _CORE_PATH)
 if _CORE_SPEC is None:
     raise RuntimeError(f"failed to load paper run engine: {_CORE_PATH}")
 _CORE_MOD = _ilu.module_from_spec(_CORE_SPEC)
 sys.modules["lyta_grok_desk_paper_core"] = _CORE_MOD
 _CORE_SPEC.loader.exec_module(_CORE_MOD)
-from lyta_grok_desk_paper_core import PaperDesk, Signal, PAPER_MAX_POSITIONS
+import contextlib
+
+from lyta_grok_desk_paper_core import PAPER_MAX_POSITIONS, PaperDesk, Signal
 
 # === Branding ===
 BRAND = "LYTA GROKBOT MULTI • AUTONOMOUS PAPER TRADER"
@@ -95,79 +98,79 @@ PAPER_SIGNAL_GATE = float(os.environ.get("PAPER_SIGNAL_GATE", "0.35"))
 # Expanded to 12 personalities for a fuller autonomous desk
 BOT_PROFILES = {
     "SCOUT": {
-        "hard_stop": -0.065,   # close to video -6%
+        "hard_stop": -0.065,  # close to video -6%
         "trailing_trigger": 0.09,
         "max_rug_tolerance": 0.55,
-        "position_mult": 1.10
+        "position_mult": 1.10,
     },
     "FILTER": {
         "hard_stop": -0.055,
         "trailing_trigger": 0.14,
         "max_rug_tolerance": 0.22,
-        "position_mult": 0.70   # very conservative
+        "position_mult": 0.70,  # very conservative
     },
     "ANALYST": {
         "hard_stop": -0.06,
         "trailing_trigger": 0.15,
         "max_rug_tolerance": 0.32,
-        "position_mult": 0.80
+        "position_mult": 0.80,
     },
     "DEV_WATCH": {
         "hard_stop": -0.06,
         "trailing_trigger": 0.11,
         "max_rug_tolerance": 0.52,
-        "position_mult": 1.0
+        "position_mult": 1.0,
     },
     "CONVICTION": {
         "hard_stop": -0.05,
         "trailing_trigger": 0.17,
         "max_rug_tolerance": 0.35,
-        "position_mult": 0.85
+        "position_mult": 0.85,
     },
     "MOMENTUM": {
         "hard_stop": -0.062,
         "trailing_trigger": 0.10,
         "max_rug_tolerance": 0.45,
-        "position_mult": 0.95
+        "position_mult": 0.95,
     },
     # === NEW: even more bots per user request ===
     "SCALPER": {
-        "hard_stop": -0.045,   # tighter for quick scalps
+        "hard_stop": -0.045,  # tighter for quick scalps
         "trailing_trigger": 0.08,
         "max_rug_tolerance": 0.40,
-        "position_mult": 0.65
+        "position_mult": 0.65,
     },
     "CONTRARIAN": {
         "hard_stop": -0.07,
         "trailing_trigger": 0.20,
         "max_rug_tolerance": 0.50,
-        "position_mult": 0.75
+        "position_mult": 0.75,
     },
     "TREND": {
         "hard_stop": -0.055,
         "trailing_trigger": 0.12,
         "max_rug_tolerance": 0.42,
-        "position_mult": 1.05
+        "position_mult": 1.05,
     },
     # === Oren-inspired agentic bots (tokenized stock / portfolio / execution focus) ===
     "RESEARCHER": {
         "hard_stop": -0.055,
         "trailing_trigger": 0.18,
         "max_rug_tolerance": 0.35,
-        "position_mult": 0.90
+        "position_mult": 0.90,
     },
     "PORTFOLIO": {
         "hard_stop": -0.08,
         "trailing_trigger": 0.15,
         "max_rug_tolerance": 0.60,
-        "position_mult": 0.55   # acts as risk overlay / smaller sizing
+        "position_mult": 0.55,  # acts as risk overlay / smaller sizing
     },
     "EXECUTOR": {
         "hard_stop": -0.04,
         "trailing_trigger": 0.10,
         "max_rug_tolerance": 0.30,
-        "position_mult": 0.85
-    }
+        "position_mult": 0.85,
+    },
 }
 
 
@@ -182,16 +185,16 @@ class Position:
     liquidity_usd: float = 4500.0
     volume_5m: float = 1200.0
     bot: str = "GROK"
-    voters: Tuple[str, ...] = ()
+    voters: tuple[str, ...] = ()
 
 
 @dataclass
 class DeskState:
     equity: float = START_EQUITY
-    open_positions: Dict[str, Position] = field(default_factory=dict)
-    trades: List[Dict] = field(default_factory=list)
-    logs: List[str] = field(default_factory=list)
-    grok_committee_advice: List[float] = field(default_factory=list)
+    open_positions: dict[str, Position] = field(default_factory=dict)
+    trades: list[dict] = field(default_factory=list)
+    logs: list[str] = field(default_factory=list)
+    grok_committee_advice: list[float] = field(default_factory=list)
     next_pos_id: int = 1
 
 
@@ -221,6 +224,7 @@ def realistic_price_move(liquidity_usd: float = 5000.0, volume_5m: float = 1000.
 
 class GrokBot:
     """Autonomous Grok bot with personality bias (the multi-bot heart)."""
+
     def __init__(self, name: str, bias: str, conviction: float = 0.75):
         self.name = name
         self.bias = bias
@@ -243,7 +247,7 @@ class GrokBot:
             return (is_pump or change > 5) and rug < prof["max_rug_tolerance"] and liq < 4000
         elif self.name == "FILTER":
             # Extremely strict filter - only the cleanest
-            return (score > 0.80 and rug < 0.30 and buys > 5 and liq > 1500)
+            return score > 0.80 and rug < 0.30 and buys > 5 and liq > 1500
         elif self.name == "ANALYST":
             # Heavy on analyst score
             return score >= self.conviction and rug < prof["max_rug_tolerance"]
@@ -252,7 +256,7 @@ class GrokBot:
             return (change > 2 or buys > 6) and rug < 0.45 and liq > 800
         elif self.name == "CONTRARIAN":
             # Contrarian: goes against recent pump if score still high and not too risky
-            return (score > 0.78 and rug < prof["max_rug_tolerance"] and change < 3 and buys < 12)
+            return score > 0.78 and rug < prof["max_rug_tolerance"] and change < 3 and buys < 12
         elif self.name == "TREND":
             # Trend follower: rides stronger sustained moves
             return (change > 4 or buys > 8) and score > 0.72 and rug < prof["max_rug_tolerance"]
@@ -282,41 +286,49 @@ def load_survivors(limit: int = 12) -> list:
         with open("monitor_log.csv", newline="") as f:
             r = csv.DictReader(f)
             rows = list(r)
-        passed = [row for row in rows if str(row.get("filter_passed", "True")).lower() in ("true", "1", "yes")]
+        passed = [
+            row
+            for row in rows
+            if str(row.get("filter_passed", "True")).lower() in ("true", "1", "yes")
+        ]
         if not passed:
             passed = rows
         recent = passed[-limit:]
         out = []
         for r in recent:
-            out.append({
-                "symbol": str(r.get("symbol", "UNK")),
-                "analyst_score": float(r.get("analyst_score", 0.85)),
-                "is_pump": str(r.get("is_pump", "False")).lower() in ("true", "1"),
-                "price_change_m5": float(r.get("price_change_m5", 3.0)),
-                "buys_m5": int(r.get("buys_m5", 6)),
-                "liquidity": float(r.get("liquidity", 2500)),
-                "rug_risk": float(r.get("rug_risk", 0.18)),
-                "volume_5m": float(r.get("volume_5m", 800)),
-                "price": float(r.get("price", 0.00001)),
-            })
+            out.append(
+                {
+                    "symbol": str(r.get("symbol", "UNK")),
+                    "analyst_score": float(r.get("analyst_score", 0.85)),
+                    "is_pump": str(r.get("is_pump", "False")).lower() in ("true", "1"),
+                    "price_change_m5": float(r.get("price_change_m5", 3.0)),
+                    "buys_m5": int(r.get("buys_m5", 6)),
+                    "liquidity": float(r.get("liquidity", 2500)),
+                    "rug_risk": float(r.get("rug_risk", 0.18)),
+                    "volume_5m": float(r.get("volume_5m", 800)),
+                    "price": float(r.get("price", 0.00001)),
+                }
+            )
         return out
     except Exception:
         # Strong fallback so the multi-bot sim always runs standalone
         symbols = ["PUMP1", "LOOT", "SPERM", "RUGGY", "BLOSSOM", "FRESH", "SCS", "NEKO"]
         fallback = []
-        for i in range(min(limit, 10)):
+        for _i in range(min(limit, 10)):
             sym = random.choice(symbols)
-            fallback.append({
-                "symbol": sym,
-                "analyst_score": round(random.uniform(0.65, 0.92), 3),
-                "is_pump": random.random() < 0.55,
-                "price_change_m5": round(random.uniform(-4, 18), 1),
-                "buys_m5": random.randint(3, 22),
-                "liquidity": round(random.uniform(1200, 5200), 0),
-                "rug_risk": round(random.uniform(0.12, 0.42), 3),
-                "volume_5m": round(random.uniform(250, 1800), 0),
-                "price": round(random.uniform(0.000005, 0.0008), 8),
-            })
+            fallback.append(
+                {
+                    "symbol": sym,
+                    "analyst_score": round(random.uniform(0.65, 0.92), 3),
+                    "is_pump": random.random() < 0.55,
+                    "price_change_m5": round(random.uniform(-4, 18), 1),
+                    "buys_m5": random.randint(3, 22),
+                    "liquidity": round(random.uniform(1200, 5200), 0),
+                    "rug_risk": round(random.uniform(0.12, 0.42), 3),
+                    "volume_5m": round(random.uniform(250, 1800), 0),
+                    "price": round(random.uniform(0.000005, 0.0008), 8),
+                }
+            )
         return fallback
 
 
@@ -331,7 +343,7 @@ except Exception:  # pragma: no cover - only if the scorer module is missing
     _grokbot = None
 
 
-def _grok_committee_score(survivor: dict) -> Optional[float]:
+def _grok_committee_score(survivor: dict) -> float | None:
     """Paper-only Grok-Bot committee advisor.
 
     Real remote committee score/risk when a token is configured (Grok-Bot VM);
@@ -343,8 +355,9 @@ def _grok_committee_score(survivor: dict) -> Optional[float]:
     return _grokbot.GROK_BOT_SCORE(survivor.get("symbol", ""), survivor)
 
 
-def paper_buy(state: DeskState, survivor: dict, bot_name: str,
-              voters: Tuple[str, ...] = ()) -> bool:
+def paper_buy(
+    state: DeskState, survivor: dict, bot_name: str, voters: tuple[str, ...] = ()
+) -> bool:
     """Open the committee's one position for `survivor`.
 
     `bot_name` is the lead (the highest-conviction buy voter); `voters` records
@@ -387,8 +400,10 @@ def paper_buy(state: DeskState, survivor: dict, bot_name: str,
     else:
         # Standalone DeskState: count open + closed entries, which is monotonic
         # for this engine (closed positions move to state.trades, never vanish).
-        pos_id = (f"{survivor['symbol']}_"
-                  f"{len(state.open_positions) + len(state.trades) + 1}_{bot_name[:3]}")
+        pos_id = (
+            f"{survivor['symbol']}_"
+            f"{len(state.open_positions) + len(state.trades) + 1}_{bot_name[:3]}"
+        )
     state.open_positions[pos_id] = Position(
         symbol=survivor["symbol"],
         entry_price=price * (1 + slippage),
@@ -399,7 +414,7 @@ def paper_buy(state: DeskState, survivor: dict, bot_name: str,
         liquidity_usd=liq,
         volume_5m=vol,
         bot=bot_name,
-        voters=voters
+        voters=voters,
     )
     state.equity -= size
     return True
@@ -427,7 +442,7 @@ def manage_risk_autonomous(state: DeskState):
         fill_pct = pnl_pct
         if pnl_pct <= stop_pct:
             fill_pct = stop_pct
-            exit_reason = f"hard stop {int(stop_pct*100)}%"
+            exit_reason = f"hard stop {int(stop_pct * 100)}%"
         elif pnl_pct >= target_pct:
             fill_pct = target_pct
             exit_reason = f"{TP_R_MULTIPLE:g}R target"
@@ -451,17 +466,19 @@ def manage_risk_autonomous(state: DeskState):
             pnl = round(pos.size * net_pnl_pct, 2)
 
             state.equity += pos.size + pnl
-            state.trades.append({
-                "symbol": pos.symbol,
-                "pnl": pnl,
-                "pnl_pct": round(net_pnl_pct * 100, 1),
-                "reason": exit_reason,
-                "entry_price": round(pos.entry_price, 8),
-                "exit_price": round(exit_price, 8),
-                "bot": bot_name,
-                "voters": list(pos.voters) if pos.voters else (bot_name,),
-                "simulated_fees_slippage_applied": True
-            })
+            state.trades.append(
+                {
+                    "symbol": pos.symbol,
+                    "pnl": pnl,
+                    "pnl_pct": round(net_pnl_pct * 100, 1),
+                    "reason": exit_reason,
+                    "entry_price": round(pos.entry_price, 8),
+                    "exit_price": round(exit_price, 8),
+                    "bot": bot_name,
+                    "voters": list(pos.voters) if pos.voters else (bot_name,),
+                    "simulated_fees_slippage_applied": True,
+                }
+            )
             to_close.append(pid)
     for pid in to_close:
         state.open_positions.pop(pid, None)
@@ -502,7 +519,9 @@ def export_grok_signals(state: DeskState, bots: list):
     signals = []
     for bot in bots:
         bot_trades = [t for t in state.trades if t.get("bot", "").upper() == bot.name.upper()]
-        recent_open = [p for p in state.open_positions.values() if p.bot.upper() == bot.name.upper()]
+        recent_open = [
+            p for p in state.open_positions.values() if p.bot.upper() == bot.name.upper()
+        ]
 
         signal = {
             "bot": bot.name,
@@ -512,7 +531,7 @@ def export_grok_signals(state: DeskState, bots: list):
             "current_open_positions": len(recent_open),
             "profile": BOT_PROFILES.get(bot.name, {}),
             "last_action": bot_trades[-1] if bot_trades else None,
-            "timestamp": datetime.now().isoformat()
+            "timestamp": datetime.now().isoformat(),
         }
         signals.append(signal)
 
@@ -521,29 +540,35 @@ def export_grok_signals(state: DeskState, bots: list):
     open_cost = open_position_cost(state)
     _grok_board = [float(s) for s in state.grok_committee_advice if s is not None]
     with open("grok_signals_for_real_bot.json", "w") as f:
-        json.dump({
-            "generated": datetime.now().isoformat(),
-            "total_trades": len(state.trades),
-            "current_equity": round(final_equity, 2),
-            "cash_equity": round(cash_equity, 2),
-            "open_position_cost": round(open_cost, 2),
-            "agents": [b.name for b in bots],
-            "signals": signals,
-            "grok_committee_board": _grok_board,
-            "grok_committee_advisory": round(sum(_grok_board) / max(1, len(_grok_board)), 4) if _grok_board else None
-        }, f, indent=2)
+        json.dump(
+            {
+                "generated": datetime.now().isoformat(),
+                "total_trades": len(state.trades),
+                "current_equity": round(final_equity, 2),
+                "cash_equity": round(cash_equity, 2),
+                "open_position_cost": round(open_cost, 2),
+                "agents": [b.name for b in bots],
+                "signals": signals,
+                "grok_committee_board": _grok_board,
+                "grok_committee_advisory": round(sum(_grok_board) / max(1, len(_grok_board)), 4)
+                if _grok_board
+                else None,
+            },
+            f,
+            indent=2,
+        )
 
     print(f"[export] grok_signals_for_real_bot.json ({len(bots)} agents)")
 
 
-def build_votes(bots, survivor: dict) -> Dict[str, Signal]:
+def build_votes(bots, survivor: dict) -> dict[str, Signal]:
     """Build one vote per bot, all against the SAME survivor.
 
     Every bot must see the same token. Sampling a fresh survivor per bot would
     turn a per-token consensus into twelve unrelated opinions, and the A3b
     gate would be averaging a vote across coins nobody traded.
     """
-    votes: Dict[str, Signal] = {}
+    votes: dict[str, Signal] = {}
     for bot in bots:
         decided = bot.decide(survivor)
         votes[bot.name] = Signal(
@@ -554,7 +579,7 @@ def build_votes(bots, survivor: dict) -> Dict[str, Signal]:
     return votes
 
 
-def _committee_lead(buy_bots: List[GrokBot]) -> GrokBot:
+def _committee_lead(buy_bots: list[GrokBot]) -> GrokBot:
     """One lead bot per token, chosen by conviction then position size.
 
     The lead's profile governs the committee position's risk. Recording every
@@ -563,21 +588,20 @@ def _committee_lead(buy_bots: List[GrokBot]) -> GrokBot:
     """
     return max(
         buy_bots,
-        key=lambda b: (round(b.conviction, 6),
-                       BOT_PROFILES.get(b.name, {}).get("position_mult", 1.0)),
+        key=lambda b: (
+            round(b.conviction, 6),
+            BOT_PROFILES.get(b.name, {}).get("position_mult", 1.0),
+        ),
     )
 
 
-def execute_buys(desk: DeskState, pair: dict, bots, votes: Dict[str, Signal]) -> list:
+def execute_buys(desk: DeskState, pair: dict, bots, votes: dict[str, Signal]) -> list:
     """Execute the buy votes for `pair` as ONE committee position.
 
     Returns the name of the lead bot that opened the position (empty list if
     the committee stood down or the size floor/position cap blocked it).
     """
-    buy_bots = [
-        b for b in bots
-        if votes.get(b.name) is not None and votes[b.name].kind == "buy"
-    ]
+    buy_bots = [b for b in bots if votes.get(b.name) is not None and votes[b.name].kind == "buy"]
     if not buy_bots:
         return []
 
@@ -598,12 +622,17 @@ def run_autonomous_grok_bots(steps: int = 80):
     """
     seed = int(os.environ.get("PAPER_SEED", "0"))
     random.seed(seed)
-    desk = PaperDesk(name="GrokBot", capital=START_EQUITY,
-                     min_equity=MIN_EQUITY_GROKBOT,
-                     consensus_min=PAPER_CONSENSUS_MIN,
-                     signal_gate=PAPER_SIGNAL_GATE)
-    print(f"=== AUTONOMOUS GROK BOTS | {steps} steps | paper seed {seed} | "
-          f"gate {PAPER_CONSENSUS_MIN} votes @ {PAPER_SIGNAL_GATE:g} | PAPER ONLY ===")
+    desk = PaperDesk(
+        name="GrokBot",
+        capital=START_EQUITY,
+        min_equity=MIN_EQUITY_GROKBOT,
+        consensus_min=PAPER_CONSENSUS_MIN,
+        signal_gate=PAPER_SIGNAL_GATE,
+    )
+    print(
+        f"=== AUTONOMOUS GROK BOTS | {steps} steps | paper seed {seed} | "
+        f"gate {PAPER_CONSENSUS_MIN} votes @ {PAPER_SIGNAL_GATE:g} | PAPER ONLY ==="
+    )
 
     bots = [
         GrokBot("SCOUT", "scout", conviction=0.70),
@@ -618,7 +647,7 @@ def run_autonomous_grok_bots(steps: int = 80):
         # Oren-inspired agentic layer (research + portfolio + execution)
         GrokBot("RESEARCHER", "researcher", conviction=0.80),
         GrokBot("PORTFOLIO", "portfolio", conviction=0.70),
-        GrokBot("EXECUTOR", "executor", conviction=0.75)
+        GrokBot("EXECUTOR", "executor", conviction=0.75),
     ]
 
     for step in range(steps):
@@ -633,29 +662,33 @@ def run_autonomous_grok_bots(steps: int = 80):
         # advisory source differs vs OpenBot — here it is the Grok-Bot committee
         # plug, which stands down (None) when no token is configured and never
         # fabricates. Neutral on stand-down; bot heuristics still run.
-        def _vote_fn(pair_arg):
+        def _vote_fn(pair_arg, _current_pair=current_pair, _votes=votes):
             # A vote set is only valid for the token it was taken on.
-            if pair_arg.get("symbol") != current_pair.get("symbol"):
+            if pair_arg.get("symbol") != _current_pair.get("symbol"):
                 return {}
-            return votes
+            return _votes
 
-        def _advice_fn(pair_arg, votes=None):
+        def _advice_fn(pair_arg, votes=None, _current_pair=current_pair):
             # The committee may only score the token the desk is about to
             # execute. Averaging committee scores across unrelated survivors
             # would be another cross-coin "consensus" and could stand down or
             # advise a pair the bots never voted on.
-            if pair_arg.get("symbol") != current_pair.get("symbol"):
+            if pair_arg.get("symbol") != _current_pair.get("symbol"):
                 return None
             score = _grok_committee_score(pair_arg)
             return None if score is None else round(score, 4)
 
-        def _execute_fn(pair_arg, direction, gate):
-            if pair_arg.get("symbol") != current_pair.get("symbol"):
+        def _execute_fn(pair_arg, direction, gate, _current_pair=current_pair, _votes=votes):
+            if pair_arg.get("symbol") != _current_pair.get("symbol"):
                 return {"executed": False, "source": "paper", "reason": "pair mismatch"}
-            _act = execute_buys(desk, current_pair, bots, votes)
+            _act = execute_buys(desk, _current_pair, bots, _votes)
             if _act:
-                return {"executed": True, "source": "paper", "bots": _act,
-                        "trade": {"symbol": current_pair.get("symbol", "GOBLIN")}}
+                return {
+                    "executed": True,
+                    "source": "paper",
+                    "bots": _act,
+                    "trade": {"symbol": _current_pair.get("symbol", "GOBLIN")},
+                }
             return {"executed": False, "source": "paper", "reason": "no buy vote"}
 
         result = desk.run_tick(
@@ -675,15 +708,19 @@ def run_autonomous_grok_bots(steps: int = 80):
         manage_risk_autonomous(desk)
 
         is_pump_count = sum(1 for s in survivors if s.get("is_pump"))
-        print(f"Step {step+1}/{steps} | Equity ${equity_at_cost(desk):.2f} | "
-              f"Cash ${desk.equity:.2f} | Open: {len(desk.open_positions)} | "
-              f"Agents: {len(bots)} | is_pump: {is_pump_count}")
+        print(
+            f"Step {step + 1}/{steps} | Equity ${equity_at_cost(desk):.2f} | "
+            f"Cash ${desk.equity:.2f} | Open: {len(desk.open_positions)} | "
+            f"Agents: {len(bots)} | is_pump: {is_pump_count}"
+        )
 
         if step % 3 == 0 and desk.trades:
             last = desk.trades[-1]
             voters = last.get("voters") or (last["bot"],)
-            print(f"  Last: {last['bot']} {last['symbol']} {last['reason']} "
-                  f"PnL {last['pnl']:+.2f} | voters {len(voters)}")
+            print(
+                f"  Last: {last['bot']} {last['symbol']} {last['reason']} "
+                f"PnL {last['pnl']:+.2f} | voters {len(voters)}"
+            )
 
         # Enhanced terminal desk dashboard (Oren-style agentic terminal feel)
         if (step + 1) % 5 == 0:
@@ -694,7 +731,9 @@ def run_autonomous_grok_bots(steps: int = 80):
             status = " | ".join(f"{k[:4]}:{v}" for k, v in sorted(active.items())[:7])
             open_count = len(desk.open_positions)
             equity_str = f"${equity_at_cost(desk):.2f}"
-            print(f"  [DESK] Agents active: {status} | Open:{open_count} | Equity {equity_str} (cash ${desk.equity:.2f})")
+            print(
+                f"  [DESK] Agents active: {status} | Open:{open_count} | Equity {equity_str} (cash ${desk.equity:.2f})"
+            )
 
         # 0.4s/step makes a live-feel 80-step walk 32s. Batch/tuning runs set
         # PAPER_FAST=1 to skip the cadence; paper results are identical.
@@ -719,10 +758,16 @@ def run_autonomous_grok_bots(steps: int = 80):
     tp_hits = sum(1 for t in desk.trades if t["reason"] == tp_label)
 
     print(f"\n=== AUTONOMOUS GROK BOTS COMPLETE ({len(bots)} agents) ===")
-    print(f"Total paper trades: {len(desk.trades)} | Wins: {wins} | Win rate: {wins/len(desk.trades)*100:.1f}%" if desk.trades else "No trades")
+    print(
+        f"Total paper trades: {len(desk.trades)} | Wins: {wins} | Win rate: {wins / len(desk.trades) * 100:.1f}%"
+        if desk.trades
+        else "No trades"
+    )
     print(f"Total paper PnL (closed trades): ${total_pnl:+.2f}")
-    print(f"Cash equity: ${desk.equity:.2f} | Open positions: {len(desk.open_positions)} "
-          f"(cost ${open_position_cost(desk):.2f})")
+    print(
+        f"Cash equity: ${desk.equity:.2f} | Open positions: {len(desk.open_positions)} "
+        f"(cost ${open_position_cost(desk):.2f})"
+    )
     print(f"Final equity at cost: ${equity_at_cost(desk):.2f} (start ${START_EQUITY})")
     print(f"{TP_R_MULTIPLE:g}R TPs: {tp_hits}")
 
@@ -730,11 +775,13 @@ def run_autonomous_grok_bots(steps: int = 80):
     lead_counts = Counter(t.get("bot") for t in desk.trades)
     supporter_counts: Counter = Counter()
     for t in desk.trades:
-        for name in (t.get("voters") or (t.get("bot"),)):
+        for name in t.get("voters") or (t.get("bot"),):
             supporter_counts[name] += 1
     for bot in bots:
-        print(f"  {bot.name}: lead {lead_counts.get(bot.name, 0)} | "
-              f"supporter {supporter_counts.get(bot.name, 0)}")
+        print(
+            f"  {bot.name}: lead {lead_counts.get(bot.name, 0)} | "
+            f"supporter {supporter_counts.get(bot.name, 0)}"
+        )
 
     print("\nAll activity was PAPER ONLY. PATTERN PERSISTS.")
     return desk
@@ -750,8 +797,6 @@ if __name__ == "__main__":
             steps = 80
             print("=== VIABLE TEST MODE: 80 steps ===")
         else:
-            try:
+            with contextlib.suppress(ValueError):
                 steps = int(arg)
-            except ValueError:
-                pass
     run_autonomous_grok_bots(steps)

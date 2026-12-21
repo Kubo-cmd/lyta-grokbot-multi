@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Phase 2 - pump.fun Adapter Extension run (calibrated engine, observation only)
 ===============================================================================
@@ -46,33 +45,20 @@ if REPO_ROOT not in sys.path:
 # Verified Phase 2 / Route C engine pieces
 # --------------------------------------------------------------------------
 from consensus_aggregator import (
-    ConsensusAggregator,
-    HolderConcentrationBot,
-    LiquidityHealthBot,
-    SocialHypeBot,
-    VolumeMomentumBot,
-    VolatilityDiscordBot,
-    build_production_voters,
     CONSENSUS_MIN,
     SIGNAL_GATE,
+    ConsensusAggregator,
+    build_production_voters,
 )
 from pumpfun_adapter import PumpFunDataAdapter
-from real_trade_feed import RealTradeFeed
 from pumpfun_phase3_calibrated_run import (
-    FLOW_LOG,
-    MICRO_MAX,
-    MICRO_MIN,
-    RISK_PCT,
-    MAX_POSITION_MULT,
-    MAX_TICKS,
-    STALL_SECONDS,
-    STALL_TICKS,
-    STOP_LOSS,
     EXIT_TARGET_GAIN,
+    FLOW_LOG,
+    STOP_LOSS,
     TRAILING_LOSS,
-    CAPITAL,
     run_pair,
 )
+from real_trade_feed import RealTradeFeed
 
 # --------------------------------------------------------------------------
 # Phase 2 paper configuration (zero-burn)
@@ -662,10 +648,10 @@ def main() -> int:
             # only run the pool plus a nameable live candidate, never a bare
             # raw feed dict, so the gate loop can never KeyError on p['name'].
             if isinstance(live_pair, dict) and live_pair.get("name"):
-                candidates = candidates + [live_pair]
+                candidates = [*candidates, live_pair]
             else:
-                flow_log(f"WARN live DexScreener cross-check returned an unnamed "
-                         f"candidate; pool only (offline, zero-burn).")
+                flow_log("WARN live DexScreener cross-check returned an unnamed "
+                         "candidate; pool only (offline, zero-burn).")
     except Exception as exc:
         flow_log(f"WARN live DexScreener cross-check failed ({exc}); using "
                  f"deterministic pump.dev-format pool only (offline, zero-burn).")

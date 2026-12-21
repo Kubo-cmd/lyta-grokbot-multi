@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from lyta_kill_switch import DECLARATION, DurableKillSwitch, WIRED_INTO_RUNNER
+from lyta_kill_switch import DECLARATION, WIRED_INTO_RUNNER, DurableKillSwitch
 from lyta_realized_ledger import KillSwitch
 
 

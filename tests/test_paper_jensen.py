@@ -12,11 +12,11 @@ import pytest
 
 from paper_fair_value import FairValueMatcher
 from paper_jensen import (
+    JENSEN_ROM_TICKS,
+    JENSEN_ROM_WORDS,
     EndOfFeed,
     JensenBot,
     JensenMarket,
-    JENSEN_ROM_TICKS,
-    JENSEN_ROM_WORDS,
     LfsrFeed,
     LimitOrderBook,
     NewsEvent,

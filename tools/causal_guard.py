@@ -27,9 +27,10 @@ causal_guard.CausalGuardError: ...
 
 from __future__ import annotations
 
-from typing import Any, Dict, Mapping, Optional, Set, Tuple
+from collections.abc import Mapping
+from typing import Any
 
-__all__ = ["CausalGuardError", "FORBIDDEN_FEATURES", "validate_feature_set"]
+__all__ = ["FORBIDDEN_FEATURES", "CausalGuardError", "validate_feature_set"]
 
 
 class CausalGuardError(ValueError):
@@ -41,7 +42,7 @@ class CausalGuardError(ValueError):
 # The value is the causal reason.  Keep the list short and exact; generic
 # words like ``size`` would produce false positives on legitimate pre-trade
 # fields.
-FORBIDDEN_FEATURES: Dict[str, str] = {
+FORBIDDEN_FEATURES: dict[str, str] = {
     "pnl_pct": "realized P&L is the target",
     "pnl": "realized P&L is the target",
     "pnl_sol": "realized P&L is the target",
@@ -64,10 +65,10 @@ FORBIDDEN_FEATURES: Dict[str, str] = {
 
 
 def _bad_features(
-    features: Mapping[str, Any], target: Optional[Mapping[str, Any]] = None
-) -> Tuple[Set[str], Set[str]]:
+    features: Mapping[str, Any], target: Mapping[str, Any] | None = None
+) -> tuple[set[str], set[str]]:
     bad = {name for name in features if name in FORBIDDEN_FEATURES}
-    overlap: Set[str] = set()
+    overlap: set[str] = set()
     if target is not None:
         overlap = set(features) & set(target)
     return bad, overlap
@@ -75,7 +76,7 @@ def _bad_features(
 
 def validate_feature_set(
     features: Mapping[str, Any],
-    target: Optional[Mapping[str, Any]] = None,
+    target: Mapping[str, Any] | None = None,
 ) -> None:
     """Raise :class:`CausalGuardError` if ``features`` leaks outcomes.
 

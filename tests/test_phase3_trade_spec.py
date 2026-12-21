@@ -184,6 +184,7 @@ def test_adapter_ext_run_reports_paper_closes():
     """The observation banner must show the paper closes, not claim zero fills."""
     import contextlib
     import io
+
     import pumpfun_phase2_adapter_ext_run as ext
 
     buf = io.StringIO()
@@ -328,7 +329,7 @@ def test_calibration_pool_is_the_frozen_13():
 
 
 def test_five_trades_close_on_the_calibrated_exit_pattern():
-    pool, results = _run_all(seed=2)
+    _pool, results = _run_all(seed=2)
     assert len(results) == 13
     qualified = [r for r in results if r["qualified"]]
     closed = _closed(results)

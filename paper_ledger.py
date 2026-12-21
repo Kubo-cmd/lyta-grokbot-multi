@@ -8,10 +8,9 @@ tests and offline audits without touching the paper desk.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Iterable, Optional
-
 
 _SIDE_VALUES = {"buy", "sell"}
 
@@ -104,8 +103,8 @@ def claim_counts(
     trades: int,
     wins: int,
     losses: int,
-    checks: Optional[int] = None,
-    rejected: Optional[int] = None,
+    checks: int | None = None,
+    rejected: int | None = None,
 ) -> dict[str, object]:
     """Validate win/loss/check counts and return the rates.
 
@@ -117,11 +116,10 @@ def claim_counts(
         raise ValueError(
             f"counts do not add: {wins} wins + {losses} losses != {trades} trades"
         )
-    if checks is not None and rejected is not None:
-        if checks - rejected != trades:
-            raise ValueError(
-                f"checks - rejected != trades: {checks} - {rejected} != {trades}"
-            )
+    if checks is not None and rejected is not None and checks - rejected != trades:
+        raise ValueError(
+            f"checks - rejected != trades: {checks} - {rejected} != {trades}"
+        )
 
     win_rate = Decimal(wins) / Decimal(trades) if trades else None
     loss_rate = Decimal(losses) / Decimal(trades) if trades else None

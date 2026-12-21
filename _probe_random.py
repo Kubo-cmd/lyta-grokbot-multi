@@ -1,6 +1,10 @@
-import sys, random
+import random
+import sys
+from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import paper_run as pr
+
 
 def setup(seed):
     pr.random = random.Random(seed)
@@ -26,15 +30,15 @@ print(" signal:", round(s1['signal'], 3))
 print(" votes:", v1)
 print(" random state:", pr.random.getstate()[1][0] if len(pr.random.getstate()[1]) else None)
 
+import contextlib
+
 import paper_tune_harness as H
+
 r = H._single_tick(42, verbose=True)
 print("HARNESS")
-print(" market:", r['symbol'] if 'symbol' in r else '?', r['trend'], r['change24h'], r['score'],
+print(" market:", r.get('symbol', '?'), r['trend'], r['change24h'], r['score'],
       r['rug_risk'], r['liquidity'], r['volume'])
 print(" signal:", r['signal'])
 print(" votes:", {k: str(v) for k, v in r.items() if k.endswith('_votes')})
-try:
-    print(" state:", r['state'] if 'state' in r else '?')
-except Exception:
-    pass
-from pathlib import Path
+with contextlib.suppress(Exception):
+    print(" state:", r.get('state', '?'))

@@ -2,29 +2,47 @@
 LYTA Trading Desk (pump.fun) - PumpFunDataAdapter
 Wires pump.fun /v1/stats candidate data into the 12-bot voting engine.
 """
-from typing import Dict, List, Optional
+
+from __future__ import annotations
+
+from typing import Any, ClassVar
+
 
 # Fallback Market class if main simulator is not available
 class _Market:
     pass
 
+
 def _get_market_class():
     try:
         from pumpfun_desk_simulator import Market
+
         return Market
     except ImportError:
         return _Market
 
+
 # BOT_NAMES is imported at runtime via importlib; set here as fallback
-BOT_NAMES = ["SCOUT", "FILTER", "ANALYST", "DEV_WATCH", "CONVICTION",
-             "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND", "RESEARCHER",
-             "PORTFOLIO", "EXECUTOR"]
+BOT_NAMES = [
+    "SCOUT",
+    "FILTER",
+    "ANALYST",
+    "DEV_WATCH",
+    "CONVICTION",
+    "MOMENTUM",
+    "SCALPER",
+    "CONTRARIAN",
+    "TREND",
+    "RESEARCHER",
+    "PORTFOLIO",
+    "EXECUTOR",
+]
 
 
 class PumpFunDataAdapter:
     """Normalizes pump.fun payload into the desk's internal Market schema."""
 
-    PUMPFUN_FIELDS = {
+    PUMPFUN_FIELDS: ClassVar[dict[str, str]] = {
         "progress_pct": "change_5m",
         "has_metadata": "metadata_ready",
         "unique_buyers": "buys_5m",
@@ -39,7 +57,7 @@ class PumpFunDataAdapter:
     }
 
     @staticmethod
-    def _num(payload: dict, cand: dict, key: str, fallback_key: str = None) -> Optional[float]:
+    def _num(payload: dict, cand: dict, key: str, fallback_key: str | None = None) -> float | None:
         """Read an observed numeric value; missing/invalid is None, never a default."""
         for source, key_name in ((payload, key), (cand, key)):
             value = source.get(key_name)
@@ -54,7 +72,7 @@ class PumpFunDataAdapter:
         return None
 
     @staticmethod
-    def _count(payload: dict, cand: dict, key: str, fallback_key: str = None) -> Optional[int]:
+    def _count(payload: dict, cand: dict, key: str, fallback_key: str | None = None) -> int | None:
         value = PumpFunDataAdapter._num(payload, cand, key, fallback_key)
         return None if value is None else int(value)
 
@@ -104,25 +122,33 @@ class PumpFunDataAdapter:
             "price": cls._num(payload, cand, "price"),
             "is_pump": bool(payload.get("is_pump", cand.get("is_pump", False))),
             "is_new_launch": bool(payload.get("is_new_launch", cand.get("is_new_launch", True))),
-            "on_bonding_curve": bool(payload.get("on_bonding_curve", cand.get("on_bonding_curve", False))),
+            "on_bonding_curve": bool(
+                payload.get("on_bonding_curve", cand.get("on_bonding_curve", False))
+            ),
             "analyst_score": round(analyst, 3) if analyst is not None else None,
             "analyst_score_100": score100,
             "rug_risk": round(cls._num(payload, cand, "rug_risk"), 3)
-                if cls._num(payload, cand, "rug_risk") is not None else None,
+            if cls._num(payload, cand, "rug_risk") is not None
+            else None,
             "liquidity": round(liq_raw if liq_raw is not None else liq_usd, 0)
-                if (liq_raw is not None or liq_usd is not None) else None,
+            if (liq_raw is not None or liq_usd is not None)
+            else None,
             "liquidity_usd": round(liq_usd, 0) if liq_usd is not None else None,
             "buys_5m": cls._count(payload, cand, "buys_5m", "buys"),
             "sells_5m": cls._count(payload, cand, "sells_5m", "sells"),
             "buys_total": cls._count(payload, cand, "buys"),
             "change_5m": round(cls._num(payload, cand, "progress_pct"), 1)
-                if cls._num(payload, cand, "progress_pct") is not None else None,
+            if cls._num(payload, cand, "progress_pct") is not None
+            else None,
             "change_1h": round(cls._num(payload, cand, "change_1h"), 1)
-                if cls._num(payload, cand, "change_1h") is not None else None,
+            if cls._num(payload, cand, "change_1h") is not None
+            else None,
             "change_6h": round(cls._num(payload, cand, "change_6h"), 1)
-                if cls._num(payload, cand, "change_6h") is not None else None,
+            if cls._num(payload, cand, "change_6h") is not None
+            else None,
             "change_24h": round(cls._num(payload, cand, "change_24h"), 1)
-                if cls._num(payload, cand, "change_24h") is not None else None,
+            if cls._num(payload, cand, "change_24h") is not None
+            else None,
             "unique_buyers": unique_wallets,
             "holders": holder_count,
             "holder_count": holder_count,
@@ -136,17 +162,33 @@ class PumpFunDataAdapter:
         }
 
     @classmethod
-    def make_market(cls, payload: dict) -> "Market":
+    def make_market(cls, payload: dict) -> Any:
         """Convert pump.fun payload into a Market object."""
         md = cls.adapt(payload)
         Market = _get_market_class()
         # No price/liquidity proxy: a missing observation must stay missing so
         # downstream quality screens stand down rather than trade a guess.
-        return Market(**{k: md[k] for k in [
-            "asset", "price", "is_pump", "is_new_launch", "on_bonding_curve",
-            "analyst_score", "rug_risk", "liquidity", "buys_5m", "sells_5m",
-            "change_5m", "change_1h", "change_6h", "change_24h"
-        ]})
+        return Market(
+            **{
+                k: md[k]
+                for k in [
+                    "asset",
+                    "price",
+                    "is_pump",
+                    "is_new_launch",
+                    "on_bonding_curve",
+                    "analyst_score",
+                    "rug_risk",
+                    "liquidity",
+                    "buys_5m",
+                    "sells_5m",
+                    "change_5m",
+                    "change_1h",
+                    "change_6h",
+                    "change_24h",
+                ]
+            }
+        )
 
     @classmethod
     def extract_candidates(cls, list_payload: dict) -> list:

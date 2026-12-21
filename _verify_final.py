@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-import sys, os, importlib, random
+import importlib
+import sys
 from pathlib import Path
+
 base = str(Path(__file__).resolve().parent)
 sys.path.insert(0, base)
 
+
 import paper_desk_simulator as sim
-import paper_adapter as pfa
-import grokbot_multi as gbm
-import paper_desk_simulator as pds
 
 results = []
 

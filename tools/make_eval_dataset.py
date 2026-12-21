@@ -42,9 +42,9 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # tools/ is a flat script directory (not a package), so make the sibling
 # guard module importable whether this file is run as a script or imported
@@ -53,7 +53,7 @@ _TOOLS_DIR = Path(__file__).resolve().parent
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
-from causal_guard import CausalGuardError, validate_feature_set  # noqa: E402
+from causal_guard import CausalGuardError, validate_feature_set  # noqa: F401,E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TELEMETRY_DIR = REPO_ROOT / "telemetry"
@@ -64,14 +64,14 @@ STAND_DOWN_VERDICTS = {"stand-down", "stand_down", "stand down"}
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds")
+    return datetime.now(UTC).astimezone().isoformat(timespec="milliseconds")
 
 
 def _sha256_of_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _load_events(input_paths: List[Path]) -> List[Dict[str, Any]]:
+def _load_events(input_paths: list[Path]) -> list[dict[str, Any]]:
     """Read every valid JSONL record; skip blank and malformed lines.
 
     The ordering of the source JSONL is preserved (each line is one
@@ -80,7 +80,7 @@ def _load_events(input_paths: List[Path]) -> List[Dict[str, Any]]:
     taken as the decision payload (tests write events with a payload
     wrapper).
     """
-    events: List[Dict[str, Any]] = []
+    events: list[dict[str, Any]] = []
     for p in input_paths:
         if not p.is_file():
             continue
@@ -97,30 +97,35 @@ def _load_events(input_paths: List[Path]) -> List[Dict[str, Any]]:
     return events
 
 
-def _dedupe_events(events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _dedupe_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Drop fully-identical consecutive records (real streams are unique)."""
-    out: List[Dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     for ev in events:
         if not out or out[-1] != ev:
             out.append(ev)
     return out
 
 
-def _run_order_and_by_run(events: List[Dict[str, Any]]) -> tuple[List[str], Dict[str, List[Dict[str, Any]]]]:
+def _run_order_and_by_run(
+    events: list[dict[str, Any]],
+) -> tuple[list[str], dict[str, list[dict[str, Any]]]]:
     """Runs sorted by earliest decision time (oldest = rank 0)."""
-    by_run: Dict[str, List[Dict[str, Any]]] = {}
+    by_run: dict[str, list[dict[str, Any]]] = {}
     for ev in events:
         rid = str(ev.get("run_id") or "unknown")
         by_run.setdefault(rid, []).append(ev)
-    run_order = sorted(by_run.keys(), key=lambda r: next(
-        (e["ts"] for e in by_run[r] if e.get("ts")), ""), reverse=False)
+    run_order = sorted(
+        by_run.keys(),
+        key=lambda r: next((e["ts"] for e in by_run[r] if e.get("ts")), ""),
+        reverse=False,
+    )
     return run_order, by_run
 
 
-def _mode(values: List[Any]) -> Any:
+def _mode(values: list[Any]) -> Any:
     """Most frequent value; ties keep first-encountered order."""
-    counts: Dict[Any, int] = {}
-    order: List[Any] = []
+    counts: dict[Any, int] = {}
+    order: list[Any] = []
     for v in values:
         if v not in counts:
             counts[v] = 0
@@ -146,13 +151,14 @@ def _is_true(value: Any) -> bool:
     return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
-def _field(d: Dict[str, Any], name: str, default: Any = None) -> Any:
+def _field(d: dict[str, Any], name: str, default: Any = None) -> Any:
     """Read a field from a decision payload (tests write nested payloads)."""
     return d.get("payload", {}).get(name, default)
 
 
-def _make_row(decisions: List[Dict[str, Any]], window: int, *, partial: bool = False,
-              step: int = 0) -> Dict[str, Any]:
+def _make_row(
+    decisions: list[dict[str, Any]], window: int, *, partial: bool = False, step: int = 0
+) -> dict[str, Any]:
     """Build one eval row from one window (or the whole short run if partial).
 
     A run shorter than the configured window would otherwise leave every
@@ -167,35 +173,26 @@ def _make_row(decisions: List[Dict[str, Any]], window: int, *, partial: bool = F
     pnl_values = [_field(d, "pnl_pct") for d in decisions]
     all_closed = (not partial) and all(v is not None for v in pnl_values)
     if all_closed:
-        mean_pnl: Optional[float] = round(
-            sum(float(v) for v in pnl_values) / denom, 4
-        )
-        success: Optional[bool] = all(float(v) >= 0.0 for v in pnl_values)
+        mean_pnl: float | None = round(sum(float(v) for v in pnl_values) / denom, 4)
+        success: bool | None = all(float(v) >= 0.0 for v in pnl_values)
     else:
         mean_pnl = None
         success = None
 
     stand_down_count = sum(
-        1 for d in decisions
-        if str(_field(d, "verdict", "")).strip().lower() in STAND_DOWN_VERDICTS
+        1 for d in decisions if str(_field(d, "verdict", "")).strip().lower() in STAND_DOWN_VERDICTS
     )
 
     features = {
         "pair": "_".join(sorted({str(_field(d, "pair", "")) for d in decisions})),
         "decision": _mode([_field(d, "decision") for d in decisions]),
-        "consent": round(
-            sum(_as_float(_field(d, "consent"), 0.0) for d in decisions), 6
-        ),
+        "consent": round(sum(_as_float(_field(d, "consent"), 0.0) for d in decisions), 6),
         "combined_score": round(
             sum(_as_float(_field(d, "combined_score")) for d in decisions) / denom, 4
         ),
         "qualified": all(_is_true(_field(d, "qualified")) for d in decisions),
-        "latency_s": round(
-            sum(_as_float(_field(d, "latency_s")) for d in decisions) / denom, 6
-        ),
-        "cost_tokens": round(
-            sum(_as_float(_field(d, "cost_tokens")) for d in decisions), 6
-        ),
+        "latency_s": round(sum(_as_float(_field(d, "latency_s")) for d in decisions) / denom, 6),
+        "cost_tokens": round(sum(_as_float(_field(d, "cost_tokens")) for d in decisions), 6),
         "latency_ok": all(_is_true(_field(d, "latency_ok")) for d in decisions),
         "cost_ok": all(_is_true(_field(d, "cost_ok")) for d in decisions),
     }
@@ -221,34 +218,29 @@ def _make_row(decisions: List[Dict[str, Any]], window: int, *, partial: bool = F
             "run_rank": 0,  # set by caller per run
             "window_status": "incomplete" if (partial or not all_closed) else "complete",
             "stand_down_count": stand_down_count,
-            "budget_verdict": _mode(
-                [_field(d, "verdict") for d in decisions]
-            ),
-            "paper_size_max": max(
-                _as_float(_field(d, "paper_size")) for d in decisions
-            ),
-            "paper_size_sum": round(
-                sum(_as_float(_field(d, "paper_size")) for d in decisions), 6
-            ),
+            "budget_verdict": _mode([_field(d, "verdict") for d in decisions]),
+            "paper_size_max": max(_as_float(_field(d, "paper_size")) for d in decisions),
+            "paper_size_sum": round(sum(_as_float(_field(d, "paper_size")) for d in decisions), 6),
         },
     }
 
 
-def _build_rows(chunk: List[Dict[str, Any]], window: int) -> List[Dict[str, Any]]:
+def _build_rows(chunk: list[dict[str, Any]], window: int) -> list[dict[str, Any]]:
     """One eval row per sliding window; short runs become one partial row."""
     n = len(chunk)
     if n == 0:
         return []
     if n < window:
         return [_make_row(chunk, window, partial=True)]
-    return [_make_row(chunk[i:i + window], window, step=i)
-            for i in range(n - window + 1)]
+    return [_make_row(chunk[i : i + window], window, step=i) for i in range(n - window + 1)]
 
 
-def build_dataset(input_paths: List[Path] = None,
-                  output_dir: Path = None,
-                  window: int = 2,
-                  seed: int = 42) -> Dict[str, Any]:
+def build_dataset(
+    input_paths: list[Path] | None = None,
+    output_dir: Path | None = None,
+    window: int = 2,
+    seed: int = 42,
+) -> dict[str, Any]:
     """Build the paper eval dataset (observation only)."""
     if input_paths is None:
         input_paths = []
@@ -263,7 +255,7 @@ def build_dataset(input_paths: List[Path] = None,
     run_order, by_run = _run_order_and_by_run(events)
     run_rank = {rid: i for i, rid in enumerate(run_order)}
 
-    all_rows: List[Dict[str, Any]] = []
+    all_rows: list[dict[str, Any]] = []
     for rid in run_order:
         chunk = sorted(by_run[rid], key=lambda d: d.get("ts", ""))
         chunk = [d for d in chunk if d.get("event") == "decision"]
@@ -274,14 +266,11 @@ def build_dataset(input_paths: List[Path] = None,
     stand_down_windows = sum(
         1 for row in all_rows if row["metadata"].get("stand_down_count", 0) > 0
     )
-    incomplete_windows = sum(
-        1 for row in all_rows if not row["target"].get("closed_trade", False)
-    )
+    incomplete_windows = sum(1 for row in all_rows if not row["target"].get("closed_trade", False))
 
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    dataset_text = "".join(
-        json.dumps(row, sort_keys=True) + "\n" for row in all_rows)
+    dataset_text = "".join(json.dumps(row, sort_keys=True) + "\n" for row in all_rows)
     dataset_path = out_dir / "dataset.jsonl"
     manifest_path = out_dir / "manifest.json"
 
@@ -320,8 +309,9 @@ def build_dataset(input_paths: List[Path] = None,
         ),
         "hash": _sha256_of_text(dataset_text),
     }
-    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n",
-                             encoding="utf-8")
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
 
     return {
         "schema_version": 1,

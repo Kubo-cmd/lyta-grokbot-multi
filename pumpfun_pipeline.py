@@ -34,7 +34,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 if REPO_ROOT not in sys.path:
@@ -43,16 +43,16 @@ if REPO_ROOT not in sys.path:
 # ── Verified reverse engineer (paper-only, no-trade) ──────────────────────
 import pumpfun_reverse_engineer as _rea
 
-# ── Paper-desk mapping + verdict builder (reuse the verified round mapping) ──
-from pumpfun_paper_gate import round_to_pair, verdict_for as _verdict_for
-
 # ── Multi-bot consensus engine (A3b gate) ─────────────────────────────────
 from consensus_aggregator import (
-    GlintNarrativeProxy,
     ConsensusAggregator,
     Signal,
     build_production_voters,
 )
+
+# ── Paper-desk mapping + verdict builder (reuse the verified round mapping) ──
+from pumpfun_paper_gate import round_to_pair
+from pumpfun_paper_gate import verdict_for as _verdict_for
 
 # 8 DISTINCT paper bots (no clones) — A3b consent must be 8 independent sources.
 _BOTS = build_production_voters()
@@ -67,7 +67,7 @@ _STATE_FILE = os.path.join(_STATE_DIR, "state.json")
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    return datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
 def _load_state() -> dict:
@@ -175,7 +175,7 @@ class CandidatePipeline:
         out = []
         for w in wl:
             cid = _seen(w)
-            if cid not in {x for x in out}:
+            if cid not in set(out):
                 out.append(w)
         return out
 
@@ -275,7 +275,7 @@ class CandidatePipeline:
         ]
         for b in votes:
             tag = f"  <<{self._sig_tag(b)}" if self._sig_tag(b) else ""
-            lines.append(f"        {str(b.get('name', '?')):22} {str(b.get('kind', '?')):5} {float(b.get('score', 0)):+.3f}{tag}")
+            lines.append(f"        {b.get('name', '?')!s:22} {b.get('kind', '?')!s:5} {float(b.get('score', 0)):+.3f}{tag}")
         return "\n".join(lines)
 
     def _stand_down_line(self, c: dict, res: dict) -> str:
@@ -294,7 +294,7 @@ class CandidatePipeline:
 
     def _audit_line(self, c: dict, res: dict) -> str:
         s = res.get("signature", {}) if isinstance(res.get("signature"), dict) else {}
-        w = res.get("still_works", {}) if isinstance(res.get("still_works"), dict) else {}
+        res.get("still_works", {}) if isinstance(res.get("still_works"), dict) else {}
         x = self._xray_line(c, res)
         votes = res.get("bot_details", [])
         lines = [
@@ -307,7 +307,7 @@ class CandidatePipeline:
         ]
         for b in votes:
             tag = f"  <<{self._sig_tag(b)}" if self._sig_tag(b) else ""
-            lines.append(f"        {str(b.get('name', '?')):22} {str(b.get('kind', '?')):5} {float(b.get('score', 0)):+.3f}{tag}")
+            lines.append(f"        {b.get('name', '?')!s:22} {b.get('kind', '?')!s:5} {float(b.get('score', 0)):+.3f}{tag}")
         return "\n".join(lines)
 
     # -- desk aggregate (learn across rounds) --------------------------------

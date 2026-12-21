@@ -33,10 +33,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -44,17 +43,17 @@ _LEVELS = ("DEBUG", "INFO", "WARN", "ERROR")
 
 # Module-level state for the single active run (tests may init/finish
 # explicitly; atexit is not relied upon for correctness of output).
-_state: Dict[str, Any] = {
+_state: dict[str, Any] = {
     "run_id": None,
     "tag": None,
     "path": None,
-    "f": None,
+    "open": False,
     "start": None,
 }
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds")
+    return datetime.now(UTC).astimezone().isoformat(timespec="milliseconds")
 
 
 def _run_id(tag: str) -> str:
@@ -63,17 +62,8 @@ def _run_id(tag: str) -> str:
     return "r-" + hashlib.sha1(salt.encode("utf-8")).hexdigest()[:8]
 
 
-def _ensure_run() -> None:
-    if _state["f"] is not None:
-        return
-    run_dir = REPO_ROOT / "telemetry"
-    run_dir.mkdir(parents=True, exist_ok=True)
-    _state["path"] = run_dir / f"{_state['run_id']}.jsonl"
-    _state["f"] = open(_state["path"], "a", encoding="utf-8")
-
-
 def _append(level: str, event: str, **payload: Any) -> None:
-    if _state["f"] is None:
+    if _state["path"] is None or not _state["open"]:
         return
     line = {
         "ts": _now_iso(),
@@ -82,20 +72,22 @@ def _append(level: str, event: str, **payload: Any) -> None:
         "event": event,
         "payload": payload,
     }
-    _state["f"].write(json.dumps(line, sort_keys=True) + "\n")
-    _state["f"].flush()
+    with open(_state["path"], "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(line, sort_keys=True) + "\n")
+        fh.flush()
 
 
 # ── public API ──────────────────────────────────────────────────────────────
 
+
 def init_run(tag: str = "") -> str:
-    """Start a new paper run and open its JSONL file. Returns run_id."""
+    """Start a new paper run and create its JSONL file. Returns run_id."""
     _state["run_id"] = _run_id(tag or "unknown")
     _state["tag"] = tag or _state["run_id"]
     _state["start"] = _now_iso()
     _state["path"] = REPO_ROOT / "telemetry" / f"{_state['run_id']}.jsonl"
     _state["path"].parent.mkdir(parents=True, exist_ok=True)
-    _state["f"] = open(_state["path"], "a", encoding="utf-8")
+    _state["open"] = True
     _append(
         "INFO",
         "run_start",
@@ -107,9 +99,9 @@ def init_run(tag: str = "") -> str:
     return _state["run_id"]
 
 
-def finish_run(run_id: Optional[str] = None) -> None:
-    """Close the JSONL and record run_end. Safe to call twice."""
-    if _state["f"] is None:
+def finish_run(run_id: str | None = None) -> None:
+    """Finalize the JSONL and record run_end. Safe to call twice."""
+    if not _state["open"]:
         return
     rid = run_id or _state["run_id"]
     _append(
@@ -119,8 +111,7 @@ def finish_run(run_id: Optional[str] = None) -> None:
         paper_only=True,
         note=f"Finished {rid}; all events above are observation-only paper data.",
     )
-    _state["f"].close()
-    _state["f"] = None
+    _state["open"] = False
 
 
 def record(level: str, event: str, **payload: Any) -> None:
@@ -132,11 +123,11 @@ def decision(
     pair: str,
     latency_s: float,
     cost_tokens: int = 0,
-    pnl_pct: Optional[float] = None,
+    pnl_pct: float | None = None,
     verdict: str = "stand-down",
-    decision: Optional[str] = None,
-    consent: Optional[int] = None,
-    combined_score: Optional[float] = None,
+    decision: str | None = None,
+    consent: int | None = None,
+    combined_score: float | None = None,
     qualified: bool = False,
     paper_size: float = 0.0,
 ) -> None:
@@ -164,8 +155,8 @@ def stand_down(
     pair: str,
     latency_s: float,
     reason: str = "stand-down",
-    consent: Optional[int] = None,
-    combined_score: Optional[float] = None,
+    consent: int | None = None,
+    combined_score: float | None = None,
     paper_size: float = 0.0,
 ) -> None:
     """Record a live-scan stand-down (observation only; never shrinks paper)."""
@@ -199,7 +190,7 @@ def ledger_snapshot(
     avg_latency_s: float,
     avg_cost_tokens: float,
     avg_pnl_pct: float,
-    per_layer: Dict[str, float],
+    per_layer: dict[str, float],
 ) -> None:
     """Snapshot the shared budget ledger (paper-only, observation only)."""
     _append(
@@ -214,7 +205,9 @@ def ledger_snapshot(
     )
 
 
-def paper_state(capital: float, positions: int, paper_size: float, asset: str = "GOBLIN/SOL") -> None:
+def paper_state(
+    capital: float, positions: int, paper_size: float, asset: str = "GOBLIN/SOL"
+) -> None:
     """Paper account state (observation only)."""
     _append(
         "INFO",
@@ -244,7 +237,7 @@ class trace:
         self.name = name
         self.start_ts = _now_iso()
 
-    def __enter__(self) -> "trace":
+    def __enter__(self) -> trace:
         _append("DEBUG", "trace", name=self.name, state="start", ts=self.start_ts)
         return self
 
@@ -256,8 +249,11 @@ class trace:
             state="end",
             ts=_now_iso(),
             duration_s=round(
-                (datetime.now(timezone.utc).astimezone().timestamp()
-                 - datetime.fromisoformat(self.start_ts).timestamp()), 6
+                (
+                    datetime.now(UTC).astimezone().timestamp()
+                    - datetime.fromisoformat(self.start_ts).timestamp()
+                ),
+                6,
             ),
             error=bool(exc_type),
         )

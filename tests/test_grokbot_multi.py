@@ -20,7 +20,6 @@ sys.path.insert(0, str(REPO_ROOT))
 
 import grokbot_multi as gbm  # noqa: E402
 
-
 STRONG = {
     "symbol": "STRONG",
     "analyst_score": 0.90,

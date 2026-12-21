@@ -4,9 +4,9 @@ from __future__ import annotations
 from lyta_loss_budget import (
     DECLARATION,
     LAMPORTS_PER_SOL,
+    WIRED_INTO_RUNNER,
     LossBudget,
     LossLimits,
-    WIRED_INTO_RUNNER,
     WalletEquity,
 )
 

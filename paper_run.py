@@ -23,14 +23,15 @@ Requires: python3, no external deps.
 # Session: 60 minutes (Phase 1 historical final capital $13.67)
 
 """
+
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import random
 import sys
 import time
-import random
 from datetime import datetime
 
 # ── Load TradingDesk ───────────────────────────────────────────────
@@ -39,6 +40,7 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 import importlib.util
+
 _desk_path = os.path.join(REPO_ROOT, "lyta-grok-desk", "trading_desk.py")
 _spec = importlib.util.spec_from_file_location("trading_desk", _desk_path)
 _td_mod = importlib.util.module_from_spec(_spec)
@@ -68,21 +70,31 @@ TELEGRAM_CONFIGURED = TelegramAlert._TG_CONFIGURED()
 
 # ── 12-bot roster (mirrors pumpfun_desk_simulator.py) ─────────────
 BOT_NAMES = [
-    "SCOUT", "FILTER", "ANALYST", "DEV_WATCH", "CONVICTION",
-    "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND", "RESEARCHER",
-    "PORTFOLIO", "EXECUTOR"
+    "SCOUT",
+    "FILTER",
+    "ANALYST",
+    "DEV_WATCH",
+    "CONVICTION",
+    "MOMENTUM",
+    "SCALPER",
+    "CONTRARIAN",
+    "TREND",
+    "RESEARCHER",
+    "PORTFOLIO",
+    "EXECUTOR",
 ]
 
 # 5+ bot consensus required (Phase 1 paper runner; Phase 2 frozen at 7/12) before any paper capital move
 CONSENSUS_MIN = 5
 # Per-tick direction bias — A3b paper-desk knobs (values live below in run_session)
-SIGNAL_GATE = 0.35      # |signal| >= 0.35 → qualifies for a trade
-BASE_CHANGE_BUY = 0.010 # +1.0% on BUY (shared tuner imports these)
-BASE_CHANGE_SELL = -0.010 # −1.0% on SELL
+SIGNAL_GATE = 0.35  # |signal| >= 0.35 → qualifies for a trade
+BASE_CHANGE_BUY = 0.010  # +1.0% on BUY (shared tuner imports these)
+BASE_CHANGE_SELL = -0.010  # −1.0% on SELL
 # Per-consensus-tick % P&L — feeds win_rate / expectancy on the desk
 _tick_pnls: list[float] = []
 # Per-trade log: tick-level P&L, votes, gate reasons (tuning data)
 _trade_log: list[dict] = []
+
 
 # ── Signal processor ───────────────────────────────────────────────
 def compute_signal(market: dict) -> dict:
@@ -92,7 +104,7 @@ def compute_signal(market: dict) -> dict:
     liquidity = market.get("liquidity", 0.5)
     volume = market.get("volume", 0.5)
     change24h = market.get("change24h", 0)
-    price = market.get("price", 0.5)
+    market.get("price", 0.5)
 
     # --- Trend factor (wind direction) ---
     # Positive for UP trends, negative for DOWN trends
@@ -143,13 +155,13 @@ def compute_signal(market: dict) -> dict:
     # Rug and liquidity increased to 20% each to weight survival factors higher
     # Change amplification adds non-linear boost for high-momentum tokens
     signal = (
-        trend_factor * 0.30 +           # 30% (was ~45%)
-        score_norm * 0.15 +             # 15%
-        rug_norm * 0.20 +               # 20% (was 15%)
-        liq_norm * 0.20 +               # 20% (was 15%)
-        vol_norm * 0.05 +               # 5% (was 10%)
-        mom_norm * 0.10 +               # 10% (was 15%)
-        change_amp                      # non-linear amplification
+        trend_factor * 0.30  # 30% (was ~45%)
+        + score_norm * 0.15  # 15%
+        + rug_norm * 0.20  # 20% (was 15%)
+        + liq_norm * 0.20  # 20% (was 15%)
+        + vol_norm * 0.05  # 5% (was 10%)
+        + mom_norm * 0.10  # 10% (was 15%)
+        + change_amp  # non-linear amplification
     )
 
     return {
@@ -166,6 +178,7 @@ def compute_signal(market: dict) -> dict:
         "mom_norm": mom_norm,
         "trend": market.get("trend", "sideways"),
     }
+
 
 # ── Bot logic (uses compute_signal) ────────────────────────────────
 def run_bot(bot_name: str, signal: dict) -> str:
@@ -288,6 +301,7 @@ def run_bot(bot_name: str, signal: dict) -> str:
 
     return "pass"
 
+
 # ── Realistic market simulation ─────────────────────────────────────
 # Simulates realistic market dynamics: trend regimes, volatility clustering,
 # volume spikes, and mean reversion.  All simulated — no real trades.
@@ -303,6 +317,7 @@ _market_state = {
     "_ticks": [],  # tick history for dashboard + staleness
     "trend_age": 0,
 }
+
 
 def generate_market() -> dict:
     """Generate a realistic market state for a pump.fun token.
@@ -344,18 +359,18 @@ def generate_market() -> dict:
     noise = random.gauss(0, _market_state["volatility"])
     # Add trend component
     if _market_state["trend"] == "up":
-        trend_component = _market_state["trend_strength"] * 2.0
+        _market_state["trend_strength"] * 2.0
     elif _market_state["trend"] == "down":
-        trend_component = -_market_state["trend_strength"] * 2.0
+        -_market_state["trend_strength"] * 2.0
     else:
-        trend_component = 0.0
+        pass
     # Add serial correlation (returns persist)
     if _market_state["last_change"] != 0:
         noise += _market_state["last_change"] * 0.3
 
     # --- Apply returns to price ---
     price_change = noise * 0.5
-    _market_state["price"] *= (1 + price_change)
+    _market_state["price"] *= 1 + price_change
     _market_state["last_change"] = price_change
 
     # --- Volume spikes ---
@@ -383,14 +398,22 @@ def generate_market() -> dict:
 
     # --- 24h change (blended: trend + noise) ---
     # Amplify trend contribution to match signal strength
-    base_trend = (_market_state["trend"] == "up" and 8.0 or
-                  _market_state["trend"] == "down" and -8.0 or 0.0)
+    base_trend = (
+        (_market_state["trend"] == "up" and 8.0)
+        or (_market_state["trend"] == "down" and -8.0)
+        or 0.0
+    )
     # Add trend_strength to change24h for stronger market signal
-    change24h = base_trend + noise * 2.0 + (0.5 - random.random()) * 8.0 +                 _market_state["trend_strength"] * 15.0
+    change24h = (
+        base_trend
+        + noise * 2.0
+        + (0.5 - random.random()) * 8.0
+        + _market_state["trend_strength"] * 15.0
+    )
     change24h = max(-30, min(45, change24h))
 
     return {
-        "symbol": f"GOBLIN#{random.randint(0,99):02d}",
+        "symbol": f"GOBLIN#{random.randint(0, 99):02d}",
         "score": score,
         "rug_risk": rug_risk,
         "liquidity": liquidity,
@@ -403,13 +426,15 @@ def generate_market() -> dict:
         "trend_age": _market_state["trend_age"],
     }
 
+
 # ── Realistic trading costs (paper trading) ─────────────────────────
 # Realistic trading costs: fees, slippage, and gas.
 # These are paper-simulation costs, NOT real money charges.
 # Typical crypto fees: 0.01-0.1% per trade (paper simulation)
-TRADING_FEES = 0.0002   # 0.02% per trade (maker-taker blended, paper sim)
-SLIPPAGE = 0.0005       # 0.05% typical slippage (paper sim)
-GAS_COST = 0.001        # Fixed gas cost per trade (paper sim)
+TRADING_FEES = 0.0002  # 0.02% per trade (maker-taker blended, paper sim)
+SLIPPAGE = 0.0005  # 0.05% typical slippage (paper sim)
+GAS_COST = 0.001  # Fixed gas cost per trade (paper sim)
+
 
 def apply_trading_costs(capital: float, trades: int) -> float:
     """Apply realistic trading costs to capital."""
@@ -422,6 +447,7 @@ def apply_trading_costs(capital: float, trades: int) -> float:
     # Fixed gas cost
     total_cost = fees + slippage + (GAS_COST * trades)
     return capital - total_cost
+
 
 # ── Main paper trading loop ───────────────────────────────────────
 def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = True):
@@ -442,12 +468,14 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
 
     # ── SHARED PAPER-ONLY RUN ENGINE (same setup for OpenBot + Grok-Bot) ───
     import importlib.util as _ilu
+
     _core_path = os.path.join(REPO_ROOT, "lyta-grok-desk", "paper_run_core.py")
     _core_spec = _ilu.spec_from_file_location("lyta_grok_desk_paper_core", _core_path)
     _core_mod = _ilu.module_from_spec(_core_spec)
     sys.modules["lyta_grok_desk_paper_core"] = _core_mod
     _core_spec.loader.exec_module(_core_mod)
     from lyta_grok_desk_paper_core import PaperDesk, Signal
+
     desk = PaperDesk(name="OpenBot", capital=PAPER_CAPITAL, consensus_min=CONSENSUS_MIN)
     # ── END SHARED ENGINE ───────────────────────────────────────────────────
 
@@ -458,7 +486,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     print(f"  Start: {datetime.now().strftime('%H:%M:%S')}")
     print(f"  Duration: {minutes} minutes")
     print(f"  Paper capital: ${PAPER_CAPITAL:.2f}  (paper-only, no real trades)")
-    print(f"  Asset: GOBLIN")
+    print("  Asset: GOBLIN")
     print(f"  Session interval: {interval} seconds")
     print("-" * 72)
 
@@ -466,8 +494,8 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
         while time.time() < end:
             tick += 1
             market = generate_market()
-            market['_ticks'] = _market_state['_ticks']
-            market['tick'] = tick
+            market["_ticks"] = _market_state["_ticks"]
+            market["tick"] = tick
 
             # OpenBot spot/narrative heuristics -> composite signal
             signal = compute_signal(market)
@@ -481,38 +509,49 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
                 for name, v in votes_dict.items():
                     kind = _kind.get(str(v), "pass")
                     out[name] = Signal(
-                        name=name, kind=kind,
-                        score=1.0 if kind == "buy" else -1.0 if kind == "sell" else 0.0)
+                        name=name,
+                        kind=kind,
+                        score=1.0 if kind == "buy" else -1.0 if kind == "sell" else 0.0,
+                    )
                 return out
 
             # OpenBot heuristics = composite spot/narrative signal alone (no committee).
-            def _advice(pair, votes=None):
-                val = float(signal["signal"])
+            def _advice(pair, votes=None, _signal=signal):
+                val = float(_signal["signal"])
                 return val if abs(val) >= 0.05 else 0.0
 
-            def _execute(pair, direction, gate):
+            def _execute(pair, direction, gate, _market=market, _tick=tick):
                 # Engine gate dict (apply_a3b_gate) carries 'qualified' / 'base_change',
                 # not 'gate_passed'.
                 if not gate.get("qualified"):
-                    return {"executed": False,
-                            "reason": gate.get("stand_down_reason") or "entry not qualified"}
+                    return {
+                        "executed": False,
+                        "reason": gate.get("stand_down_reason") or "entry not qualified",
+                    }
                 size = desk.equity * 0.10
                 trend_mult = {
-                    "up": 1.0 + abs(market.get("trend_strength", 0.0)) * 0.3,
-                    "down": 1.0 - abs(market.get("trend_strength", 0.0)) * 0.3,
-                }.get(market.get("trend"), 1.0)
+                    "up": 1.0 + abs(_market.get("trend_strength", 0.0)) * 0.3,
+                    "down": 1.0 - abs(_market.get("trend_strength", 0.0)) * 0.3,
+                }.get(_market.get("trend"), 1.0)
                 new_cap = desk.equity * (1.0 + gate["base_change"] * trend_mult)
                 new_cap = apply_trading_costs(new_cap, 1)
                 desk.equity = new_cap
                 side = "LONG" if gate["base_change"] > 0 else "SHORT"
                 pnl_frac = (new_cap - desk.equity) / desk.equity if desk.equity else 0.0
-                desk.trades.append({
-                    "symbol": pair["symbol"], "tick": tick, "side": side,
-                    "size": round(size, 4), "pnl_pct": round(pnl_frac * 100.0, 2),
-                })
+                desk.trades.append(
+                    {
+                        "symbol": pair["symbol"],
+                        "tick": _tick,
+                        "side": side,
+                        "size": round(size, 4),
+                        "pnl_pct": round(pnl_frac * 100.0, 2),
+                    }
+                )
                 return {
-                    "executed": True, "symbol": pair["symbol"],
-                    "side": side, "size": round(size, 4),
+                    "executed": True,
+                    "symbol": pair["symbol"],
+                    "side": side,
+                    "size": round(size, 4),
                     "base_change": gate["base_change"],
                     "pnl_pct": round(pnl_frac * 100.0, 2),
                 }
@@ -520,8 +559,11 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
             result = None
             try:
                 result = desk.run_tick(
-                    market, narrative=str(signal["signal"]),
-                    vote_fn=lambda _pair: _to_signals(votes), advice_fn=_advice, execute_fn=_execute,
+                    market,
+                    narrative=str(signal["signal"]),
+                    vote_fn=lambda _pair, _votes=votes: _to_signals(_votes),
+                    advice_fn=_advice,
+                    execute_fn=_execute,
                 )
             except Exception as exc:
                 print(f"  [WARN] tick {tick} engine error: {exc}")
@@ -529,49 +571,76 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
 
             # Mirror shared-engine state into the Dashboard for the web view.
             TRADE_DESK.update_capital(max(0.01, desk.equity))
-            TRADE_DESK.update_state({
-                "capital": desk.equity,
-                "ticks": tick,
-                "tick_history": list(_market_state["_ticks"][-10:]),
-                "positions": len([p for p in TRADE_DESK.state.positions if p.pnl is None]),
-                "total_votes": len(votes),
-                "updated_at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S-08:00"),
-                "last_update": datetime.now().strftime("%H:%M:%S"),
-                "session_running": True,
-                "session_status": "PAPER-ONLY",
-                "alerts": TRADE_DESK.state.alerts[-5:] if (hasattr(TRADE_DESK.state, "alerts") and TRADE_DESK.state.alerts) else [],
-                "votes": {b: str(v) for b, v in votes.items()},
-                "bots": [{"bot": b, "side": str(v), "score": market["score"],
-                          "liquidity": market["liquidity"], "rug_risk": market["rug_risk"],
-                          "change24h": market["change24h"]} for b, v in votes.items()],
-            })
+            TRADE_DESK.update_state(
+                {
+                    "capital": desk.equity,
+                    "ticks": tick,
+                    "tick_history": list(_market_state["_ticks"][-10:]),
+                    "positions": len([p for p in TRADE_DESK.state.positions if p.pnl is None]),
+                    "total_votes": len(votes),
+                    "updated_at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S-08:00"),
+                    "last_update": datetime.now().strftime("%H:%M:%S"),
+                    "session_running": True,
+                    "session_status": "PAPER-ONLY",
+                    "alerts": TRADE_DESK.state.alerts[-5:]
+                    if (hasattr(TRADE_DESK.state, "alerts") and TRADE_DESK.state.alerts)
+                    else [],
+                    "votes": {b: str(v) for b, v in votes.items()},
+                    "bots": [
+                        {
+                            "bot": b,
+                            "side": str(v),
+                            "score": market["score"],
+                            "liquidity": market["liquidity"],
+                            "rug_risk": market["rug_risk"],
+                            "change24h": market["change24h"],
+                        }
+                        for b, v in votes.items()
+                    ],
+                }
+            )
 
             # Keep the staleness tracker healthy across ticks.
-            _market_state["_ticks"].append({
-                "tick": tick, "symbol": market["symbol"], "trend": market["trend"],
-                "change24h": market["change24h"], "score": market["score"],
-            })
+            _market_state["_ticks"].append(
+                {
+                    "tick": tick,
+                    "symbol": market["symbol"],
+                    "trend": market["trend"],
+                    "change24h": market["change24h"],
+                    "score": market["score"],
+                }
+            )
             if len(_market_state["_ticks"]) > 200:
                 _market_state["_ticks"] = _market_state["_ticks"][-200:]
 
             # Per-tick log (pure paper simulation)
             print(f"\n[{datetime.now().strftime('%H:%M:%S')}] Tick {tick} {market['symbol']}")
-            print(f"  Market: {market['trend'].upper()} trend | {market['change24h']:+.1f}% 24h | "
-                  f"rug {market['rug_risk']:.2f} | liq {market['liquidity']:.2f} | score {market['score']:.0f}")
-            print(f"  Signal: {signal['signal']:+.2f} ({'BUY' if signal['signal'] > 0.05 else 'SELL' if signal['signal'] < -0.05 else 'HOLD'})")
+            print(
+                f"  Market: {market['trend'].upper()} trend | {market['change24h']:+.1f}% 24h | "
+                f"rug {market['rug_risk']:.2f} | liq {market['liquidity']:.2f} | score {market['score']:.0f}"
+            )
+            print(
+                f"  Signal: {signal['signal']:+.2f} ({'BUY' if signal['signal'] > 0.05 else 'SELL' if signal['signal'] < -0.05 else 'HOLD'})"
+            )
             print(f"  Bot votes: {votes}")
             if result is not None:
                 if result.get("executed"):
                     t = result.get("trade") or {}
-                    print(f"  Engine: {t.get('side')} {t.get('size')} pnl {t.get('pnl_pct')}% | "
-                          f"consent {result['consent']}/{result.get('consent_min', desk.consensus_min)} | score {result['combined_score']:+.3f}")
+                    print(
+                        f"  Engine: {t.get('side')} {t.get('size')} pnl {t.get('pnl_pct')}% | "
+                        f"consent {result['consent']}/{result.get('consent_min', desk.consensus_min)} | score {result['combined_score']:+.3f}"
+                    )
                 else:
                     print(f"  Engine stand-down: {result.get('stand_down_reason')}")
-            print(f"  Capital: ${desk.equity:.2f} | Stand-downs: {desk.stand_downs} | "
-                  f"Advisory: {result.get('advice') if result else None}")
+            print(
+                f"  Capital: ${desk.equity:.2f} | Stand-downs: {desk.stand_downs} | "
+                f"Advisory: {result.get('advice') if result else None}"
+            )
 
             if TELEGRAM_CONFIGURED:
-                TelegramAlert.alert(f"Tick {tick} | {market['symbol']} | capital ${desk.equity:.2f}", "info")
+                TelegramAlert.alert(
+                    f"Tick {tick} | {market['symbol']} | capital ${desk.equity:.2f}", "info"
+                )
 
             # Generate HTML dashboard periodically
             if time.time() - last_html > html_interval:
@@ -596,7 +665,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     print(f"  Stand-downs: {desk.stand_downs}")
     print(f"  Advisory samples: {desk.grok_committee_advice[-5:]}")
     print(f"  Last signal: {desk.signals[-1] if desk.signals else 'n/a'}")
-    print(f"  Final HTML: trading_desk.html")
+    print("  Final HTML: trading_desk.html")
     print("=" * 72)
 
     # Save final HTML (dashboard still rendered from the live TRADE_DESK)
@@ -605,44 +674,55 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
 
     # Machine-readable paper record for the OpenBot desk
     record = {
-        "desk": desk.name, "paper_only": True,
+        "desk": desk.name,
+        "paper_only": True,
         "start": datetime.now().strftime("%Y-%m-%dT%H:%M:%S-08:00"),
-        "duration_min": minutes, "tick_interval_s": interval,
-        "ticks_processed": tick, "final_paper_capital": round(desk.equity, 2),
-        "trades_executed": len(desk.trades), "stand_downs": desk.stand_downs,
-        "advisory_samples": [a for a in desk.grok_committee_advice][-5:],
+        "duration_min": minutes,
+        "tick_interval_s": interval,
+        "ticks_processed": tick,
+        "final_paper_capital": round(desk.equity, 2),
+        "trades_executed": len(desk.trades),
+        "stand_downs": desk.stand_downs,
+        "advisory_samples": list(desk.grok_committee_advice)[-5:],
         "last_signal": desk.signals[-1] if desk.signals else None,
         "trades": list(desk.trades),
     }
     with open(os.path.join(REPO_ROOT, "paper_desk_openbot_record.json"), "w") as _f:
         json.dump(record, _f, indent=2)
-    print(f"  Paper record written: paper_desk_openbot_record.json")
-
-
+    print("  Paper record written: paper_desk_openbot_record.json")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="LYTA Paper Trading Runner")
-    parser.add_argument("--minutes", "-m", type=float, default=30.0,
-                        help="Session duration in minutes (default: 30)")
-    parser.add_argument("--interval", "-i", type=float, default=10.0,
-                        help="Update interval in seconds (default: 10)")
-    parser.add_argument("--once", action="store_true",
-                        help="Run one tick and exit")
-    parser.add_argument("--json", action="store_true",
-                        help="Output as JSON (for machine parsing)")
+    parser.add_argument(
+        "--minutes",
+        "-m",
+        type=float,
+        default=30.0,
+        help="Session duration in minutes (default: 30)",
+    )
+    parser.add_argument(
+        "--interval",
+        "-i",
+        type=float,
+        default=10.0,
+        help="Update interval in seconds (default: 10)",
+    )
+    parser.add_argument("--once", action="store_true", help="Run one tick and exit")
+    parser.add_argument("--json", action="store_true", help="Output as JSON (for machine parsing)")
     args = parser.parse_args()
 
     if args.once:
         market = generate_market()
         votes = {b: run_bot(b, market) for b in BOT_NAMES}
-        TRADE_DESK.set_alert(f"🎯 One-shot tick")
+        TRADE_DESK.set_alert("🎯 One-shot tick")
         for bot, side in votes.items():
             TRADE_DESK.add_vote(bot, side)
         TRADE_DESK.update_capital(PAPER_CAPITAL * (1 + market["change24h"] / 100))
         TRADE_DESK.set_alert("Session complete")
         if args.json:
             import json
+
             print(json.dumps(TRADE_DESK.to_dict(), indent=2))
         else:
             print(TRADE_DESK.render(show_bot_votes=True))
@@ -651,27 +731,52 @@ if __name__ == "__main__":
                 f.write(final_html)
             # Write state JSON for web dashboard
             import json
+
             # Get per-bot vote counts from agent_votes
             def bot_side(bot):
                 av = TRADE_DESK.state.agent_votes.get(bot, {})
-                for side in ['buy', 'sell', 'hold', 'stand_down', 'pass']:
+                for side in ["buy", "sell", "hold", "stand_down", "pass"]:
                     if av.get(side, 0) > 0:
                         return side
-                return 'pass'
-            TRADE_DESK.update_state({
-                "capital": TRADE_DESK.state.capital,
-                "asset": TRADE_DESK.state.asset,
-                "ticks": 1,
-                "positions": len([p for p in TRADE_DESK.state.positions if p]),
-                "total_votes": sum(1 for b in BOT_NAMES if TRADE_DESK.state.agent_votes.get(b)),
-                "last_update": datetime.now().strftime("%H:%M:%S"),
-                "updated_at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S-08:00"),
-                "session_running": False,
-                "alerts": TRADE_DESK.state.alerts[-5:] if hasattr(TRADE_DESK.state, 'alerts') else [],
-                "votes": {b: {"side": bot_side(b), "score": 0, "liquidity": 0, "rug_risk": 0, "change24h": 0} for b in BOT_NAMES},
-                "bots": [{"bot": b, "side": bot_side(b), "score": 0, "liquidity": 0, "rug_risk": 0, "change24h": 0} for b in BOT_NAMES],
-                "error": None
-            })
+                return "pass"
+
+            TRADE_DESK.update_state(
+                {
+                    "capital": TRADE_DESK.state.capital,
+                    "asset": TRADE_DESK.state.asset,
+                    "ticks": 1,
+                    "positions": len([p for p in TRADE_DESK.state.positions if p]),
+                    "total_votes": sum(1 for b in BOT_NAMES if TRADE_DESK.state.agent_votes.get(b)),
+                    "last_update": datetime.now().strftime("%H:%M:%S"),
+                    "updated_at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S-08:00"),
+                    "session_running": False,
+                    "alerts": TRADE_DESK.state.alerts[-5:]
+                    if hasattr(TRADE_DESK.state, "alerts")
+                    else [],
+                    "votes": {
+                        b: {
+                            "side": bot_side(b),
+                            "score": 0,
+                            "liquidity": 0,
+                            "rug_risk": 0,
+                            "change24h": 0,
+                        }
+                        for b in BOT_NAMES
+                    },
+                    "bots": [
+                        {
+                            "bot": b,
+                            "side": bot_side(b),
+                            "score": 0,
+                            "liquidity": 0,
+                            "rug_risk": 0,
+                            "change24h": 0,
+                        }
+                        for b in BOT_NAMES
+                    ],
+                    "error": None,
+                }
+            )
             print("\nHTML written to trading_desk.html")
             print("State written to trading_desk_state.json")
     else:

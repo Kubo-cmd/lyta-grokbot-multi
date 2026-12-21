@@ -22,6 +22,9 @@ Then compare against:
     B. python3 grokbot_multi.py    (GrokBot 11-agent committee)
 """
 
+import time
+from typing import ClassVar
+
 
 def YOUR_STRATEGY_HERE(pair, votes):
     """REPLACE THIS BODY with your own scoring logic.
@@ -45,6 +48,7 @@ def YOUR_STRATEGY_HERE(pair, votes):
         wave = votes.get("CONTRARIAN", {}).get("score", 0.0)
         return (snap + wave) * 0.5
     """
+
     # ---- BEGIN YOUR CODE HERE ----
     # Default placeholder: score = net consensus of buy vs sell votes.
     # Replace with your own strategy — e.g. pull trend/liquidity/rug from
@@ -64,18 +68,19 @@ def MY_VOTE_FN(pair):
     """REPLACE with your own set of voting agents if you do not want the
     default 12 OpenBot agents.  Returns {name: Signal}."""
     from lyta_grok_desk_paper_core import Signal
+
     default_votes = {
-        "SCOUT":      Signal(name="SCOUT", kind="buy", score=0.62, tag="scout"),
-        "FILTER":     Signal(name="FILTER", kind="buy", score=0.58, tag="filter"),
-        "ANALYST":    Signal(name="ANALYST", kind="buy", score=0.71, tag="analyst"),
-        "DEV_WATCH":  Signal(name="DEV_WATCH", kind="buy", score=0.45, tag="devwatch"),
+        "SCOUT": Signal(name="SCOUT", kind="buy", score=0.62, tag="scout"),
+        "FILTER": Signal(name="FILTER", kind="buy", score=0.58, tag="filter"),
+        "ANALYST": Signal(name="ANALYST", kind="buy", score=0.71, tag="analyst"),
+        "DEV_WATCH": Signal(name="DEV_WATCH", kind="buy", score=0.45, tag="devwatch"),
         "CONVICTION": Signal(name="CONVICTION", kind="buy", score=0.68, tag="conviction"),
-        "MOMENTUM":   Signal(name="MOMENTUM", kind="buy", score=0.77, tag="momentum"),
-        "SCALPER":    Signal(name="SCALPER", kind="buy", score=0.52, tag="scalper"),
+        "MOMENTUM": Signal(name="MOMENTUM", kind="buy", score=0.77, tag="momentum"),
+        "SCALPER": Signal(name="SCALPER", kind="buy", score=0.52, tag="scalper"),
         "CONTRARIAN": Signal(name="CONTRARIAN", kind="sell", score=-0.41, tag="contrarian"),
-        "TREND":      Signal(name="TREND", kind="buy", score=0.66, tag="trend"),
+        "TREND": Signal(name="TREND", kind="buy", score=0.66, tag="trend"),
         "RESEARCHER": Signal(name="RESEARCHER", kind="buy", score=0.59, tag="researcher"),
-        "PORTFOLIO":  Signal(name="PORTFOLIO", kind="buy", score=0.64, tag="portfolio"),
+        "PORTFOLIO": Signal(name="PORTFOLIO", kind="buy", score=0.64, tag="portfolio"),
     }
     # ---- BEGIN YOUR CODE HERE ----
     # Return your own {name: Signal} dict, or extend the defaults:
@@ -93,13 +98,20 @@ def MY_EXECUTE_FN(pair, direction, gate):
     size = min(gate["combined_score"] * 0.5, 0.85)
     pnl_pct = min(abs(gate["combined_score"]) * 8.0, 60.0)
     if gate["qualified"]:
-        return {"side": direction, "size": round(size, 4),
-                "pnl_pct": round(pnl_pct, 2), "executed": True}
+        return {
+            "side": direction,
+            "size": round(size, 4),
+            "pnl_pct": round(pnl_pct, 2),
+            "executed": True,
+        }
     return None
 
 
 def main(command_line=None):
-    import importlib.util, os, sys
+    import importlib.util
+    import os
+    import sys
+
     root = os.path.dirname(os.path.abspath(__file__))
     repo_root = os.path.dirname(root)
     if repo_root not in sys.path:
@@ -110,7 +122,7 @@ def main(command_line=None):
     sys.modules["lyta_grok_desk_paper_core"] = core
     spec.loader.exec_module(core)
 
-    from lyta_grok_desk_paper_core import PaperDesk, PAPER_CAPITAL
+    from lyta_grok_desk_paper_core import PAPER_CAPITAL, PaperDesk
 
     desk = PaperDesk(name="YourWay", capital=PAPER_CAPITAL)
     desk.vote_fn = MY_VOTE_FN
@@ -122,28 +134,45 @@ def main(command_line=None):
         minutes = 0.3
         interval = 1.0
         verbose = True
-        market = {"symbol": "LOCAL#01", "trend": "bull", "change24h": 1.2,
-                  "rug_risk": 0.0, "liquidity": 0.4, "score": 60}
+        market: ClassVar[dict] = {
+            "symbol": "LOCAL#01",
+            "trend": "bull",
+            "change24h": 1.2,
+            "rug_risk": 0.0,
+            "liquidity": 0.4,
+            "score": 60,
+        }
+
     for tick_no in range(1, 18):
         result = desk.run_tick(_NS.market, narrative="option-c sample")
         if result and result.get("executed"):
             t = result.get("trade") or {}
-            print("  [{}] PAPER side={} size={} pnl={} | consent {}/8 | score {:.3f}".format(
-                tick_no,
-                t.get("side"), t.get("size"), t.get("pnl_pct"),
-                result["consent"], result["combined_score"]))
+            print(
+                "  [{}] PAPER side={} size={} pnl={} | consent {}/8 | score {:.3f}".format(
+                    tick_no,
+                    t.get("side"),
+                    t.get("size"),
+                    t.get("pnl_pct"),
+                    result["consent"],
+                    result["combined_score"],
+                )
+            )
         else:
-            print("  [{}] STAND DOWN: {}".format(
-                tick_no, result.get("stand_down_reason") if result else "gate not met"))
+            print(
+                "  [{}] STAND DOWN: {}".format(
+                    tick_no, result.get("stand_down_reason") if result else "gate not met"
+                )
+            )
         if tick_no % 3 == 0:
             print(f"  capital ${desk.equity:.2f} | stand-downs {desk.stand_downs}")
-        import time; time.sleep(_NS.interval)
+        time.sleep(_NS.interval)
 
     print()
     print("=== OPTION C COMPLETE ===")
-    print("  capital ${:.2f} | trades {} | stand-downs {}".format(
-        desk.equity, len(desk.trades), desk.stand_downs))
-    print("  advisory samples {}".format(desk.grok_committee_advice[-3:]))
+    print(
+        f"  capital ${desk.equity:.2f} | trades {len(desk.trades)} | stand-downs {desk.stand_downs}"
+    )
+    print(f"  advisory samples {desk.grok_committee_advice[-3:]}")
     print("  last_signal {}".format(desk.signals[-1] if desk.signals else "n/a"))
 
 

@@ -12,8 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import paper_trade_exec as p  # noqa: E402
 import lyta_budget as _lb  # noqa: E402  (shared system ledger, one source of truth)
+import paper_trade_exec as p  # noqa: E402
 
 
 def check(name: str, cond: bool) -> None:

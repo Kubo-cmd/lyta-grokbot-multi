@@ -33,15 +33,16 @@ from __future__ import annotations
 
 import hashlib
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable
+from typing import ClassVar
 
 # ---------------------------------------------------------------------------
 # Roster: 6 bots -> 200+ agents in the public reference implementation.
 # LYTA roster keeps 1 coordinator, 1 chief of staff, 3 managers, 3 workers
 # and 1 oversight constant. The chain order is the delegation contract.
 # ---------------------------------------------------------------------------
-ROLE_GROK_BOT = "grok_bot"            # coordinator + decision matrix
+ROLE_GROK_BOT = "grok_bot"  # coordinator + decision matrix
 ROLE_CHIEF_OF_STAFF = "chief_of_staff"
 ROLE_MANAGER_NARRATIVE = "manager_narrative"
 ROLE_MANAGER_LIQUIDITY = "manager_liquidity"
@@ -52,8 +53,8 @@ ROLE_WORKER_PACKET = "worker_evidence_packet"
 ROLE_OVERSIGHT = "oversight_trencher"
 
 TEAM_NAME = "LYTA-Grok-Bot-Team"
-TEAM_BOTS = 6            # reference team size (Lauren Tan's crew): 6 bots
-TEAM_AGENTS = 200        # reference fleet: 200+ agents
+TEAM_BOTS = 6  # reference team size (Lauren Tan's crew): 6 bots
+TEAM_AGENTS = 200  # reference fleet: 200+ agents
 
 # Paper envelope (paper-only SOL bounds). Single source of truth for the
 # gate; the lint rules in _LINT_RULES reference these so the desk fails
@@ -68,6 +69,7 @@ PAPER_TAKE_PROFIT_PCT = 0.50
 # Penalty triggers: if the evidence ledger ever exceeds these, stand down.
 PENALTY_MAX_PENALTIES = 1
 PENALTY_MAX_LINT_RULE_FAILURES = 1
+
 
 # ---------------------------------------------------------------------------
 # Evidence: what WORKERS hand back for self-check. Kind mirrors the
@@ -136,7 +138,7 @@ class DelegationRouter:
     """
 
     # Manager -> Worker hand-off map.
-    _WORK = {
+    _WORK: ClassVar[dict[str, str]] = {
         ROLE_MANAGER_NARRATIVE: ROLE_WORKER_MONITOR,
         ROLE_MANAGER_LIQUIDITY: ROLE_WORKER_PATTERN,
         ROLE_MANAGER_RUG: ROLE_WORKER_PACKET,
@@ -144,7 +146,7 @@ class DelegationRouter:
 
     # Lint rules live as config: each manager teaches the desk its failure
     # mode, so the desk fails fast without the engineer re-reading logs.
-    _LINT_RULES = {
+    _LINT_RULES: ClassVar[dict[str, list[str]]] = {
         ROLE_GROK_BOT: [
             "no action without decision-matrix consensus (7/12 min)",
             "never exceed the paper envelope (0.20 - 0.85 SOL)",
@@ -188,23 +190,25 @@ class DelegationRouter:
             DelegationStep(ROLE_CHIEF_OF_STAFF, "budget envelope hold"),
         ]
         # Managers assess the signal first (narrative, liquidity, rug risk).
-        for manager in (ROLE_MANAGER_NARRATIVE, ROLE_MANAGER_LIQUIDITY,
-                        ROLE_MANAGER_RUG):
+        for manager in (ROLE_MANAGER_NARRATIVE, ROLE_MANAGER_LIQUIDITY, ROLE_MANAGER_RUG):
             steps.append(DelegationStep(manager, f"assess: {manager.split('_', 1)[1]}"))
         # Workers execute the postures after every manager has reported.
-        for worker in (ROLE_WORKER_MONITOR, ROLE_WORKER_PATTERN,
-                        ROLE_WORKER_PACKET):
+        for worker in (ROLE_WORKER_MONITOR, ROLE_WORKER_PATTERN, ROLE_WORKER_PACKET):
             steps.append(DelegationStep(worker, f"run: {worker.split('_', 1)[1]}"))
-        steps.append(DelegationStep(ROLE_OVERSIGHT,
-                                    "self-check: lint rules + evidence verify"))
-        steps.append(DelegationStep(ROLE_CHIEF_OF_STAFF,
-                                    "final envelope & verdict hold"))
+        steps.append(DelegationStep(ROLE_OVERSIGHT, "self-check: lint rules + evidence verify"))
+        steps.append(DelegationStep(ROLE_CHIEF_OF_STAFF, "final envelope & verdict hold"))
         return steps
 
     # -- budget envelope (shared gate: lyta_budget.py) -----------------------
-    def approve_envelope(self, *, size: float, pnl_pct: float,
-                         latency_s: float, cost_tokens: int,
-                         ledger: dict | None = None) -> str:
+    def approve_envelope(
+        self,
+        *,
+        size: float,
+        pnl_pct: float,
+        latency_s: float,
+        cost_tokens: int,
+        ledger: dict | None = None,
+    ) -> str:
         """Single-point budget approval. Returns 'compounding' or
         'stand_down'. Fails closed if the shared gate is unavailable: a
         stand-down is far cheaper than a bad paper order."""
@@ -213,6 +217,7 @@ class DelegationRouter:
             return "stand_down"
         try:
             from lyta_budget import evaluate_budget
+
             verdict = evaluate_budget(latency_s, cost_tokens, pnl_pct)
         except ImportError:  # isolated paper-time fallback
             verdict = "compounding" if pnl_pct >= 0 else "stand_down"
@@ -222,11 +227,10 @@ class DelegationRouter:
         verdict = str(verdict).replace("-", "_")
         if verdict != "compounding":
             return "stand_down"
-        if self.context.paper_only:
+        if self.context.paper_only and ledger is not None:
             # nothing is a real order; the ledger only grows
-            if ledger is not None:
-                ledger["decisions"] = ledger.get("decisions", 0) + 1
-                ledger.setdefault("pnl", []).append(pnl_pct)
+            ledger["decisions"] = ledger.get("decisions", 0) + 1
+            ledger.setdefault("pnl", []).append(pnl_pct)
         return verdict
 
     def _envelope_compliant(self, size: float, pnl_pct: float) -> tuple[bool, str]:
@@ -266,9 +270,7 @@ class DelegationRouter:
             return False  # "agents verify with videos/screenshots" -- nothing to verify
         if packet.kind == "test" and "pass" not in packet.payload.lower():
             return False
-        if packet.kind == "lint_rule" and len(packet.payload) < 4:
-            return False
-        return True
+        return not (packet.kind == "lint_rule" and len(packet.payload) < 4)
 
     # -- run-length / harness hooks (documented behaviour only) ----------------
     def pipeline_steps(self) -> list[DelegationStep]:

@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import contextlib
 import time
-from typing import Dict, Iterable, List, Optional
 
 # ── Book Ch.1 budgets (taste-and-optimize loop) ───────────────────────────
 BUDGET_DECISION_LATENCY_S = 0.100      # per-decision budget, downstream layers share this
@@ -37,13 +36,13 @@ class BudgetLedger:
                  cost_budget_tokens: int = BUDGET_COST_TOKENS) -> None:
         self.latency_budget_s = latency_budget_s
         self.cost_budget_tokens = cost_budget_tokens
-        self.per_layer: Dict[str, float] = {layer: 0.0 for layer in LAYERS}
-        self.latency_samples: List[float] = []
-        self.cost_samples: List[int] = []
-        self.pnl_samples: List[float] = []
+        self.per_layer: dict[str, float] = dict.fromkeys(LAYERS, 0.0)
+        self.latency_samples: list[float] = []
+        self.cost_samples: list[int] = []
+        self.pnl_samples: list[float] = []
         self.decisions = 0
 
-    def add(self, latency_s: float, cost_tokens: int, pnl_pct: Optional[float] = None) -> None:
+    def add(self, latency_s: float, cost_tokens: int, pnl_pct: float | None = None) -> None:
         """Log one closed decision. Stand-downs/observations are recorded
         without shrinking the account (they only count toward the ledger)."""
         self.decisions += 1
@@ -56,7 +55,7 @@ class BudgetLedger:
         self.per_layer[layer] = round(self.per_layer[layer] + latency_s, 6)
 
     def reset(self) -> None:
-        self.per_layer = {layer: 0.0 for layer in LAYERS}
+        self.per_layer = dict.fromkeys(LAYERS, 0.0)
         self.latency_samples = []
         self.cost_samples = []
         self.pnl_samples = []
@@ -82,7 +81,7 @@ _GATE_LEDGER = BudgetLedger()
 
 
 def evaluate_budget(latency_s: float, cost_tokens: int,
-                    pnl_pct: Optional[float] = None) -> dict:
+                    pnl_pct: float | None = None) -> dict:
     """Ch.1 gate: compare each measured number against its budget."""
     latency_ok = latency_s <= BUDGET_DECISION_LATENCY_S
     cost_ok = cost_tokens <= BUDGET_COST_TOKENS
@@ -101,7 +100,7 @@ def evaluate_budget(latency_s: float, cost_tokens: int,
 
 
 def _apply_budget(latency_s: float, cost_tokens: int,
-                  pnl_pct: Optional[float], *, record: bool = False,
+                  pnl_pct: float | None, *, record: bool = False,
                   paper_size: float = 0.0) -> tuple[dict, float]:
     """Paper-only taste-and-optimize hook (single source of truth).
 

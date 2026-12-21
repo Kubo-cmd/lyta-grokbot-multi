@@ -37,9 +37,7 @@ def main() -> int:
     args = parser.parse_args()
 
     specs = load_all_lanes(ROOT / "lanes")
-    foci = tuple(args.lane) if args.lane else tuple(
-        ("memecoins", "perps", "prediction", "spot")
-    )
+    foci = tuple(args.lane) if args.lane else ("memecoins", "perps", "prediction", "spot")
     print("LYTA PAPER DESK — observation only. No trades executed.")
     print(f"lanes={len(foci)} iterations={args.iterations} seed={args.seed}\n")
 

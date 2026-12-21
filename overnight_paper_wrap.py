@@ -11,8 +11,9 @@ not a license to invent a spawn.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping, Tuple
+from typing import Any
 
 OBSERVATION = "This run is observation only. No trades executed."
 NO_EDIT = "NO_EDIT: paper.toml index.ts DESCRIPTION.md unchanged"
@@ -33,7 +34,7 @@ TEAM_BOTS = 6
 TEAM_AGENTS = 200
 MISSING_WIDE_1H_POLICY = "not run, not invented"
 
-FORBIDDEN_DESK_EDITS: Tuple[str, ...] = (
+FORBIDDEN_DESK_EDITS: tuple[str, ...] = (
     "paper.toml",
     "index.ts",
     "DESCRIPTION.md",
@@ -90,8 +91,8 @@ class WrapContractError(TypeError):
 @dataclass(frozen=True)
 class WrapReport:
     ok: bool
-    errors: Tuple[str, ...]
-    adopt_now: Tuple[Any, ...]
+    errors: tuple[str, ...]
+    adopt_now: tuple[Any, ...]
     marketing_empty_adopt_is_success: bool
     observation: str
     no_edit: str
@@ -101,7 +102,7 @@ class WrapReport:
     vote_dump: Any
 
 
-def _as_tuple(value: Any) -> Tuple[Any, ...]:
+def _as_tuple(value: Any) -> tuple[Any, ...]:
     if value is None:
         return ()
     if isinstance(value, (list, tuple)):

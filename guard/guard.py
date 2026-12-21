@@ -11,9 +11,10 @@ import os
 import re
 import sys
 import threading
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import Any
 
 LEVELS = ("shadow", "warn", "ask", "enforce")
 _LEVEL_PRIORITY = {"shadow": 0, "warn": 1, "ask": 2, "enforce": 3}
@@ -27,7 +28,7 @@ class PolicyError(ValueError):
 class GuardBlocked(RuntimeError):
     """Raised by :meth:`Guard.run_guarded` when an enforce rule blocks a call."""
 
-    def __init__(self, decision: "Decision"):
+    def __init__(self, decision: Decision):
         super().__init__(decision.message or "guard blocked tool call")
         self.decision = decision
 
@@ -35,7 +36,7 @@ class GuardBlocked(RuntimeError):
 class GuardAsk(RuntimeError):
     """Raised by :meth:`Guard.run_guarded` when an ask-level rule needs approval."""
 
-    def __init__(self, decision: "Decision"):
+    def __init__(self, decision: Decision):
         super().__init__(decision.message or "guard requires approval")
         self.decision = decision
 
@@ -196,14 +197,13 @@ def _validate_policy(policy: Mapping[str, Any]) -> Policy:
                 raise PolicyError(f"rule {rule_id!r} has invalid match {match!r}")
 
             tools = raw.get("tools")
-            if tools is not None:
-                if (
-                    not isinstance(tools, list)
-                    or not all(isinstance(t, str) and t for t in tools)
-                ):
-                    raise PolicyError(
-                        f"rule {rule_id!r} tools must be a list of non-empty strings"
-                    )
+            if tools is not None and (
+                not isinstance(tools, list)
+                or not all(isinstance(t, str) and t for t in tools)
+            ):
+                raise PolicyError(
+                    f"rule {rule_id!r} tools must be a list of non-empty strings"
+                )
 
             when = raw.get("when") or {}
             if not isinstance(when, Mapping):

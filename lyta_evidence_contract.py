@@ -7,8 +7,8 @@ This run is observation only. No trades executed.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Mapping, Sequence
 
 from lyta_identity_consensus import VOTE_IDENTITIES
 

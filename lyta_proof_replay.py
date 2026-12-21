@@ -6,14 +6,15 @@ from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Dict, Iterable, Tuple
+from typing import Any
 
 from consensus_aggregator import ConsensusAggregator, build_production_voters
 from lyta_budget import evaluate_budget
 from lyta_realized_ledger import ConfirmedTx, KillSwitch, reconcile_intent
 
-GOLDEN_SCENARIOS: Tuple[str, ...] = (
+GOLDEN_SCENARIOS: tuple[str, ...] = (
     "stand_down_weak_tape",
     "observe_qualified_no_fill",
     "budget_loss_stand_down",
@@ -66,28 +67,28 @@ def weak_pair() -> dict:
 
 
 def _confirmed(**overrides) -> dict:
-    base = dict(
-        intent_id="intent-1",
-        signature="sig-aaa",
-        slot=100,
-        status="confirmed",
-        pre_sol=100_000_000,
-        post_sol=47_955_720,
-        pre_token=0,
-        post_token=1_000_000_000,
-        fee_lamports=5_000,
-        rent_lamports=2_039_280,
-        evidence_ref="ev-1",
-        consensus_ref="cs-1",
-        day="2026-12-16",
-        mint="Mint1111111111111111111111111111111111111",
-        flow_type="trade",
-    )
+    base = {
+        "intent_id": "intent-1",
+        "signature": "sig-aaa",
+        "slot": 100,
+        "status": "confirmed",
+        "pre_sol": 100_000_000,
+        "post_sol": 47_955_720,
+        "pre_token": 0,
+        "post_token": 1_000_000_000,
+        "fee_lamports": 5_000,
+        "rent_lamports": 2_039_280,
+        "evidence_ref": "ev-1",
+        "consensus_ref": "cs-1",
+        "day": "2026-12-16",
+        "mint": "Mint1111111111111111111111111111111111111",
+        "flow_type": "trade",
+    }
     base.update(overrides)
     return base
 
 
-def scenario_packets() -> Dict[str, dict]:
+def scenario_packets() -> dict[str, dict]:
     return {
         "stand_down_weak_tape": {
             "id": "stand_down_weak_tape",

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 phase2_local_simulator.py
 =========================
@@ -40,6 +39,7 @@ import argparse
 import importlib.util
 import json
 import sys
+from pathlib import Path
 
 HERE = str(Path(__file__).resolve().parent)
 if HERE not in sys.path:
@@ -60,7 +60,6 @@ _ADAPTER = load_frozen_adapter(HERE + "/pumpfun_phase2_adapter_ext_run.py")
 POOL = _ADAPTER.pumpfun_candidate_pool()          # frozen 60-candidate pool
 _VOTERS = _ADAPTER.build_voters()                 # frozen 8 distinct production bots
 
-import consensus_aggregator as agg_mod
 from consensus_aggregator import ConsensusAggregator
 
 
@@ -197,4 +196,3 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
-from pathlib import Path

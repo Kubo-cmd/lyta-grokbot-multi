@@ -19,7 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from guard.guard import Guard, PolicyError  # noqa: E402
+from guard.guard import Guard, PolicyError
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -9,12 +9,12 @@ import pytest
 
 from lyta_realized_ledger import (
     ATA_RENT_LAMPORTS,
+    PAPER_PNL_LABEL,
     ConfirmedTx,
     DuplicateSignatureError,
     HashChainedLedger,
     KillSwitch,
     LedgerMutationError,
-    PAPER_PNL_LABEL,
     PaperMark,
     PositionBook,
     mix_forbidden,
@@ -22,28 +22,27 @@ from lyta_realized_ledger import (
     reconcile_intent,
 )
 
-
 LAMPORTS = 1_000_000_000
 
 
 def _tx(**overrides) -> ConfirmedTx:
-    base = dict(
-        intent_id="intent-1",
-        signature="sig-aaa",
-        slot=100,
-        status="confirmed",
-        pre_sol=100_000_000,
-        post_sol=47_955_720,
-        pre_token=0,
-        post_token=1_000_000_000,
-        fee_lamports=5_000,
-        rent_lamports=ATA_RENT_LAMPORTS,
-        evidence_ref="ev-1",
-        consensus_ref="cs-1",
-        day="2026-12-16",
-        mint="Mint1111111111111111111111111111111111111",
-        flow_type="trade",
-    )
+    base = {
+        "intent_id": "intent-1",
+        "signature": "sig-aaa",
+        "slot": 100,
+        "status": "confirmed",
+        "pre_sol": 100_000_000,
+        "post_sol": 47_955_720,
+        "pre_token": 0,
+        "post_token": 1_000_000_000,
+        "fee_lamports": 5_000,
+        "rent_lamports": ATA_RENT_LAMPORTS,
+        "evidence_ref": "ev-1",
+        "consensus_ref": "cs-1",
+        "day": "2026-12-16",
+        "mint": "Mint1111111111111111111111111111111111111",
+        "flow_type": "trade",
+    }
     base.update(overrides)
     return ConfirmedTx(**base)
 
@@ -169,7 +168,7 @@ def test_ata_rent_is_cost():
 
 def test_intent_mismatch_trips_kill_switch():
     kill = KillSwitch()
-    expected = dict(pre_sol=100_000_000, post_sol=47_955_720, pre_token=0, post_token=1_000_000_000)
+    expected = {"pre_sol": 100_000_000, "post_sol": 47_955_720, "pre_token": 0, "post_token": 1_000_000_000}
     actual = _tx(post_sol=47_955_719)  # one lamport short
     result = reconcile_intent(expected, actual, kill)
     assert result.ok is False

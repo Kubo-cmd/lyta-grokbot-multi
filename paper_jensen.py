@@ -36,11 +36,10 @@ import argparse
 import json
 import math
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Iterable, Optional, Sequence, Union
 
-from paper_fair_value import Bargain, FairValueMatcher, Offer, Side, Snapshot
-
+from paper_fair_value import FairValueMatcher, Offer, Side, Snapshot
 
 # ---------------------------------------------------------------------------
 # Orders and fills
@@ -83,8 +82,8 @@ class BookFill:
     ts: int
     price: float
     qty: float
-    buy_order_id: Optional[str]
-    sell_order_id: Optional[str]
+    buy_order_id: str | None
+    sell_order_id: str | None
     aggressor: str
 
 
@@ -110,10 +109,10 @@ class LimitOrderBook:
 
     # -- queries -----------------------------------------------------------
 
-    def best_bid(self) -> Optional[float]:
+    def best_bid(self) -> float | None:
         return max(self.bids) if self.bids else None
 
-    def best_ask(self) -> Optional[float]:
+    def best_ask(self) -> float | None:
         return min(self.asks) if self.asks else None
 
     def best_bid_qty(self) -> float:
@@ -311,10 +310,10 @@ class LimitOrderBook:
     def snapshot(
         self,
         tick: int,
-        fair: Optional[float],
+        fair: float | None,
         *,
         feed_id: str = "jensen",
-        ts: Optional[float] = None,
+        ts: float | None = None,
     ) -> Snapshot:
         """Build the best-offer ``Snapshot`` the fair-value matcher consumes."""
         bids: tuple[Offer, ...] = ()
@@ -378,7 +377,7 @@ class EndOfFeed:
     tick: int = 0
 
 
-Event = Union[NewsEvent, OrderEvent, EndOfFeed]
+Event = NewsEvent | OrderEvent | EndOfFeed
 
 
 class JensenMarket:
@@ -488,7 +487,7 @@ class BotStats:
         return sum(self.reactions) / len(self.reactions) if self.reactions else 0.0
 
     @property
-    def max_reaction(self) -> Optional[int]:
+    def max_reaction(self) -> int | None:
         return max(self.reactions) if self.reactions else None
 
 
@@ -498,7 +497,7 @@ class JensenBot:
     def __init__(
         self,
         *,
-        matcher: Optional[FairValueMatcher] = None,
+        matcher: FairValueMatcher | None = None,
         cooldown_ticks: int = 1,
         latency_budget: int = 2,
         feed_id: str = "jensen",
@@ -514,8 +513,8 @@ class JensenBot:
         self.stats = BotStats()
         self.trade_log: list[dict] = []
         self.order_seq = 0
-        self.active_offer_id: Optional[str] = None
-        self.bargain_tick: Optional[int] = None
+        self.active_offer_id: str | None = None
+        self.bargain_tick: int | None = None
         self.cooldown_until = -1
 
     def _record_fill(
@@ -710,9 +709,7 @@ def rom_market(*, fair: float = 4.0) -> JensenMarket:
     word per tick so the order flow is visible tick by tick.
     """
 
-    events = tuple(
-        _decode_rom_word(word, tick) for tick, word in enumerate(JENSEN_ROM_WORDS)
-    )
+    events = tuple(_decode_rom_word(word, tick) for tick, word in enumerate(JENSEN_ROM_WORDS))
     events += (EndOfFeed(tick=JENSEN_ROM_END_TICK),)
     return JensenMarket(fair=fair, events=events, feed_id="jensen-rom")
 
@@ -737,9 +734,7 @@ class LfsrFeed:
         news = ((state >> 5) & 0b111) == 0
         side: Side = "buy" if (state >> 3) & 0b1 else "sell"
         price = float(state & 0b111)
-        feedback = (
-            ((state >> 7) ^ (state >> 5) ^ (state >> 4) ^ (state >> 3)) & 0b1
-        )
+        feedback = ((state >> 7) ^ (state >> 5) ^ (state >> 4) ^ (state >> 3)) & 0b1
         self.state = ((state << 1) & 0xFF) | feedback
         if news:
             return NewsEvent(tick=tick, fair=price)

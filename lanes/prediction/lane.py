@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from papercore.feeds import PredictionFeed
 from papercore.lane import BaseLane
+
 from .bots import BOTS
 
 

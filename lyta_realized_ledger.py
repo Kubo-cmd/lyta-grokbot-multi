@@ -10,8 +10,6 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import asdict, dataclass
-from typing import List, Tuple
-
 
 ATA_RENT_LAMPORTS = 2_039_280
 PAPER_PNL_LABEL = "PAPER_MARK — not realized"
@@ -104,11 +102,11 @@ def hash_link(prev_hash: str, tx: ConfirmedTx) -> str:
 
 class HashChainedLedger:
     def __init__(self) -> None:
-        self._entries: List[LedgerEntry] = []
+        self._entries: list[LedgerEntry] = []
         self._sigs: set[str] = set()
 
     @property
-    def entries(self) -> Tuple[LedgerEntry, ...]:
+    def entries(self) -> tuple[LedgerEntry, ...]:
         return tuple(self._entries)
 
     def append(self, tx: ConfirmedTx) -> LedgerEntry:
@@ -133,7 +131,7 @@ class HashChainedLedger:
             prev = entry.entry_hash
         return True
 
-    def by_slot(self) -> Tuple[LedgerEntry, ...]:
+    def by_slot(self) -> tuple[LedgerEntry, ...]:
         return tuple(sorted(self._entries, key=lambda e: (e.tx.slot, e.tx.signature)))
 
 

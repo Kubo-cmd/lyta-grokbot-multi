@@ -6,9 +6,6 @@ lanes stay False until observed evidence exists.
 """
 from __future__ import annotations
 
-from typing import Dict
-
-
 GO_LIVE_REQUIRED = (
     "probe_passed",
     "chain_reader_real_evidence",
@@ -20,7 +17,7 @@ GO_LIVE_REQUIRED = (
 )
 
 
-def evaluate_go_live() -> Dict:
+def evaluate_go_live() -> dict:
     evidence = {
         "probe_passed": False,
         "chain_reader_real_evidence": False,
