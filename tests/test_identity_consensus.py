@@ -1,4 +1,5 @@
 """Issue #8 — seven independent votes on the same side. Specified, not wired."""
+
 from __future__ import annotations
 
 from lyta_identity_consensus import (
@@ -77,8 +78,7 @@ def test_tie_stands_down() -> None:
 
 def test_duplicate_identity_stands_down() -> None:
     votes = _votes(
-        [("SCOUT", "buy"), ("SCOUT", "buy")]
-        + [(n, "buy") for n in VOTE_IDENTITIES[1:7]]
+        [("SCOUT", "buy"), ("SCOUT", "buy")] + [(n, "buy") for n in VOTE_IDENTITIES[1:7]]
     )
     tally = tally_identity_votes(votes)
     assert tally.eligible is False

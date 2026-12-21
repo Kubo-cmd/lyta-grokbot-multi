@@ -4,6 +4,7 @@
 The report is a decision log, not a trade instruction. It keeps the evidence,
 the fit score, the risk, and the next step visible for every candidate.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -78,8 +79,12 @@ def build_report(
     lines.append("")
     lines.append(f"- **Generated:** {generated}")
     lines.append("- **Target:** `lyta-x20-2026-12-04`")
-    lines.append("- **Objective:** decide which of ten public X posts (and linked repos/tools) are worth changing LYTA's paper-only desk, and which should be rejected or monitored only.")
-    lines.append("- **Scope:** zero-burn, read-only research. No live trading, no wallet keys, no execution. Public-post claims are labeled self-reported where relevant.")
+    lines.append(
+        "- **Objective:** decide which of ten public X posts (and linked repos/tools) are worth changing LYTA's paper-only desk, and which should be rejected or monitored only."
+    )
+    lines.append(
+        "- **Scope:** zero-burn, read-only research. No live trading, no wallet keys, no execution. Public-post claims are labeled self-reported where relevant."
+    )
     lines.append("")
     lines.append("## Validation")
     lines.append("")
@@ -87,7 +92,9 @@ def build_report(
         f"- Matrix rows: **{validation['matrix_rows']}**; sources: **{validation['source_count']}**; "
         f"status counts: {', '.join(f'{k}={v}' for k, v in sorted(validation['status_counts'].items()))}."
     )
-    lines.append(f"- Errors: **{len(validation['errors'])}**; warnings: **{len(validation['warnings'])}**.")
+    lines.append(
+        f"- Errors: **{len(validation['errors'])}**; warnings: **{len(validation['warnings'])}**."
+    )
     if validation["errors"]:
         lines.append("")
         lines.append("Validation errors:")
@@ -96,7 +103,9 @@ def build_report(
             lines.append(f"- {error}")
     else:
         lines.append("")
-        lines.append("The matrix passes the structural checks: 20 unique rows, 10 sources, every row covered, and no missing required fields.")
+        lines.append(
+            "The matrix passes the structural checks: 20 unique rows, 10 sources, every row covered, and no missing required fields."
+        )
     lines.append("")
     lines.append(
         f"**Adoption verdict:** `ADR-001.md` — "
@@ -111,26 +120,52 @@ def build_report(
         _md_table(
             ["Status", "Count", "Use"],
             [
-                ["adopt", status_counts.get("adopt", 0), "Inspect closely; this is the strongest candidate."],
-                ["adapt", status_counts.get("adapt", 0), "Borrow the structure, then test it in the paper desk."],
-                ["observe", status_counts.get("observe", 0), "Keep on the watchlist; no implementation yet."],
+                [
+                    "adopt",
+                    status_counts.get("adopt", 0),
+                    "Inspect closely; this is the strongest candidate.",
+                ],
+                [
+                    "adapt",
+                    status_counts.get("adapt", 0),
+                    "Borrow the structure, then test it in the paper desk.",
+                ],
+                [
+                    "observe",
+                    status_counts.get("observe", 0),
+                    "Keep on the watchlist; no implementation yet.",
+                ],
                 ["accept", status_counts.get("accept", 0), "Use as-is."],
-                ["reject", status_counts.get("reject", 0), "Do not use; keep as a no-signal or red-flag example."],
+                [
+                    "reject",
+                    status_counts.get("reject", 0),
+                    "Do not use; keep as a no-signal or red-flag example.",
+                ],
             ],
         )
     )
     lines.append("")
     if adopted:
-        lines.append("**Adopt/inspect:** " + ", ".join(f"`{row['id']}` {row['name']}" for row in adopted) + ".")
+        lines.append(
+            "**Adopt/inspect:** "
+            + ", ".join(f"`{row['id']}` {row['name']}" for row in adopted)
+            + "."
+        )
     if adapted:
         lines.append("")
-        lines.append("**Adapt:** " + "; ".join(f"`{row['id']}` {row['name']}" for row in adapted) + ".")
+        lines.append(
+            "**Adapt:** " + "; ".join(f"`{row['id']}` {row['name']}" for row in adapted) + "."
+        )
     if observed:
         lines.append("")
-        lines.append("**Observe:** " + "; ".join(f"`{row['id']}` {row['name']}" for row in observed) + ".")
+        lines.append(
+            "**Observe:** " + "; ".join(f"`{row['id']}` {row['name']}" for row in observed) + "."
+        )
     if rejects:
         lines.append("")
-        lines.append("**Reject:** " + "; ".join(f"`{row['id']}` {row['name']}" for row in rejects) + ".")
+        lines.append(
+            "**Reject:** " + "; ".join(f"`{row['id']}` {row['name']}" for row in rejects) + "."
+        )
     lines.append("")
     lines.append("## Top candidates (fit 7-8)")
     lines.append("")
@@ -180,7 +215,9 @@ def build_report(
     for row in sorted_rows:
         lines.append(f"### `{row['id']}` — {row['name']}")
         lines.append("")
-        lines.append(f"- **Status / fit / confidence:** `{row['status']}` / {row['fit_score']} / {row['confidence']}")
+        lines.append(
+            f"- **Status / fit / confidence:** `{row['status']}` / {row['fit_score']} / {row['confidence']}"
+        )
         lines.append(f"- **Source:** {row['source_handle']} — {row['source_url']}")
         lines.append(f"- **Problem:** {row['problem']}")
         lines.append(f"- **LYTA take:** {row['lyta_take']}")
@@ -209,17 +246,33 @@ def build_report(
     lines.append("")
     lines.append("## What would change the decision")
     lines.append("")
-    lines.append("- A repo license appears for the prediction-market bot, or the repo shows an active maintainer and a paper-mode path.")
-    lines.append("- The order-flow post links code or a dataset; until then, the formulas are research prompts, not a signal.")
-    lines.append("- A public ledger or audited P&L appears for the Hyperliquid or 8no0x8 examples; self-reported numbers alone do not change the risk classification.")
-    lines.append("- The quant-leak page is re-checked and its count/license metadata is stable; the index remains discovery-only.")
-    lines.append("- A repository audit finds a paper path, explicit non-goals, and no wallet/signing capability before any candidate moves from observe/adapt to adopt.")
+    lines.append(
+        "- A repo license appears for the prediction-market bot, or the repo shows an active maintainer and a paper-mode path."
+    )
+    lines.append(
+        "- The order-flow post links code or a dataset; until then, the formulas are research prompts, not a signal."
+    )
+    lines.append(
+        "- A public ledger or audited P&L appears for the Hyperliquid or 8no0x8 examples; self-reported numbers alone do not change the risk classification."
+    )
+    lines.append(
+        "- The quant-leak page is re-checked and its count/license metadata is stable; the index remains discovery-only."
+    )
+    lines.append(
+        "- A repository audit finds a paper path, explicit non-goals, and no wallet/signing capability before any candidate moves from observe/adapt to adopt."
+    )
     lines.append("")
     lines.append("## Guardrails")
     lines.append("")
-    lines.append("- This report is observation-only and paper-only. It does not authorize an order, a wallet connection, or a signing key.")
-    lines.append("- Self-reported P&L, screenshots, and 'free' framing are evidence claims, not verified performance.")
-    lines.append("- Verify licenses, maintenance, dependencies, network calls, and paper-mode behavior before adopting a component.")
+    lines.append(
+        "- This report is observation-only and paper-only. It does not authorize an order, a wallet connection, or a signing key."
+    )
+    lines.append(
+        "- Self-reported P&L, screenshots, and 'free' framing are evidence claims, not verified performance."
+    )
+    lines.append(
+        "- Verify licenses, maintenance, dependencies, network calls, and paper-mode behavior before adopting a component."
+    )
     lines.append("- Any go-live move requires explicit approval and a separate risk review.")
     lines.append("")
     lines.append("## Verification")

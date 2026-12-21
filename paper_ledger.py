@@ -113,13 +113,9 @@ def claim_counts(
     if trades < 0 or wins < 0 or losses < 0:
         raise ValueError("counts must be non-negative")
     if wins + losses != trades:
-        raise ValueError(
-            f"counts do not add: {wins} wins + {losses} losses != {trades} trades"
-        )
+        raise ValueError(f"counts do not add: {wins} wins + {losses} losses != {trades} trades")
     if checks is not None and rejected is not None and checks - rejected != trades:
-        raise ValueError(
-            f"checks - rejected != trades: {checks} - {rejected} != {trades}"
-        )
+        raise ValueError(f"checks - rejected != trades: {checks} - {rejected} != {trades}")
 
     win_rate = Decimal(wins) / Decimal(trades) if trades else None
     loss_rate = Decimal(losses) / Decimal(trades) if trades else None
@@ -130,9 +126,7 @@ def claim_counts(
         "win_rate": win_rate,
         "loss_rate": loss_rate,
         "checks_passed": (
-            checks - rejected
-            if checks is not None and rejected is not None
-            else None
+            checks - rejected if checks is not None and rejected is not None else None
         ),
     }
 

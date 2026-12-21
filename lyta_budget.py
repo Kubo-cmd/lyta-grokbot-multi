@@ -15,16 +15,17 @@ Layout:  BUDGET_* constants -> evaluate_budget() -> _apply_budget() ->
 BudgetLedger (runtime|infrastructure|tooling).  A `budget()` context
 manager times any instrumented lyta call for reuse across all agents.
 """
+
 from __future__ import annotations
 
 import contextlib
 import time
 
 # ── Book Ch.1 budgets (taste-and-optimize loop) ───────────────────────────
-BUDGET_DECISION_LATENCY_S = 0.100      # per-decision budget, downstream layers share this
-BUDGET_COST_TOKENS = 6000              # token proxy: inference+tooling per paper cycle
-BUDGET_PNL_PCT = 0.0                   # paper ledger: accepting >= 0% per closed trade
-BUDGET_PAPER_SIZE_FLOOR = 0.01            # floor for paper-size halving (SOL-equivalent units)
+BUDGET_DECISION_LATENCY_S = 0.100  # per-decision budget, downstream layers share this
+BUDGET_COST_TOKENS = 6000  # token proxy: inference+tooling per paper cycle
+BUDGET_PNL_PCT = 0.0  # paper ledger: accepting >= 0% per closed trade
+BUDGET_PAPER_SIZE_FLOOR = 0.01  # floor for paper-size halving (SOL-equivalent units)
 
 LAYERS = ("runtime", "infrastructure", "tooling")
 
@@ -32,8 +33,11 @@ LAYERS = ("runtime", "infrastructure", "tooling")
 class BudgetLedger:
     """Per-layer ledger: latency budget, token cost, cumulative P&L."""
 
-    def __init__(self, latency_budget_s: float = BUDGET_DECISION_LATENCY_S,
-                 cost_budget_tokens: int = BUDGET_COST_TOKENS) -> None:
+    def __init__(
+        self,
+        latency_budget_s: float = BUDGET_DECISION_LATENCY_S,
+        cost_budget_tokens: int = BUDGET_COST_TOKENS,
+    ) -> None:
         self.latency_budget_s = latency_budget_s
         self.cost_budget_tokens = cost_budget_tokens
         self.per_layer: dict[str, float] = dict.fromkeys(LAYERS, 0.0)
@@ -65,10 +69,14 @@ class BudgetLedger:
         avg_lat = (sum(self.latency_samples) / self.decisions) if self.decisions else 0.0
         avg_cost = (sum(self.cost_samples) / self.decisions) if self.decisions else 0.0
         avg_pnl = (sum(self.pnl_samples) / self.decisions) if self.decisions else 0.0
-        rows = [f"  [budget ledger] decisions={self.decisions}  "
-                f"avg_latency={avg_lat:.6f}s  avg_cost={avg_cost:.0f}t  avg_pnl={avg_pnl:+.3f}%"]
-        rows += [f"  [budget ledger] {layer:<14} lat_budget={lat:.3f}s"
-                 for layer, lat in self.per_layer.items()]
+        rows = [
+            f"  [budget ledger] decisions={self.decisions}  "
+            f"avg_latency={avg_lat:.6f}s  avg_cost={avg_cost:.0f}t  avg_pnl={avg_pnl:+.3f}%"
+        ]
+        rows += [
+            f"  [budget ledger] {layer:<14} lat_budget={lat:.3f}s"
+            for layer, lat in self.per_layer.items()
+        ]
         print("\n".join(rows))
 
 
@@ -80,14 +88,13 @@ class BudgetLedger:
 _GATE_LEDGER = BudgetLedger()
 
 
-def evaluate_budget(latency_s: float, cost_tokens: int,
-                    pnl_pct: float | None = None) -> dict:
+def evaluate_budget(latency_s: float, cost_tokens: int, pnl_pct: float | None = None) -> dict:
     """Ch.1 gate: compare each measured number against its budget."""
     latency_ok = latency_s <= BUDGET_DECISION_LATENCY_S
     cost_ok = cost_tokens <= BUDGET_COST_TOKENS
     pnl = pnl_pct if pnl_pct is not None else 0.0
     pnl_ok = pnl >= BUDGET_PNL_PCT
-    verdict = ("compounding" if (latency_ok and cost_ok and pnl_ok) else "stand-down")
+    verdict = "compounding" if (latency_ok and cost_ok and pnl_ok) else "stand-down"
     return {
         "verdict": verdict,
         "latency_ok": latency_ok,
@@ -99,9 +106,14 @@ def evaluate_budget(latency_s: float, cost_tokens: int,
     }
 
 
-def _apply_budget(latency_s: float, cost_tokens: int,
-                  pnl_pct: float | None, *, record: bool = False,
-                  paper_size: float = 0.0) -> tuple[dict, float]:
+def _apply_budget(
+    latency_s: float,
+    cost_tokens: int,
+    pnl_pct: float | None,
+    *,
+    record: bool = False,
+    paper_size: float = 0.0,
+) -> tuple[dict, float]:
     """Paper-only taste-and-optimize hook (single source of truth).
 
     Pure discipline gate:

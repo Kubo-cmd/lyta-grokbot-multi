@@ -15,9 +15,7 @@ import sys
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 _MODULE_PATH = REPO_ROOT / "lyta-grok-desk" / "grok_team.py"
-_spec = importlib.util.spec_from_file_location(
-    "lyta_grok_desk.grok_team", _MODULE_PATH
-)
+_spec = importlib.util.spec_from_file_location("lyta_grok_desk.grok_team", _MODULE_PATH)
 if _spec is None or _spec.loader is None:
     raise ImportError(f"cannot build spec for {_MODULE_PATH}")
 _gt = importlib.util.module_from_spec(_spec)
@@ -53,13 +51,16 @@ class TestRoster:
         assert TEAM_AGENTS >= 200
 
     def test_roster_roles_present(self):
-        role_values = {
-            getattr(gt, name) for name in dir(gt) if name.startswith("ROLE_")
-        }
+        role_values = {getattr(gt, name) for name in dir(gt) if name.startswith("ROLE_")}
         for role in (
-            ROLE_GROK_BOT, ROLE_CHIEF_OF_STAFF,
-            ROLE_MANAGER_NARRATIVE, ROLE_MANAGER_LIQUIDITY, ROLE_MANAGER_RUG,
-            ROLE_WORKER_MONITOR, ROLE_WORKER_PATTERN, ROLE_WORKER_PACKET,
+            ROLE_GROK_BOT,
+            ROLE_CHIEF_OF_STAFF,
+            ROLE_MANAGER_NARRATIVE,
+            ROLE_MANAGER_LIQUIDITY,
+            ROLE_MANAGER_RUG,
+            ROLE_WORKER_MONITOR,
+            ROLE_WORKER_PATTERN,
+            ROLE_WORKER_PACKET,
             ROLE_OVERSIGHT,
         ):
             assert role in role_values, role
@@ -91,15 +92,24 @@ class TestChainOrder:
 class TestEnvelope:
     def test_compliant_within_limits(self):
         router = DelegationRouter(TeamContext(paper_only=True, size=0.5))
-        assert router.approve_envelope(size=0.5, pnl_pct=0.498, latency_s=1e-3, cost_tokens=0) == "compounding"
+        assert (
+            router.approve_envelope(size=0.5, pnl_pct=0.498, latency_s=1e-3, cost_tokens=0)
+            == "compounding"
+        )
 
     def test_below_min_stand_down(self):
         router = DelegationRouter(TeamContext(paper_only=True, size=0.05))
-        assert router.approve_envelope(size=0.05, pnl_pct=3.0, latency_s=1e-3, cost_tokens=0) == "stand_down"
+        assert (
+            router.approve_envelope(size=0.05, pnl_pct=3.0, latency_s=1e-3, cost_tokens=0)
+            == "stand_down"
+        )
 
     def test_above_max_stand_down(self):
         router = DelegationRouter(TeamContext(paper_only=True, size=1.2))
-        assert router.approve_envelope(size=1.2, pnl_pct=3.0, latency_s=1e-3, cost_tokens=0) == "stand_down"
+        assert (
+            router.approve_envelope(size=1.2, pnl_pct=3.0, latency_s=1e-3, cost_tokens=0)
+            == "stand_down"
+        )
 
     def test_paper_only_sticky(self):
         router = DelegationRouter(TeamContext(paper_only=True))
@@ -139,5 +149,11 @@ class TestEvidenceAndLintRules:
 
     def test_stand_down_when_under_min_price(self):
         router = DelegationRouter(TeamContext(paper_only=True))
-        assert router.approve_envelope(size=0.5, pnl_pct=0.0, latency_s=1e-3, cost_tokens=0) == "compounding"
-        assert router.approve_envelope(size=0.5, pnl_pct=-0.35, latency_s=1e-3, cost_tokens=0) == "stand_down"
+        assert (
+            router.approve_envelope(size=0.5, pnl_pct=0.0, latency_s=1e-3, cost_tokens=0)
+            == "compounding"
+        )
+        assert (
+            router.approve_envelope(size=0.5, pnl_pct=-0.35, latency_s=1e-3, cost_tokens=0)
+            == "stand_down"
+        )

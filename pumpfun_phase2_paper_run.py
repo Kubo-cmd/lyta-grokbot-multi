@@ -5,12 +5,13 @@ Uses the verified live sources:
   Source 2 - pump.dev WS (real pump.fun mint/trade events)
   Gate     - consensus_aggregator multi-bot A3b gate (5+ bots)
 """
+
 from consensus_aggregator import ConsensusAggregator
 from consensus_aggregator import sources as _bots
 from real_trade_feed import RealTradeFeed
 
 rf = RealTradeFeed()
-agg = ConsensusAggregator(list(_bots()))   # 5 heuristics + 3 volume copies
+agg = ConsensusAggregator(list(_bots()))  # 5 heuristics + 3 volume copies
 
 RETRY = 3
 pairs = None
@@ -47,15 +48,19 @@ for p in pairs:
 print(f"{'symbol':16} {'consent':>6} {'|score|':>7} {'tag':18} {'decision'}")
 print("-" * 64)
 for r in results:
-    print(f"{r.get('symbol', '?'):16} {r['consent']:6d} {abs(r['combined_score']):7.3f} "
-          f"{r['tag'] or '-':18} {r['decision']}")
+    print(
+        f"{r.get('symbol', '?'):16} {r['consent']:6d} {abs(r['combined_score']):7.3f} "
+        f"{r['tag'] or '-':18} {r['decision']}"
+    )
 
 qualifying = [r for r in results if r["qualified"]]
 print("\nQualifying (consent >= 8 AND |score| >= 0.35):")
 if qualifying:
     for r in qualifying:
-        print(f"  -> {r.get('symbol')} consent={r['consent']}/8 score={r['combined_score']:+.3f}"
-              f" base_change={r['base_change']:+.1%}")
+        print(
+            f"  -> {r.get('symbol')} consent={r['consent']}/8 score={r['combined_score']:+.3f}"
+            f" base_change={r['base_change']:+.1%}"
+        )
 else:
     print("  (none yet -Gate depends on real 8-vote consensus on live data)")
 

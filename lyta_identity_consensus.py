@@ -4,6 +4,7 @@ Specified, not wired into any runner. A 4-to-3 split is not consensus.
 
 This run is observation only. No trades executed.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

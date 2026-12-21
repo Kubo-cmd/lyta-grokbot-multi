@@ -100,17 +100,18 @@ def parse_float_list(raw_values: list[str]) -> list[float]:
     return out
 
 
-def run_cell(consensus: int, signal_gate: float, seed: int, steps: int,
-             root: Path) -> BenchCell:
+def run_cell(consensus: int, signal_gate: float, seed: int, steps: int, root: Path) -> BenchCell:
     cfg = root / f"c{consensus}_g{signal_gate}_s{seed}"
     cfg.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
-    env.update({
-        "PAPER_FAST": "1",
-        "PAPER_SEED": str(seed),
-        "PAPER_CONSENSUS_MIN": str(consensus),
-        "PAPER_SIGNAL_GATE": f"{signal_gate:g}",
-    })
+    env.update(
+        {
+            "PAPER_FAST": "1",
+            "PAPER_SEED": str(seed),
+            "PAPER_CONSENSUS_MIN": str(consensus),
+            "PAPER_SIGNAL_GATE": f"{signal_gate:g}",
+        }
+    )
     proc = subprocess.run(
         [sys.executable, str(SCRIPT), str(steps)],
         cwd=cfg,
@@ -140,11 +141,9 @@ def run_cell(consensus: int, signal_gate: float, seed: int, steps: int,
                 no_trades=True,
             )
         raise RuntimeError(
-            f"no summary for c{consensus} g{signal_gate:g} s{seed} "
-            f"(rc={proc.returncode})\n{tail}"
+            f"no summary for c{consensus} g{signal_gate:g} s{seed} (rc={proc.returncode})\n{tail}"
         )
-    trades, wins, win_rate = (int(match.group(1)), int(match.group(2)),
-                              float(match.group(3)))
+    trades, wins, win_rate = (int(match.group(1)), int(match.group(2)), float(match.group(3)))
     return BenchCell(
         consensus=consensus,
         signal_gate=signal_gate,
@@ -168,17 +167,19 @@ def summarize(cells: list[BenchCell], include_rollup: bool = True) -> list[dict]
         trades = sum(c.trades for c in group)
         wins = sum(c.wins for c in group)
         rates = [c.win_rate for c in group if c.win_rate is not None]
-        rows.append({
-            "consensus": consensus,
-            "signal_gate": gate,
-            "seeds": len(group),
-            "in_band": sum(1 for r in rates if 35.0 <= r <= 55.0),
-            "median_win_rate": round(median(rates), 1) if rates else None,
-            "pooled_win_rate": round(100.0 * wins / trades, 1) if trades else None,
-            "trades": trades,
-            "wins": wins,
-            "failures": sum(1 for c in group if c.returncode != 0 or c.no_trades),
-        })
+        rows.append(
+            {
+                "consensus": consensus,
+                "signal_gate": gate,
+                "seeds": len(group),
+                "in_band": sum(1 for r in rates if 35.0 <= r <= 55.0),
+                "median_win_rate": round(median(rates), 1) if rates else None,
+                "pooled_win_rate": round(100.0 * wins / trades, 1) if trades else None,
+                "trades": trades,
+                "wins": wins,
+                "failures": sum(1 for c in group if c.returncode != 0 or c.no_trades),
+            }
+        )
 
     # Pooled across every cell in this invocation, plus a per-consensus rollup
     # so a 2D signal-gate sweep still has one readable row per floor.
@@ -188,35 +189,41 @@ def summarize(cells: list[BenchCell], include_rollup: bool = True) -> list[dict]
             trades = sum(c.trades for c in group)
             wins = sum(c.wins for c in group)
             rates = [c.win_rate for c in group if c.win_rate is not None]
-            rows.append({
-                "consensus": consensus,
-                "signal_gate": None,
-                "seeds": len(group),
-                "in_band": sum(1 for r in rates if 35.0 <= r <= 55.0),
-                "median_win_rate": round(median(rates), 1) if rates else None,
-                "pooled_win_rate": round(100.0 * wins / trades, 1) if trades else None,
-                "trades": trades,
-                "wins": wins,
-                "failures": sum(
-                    1 for c in group if c.returncode != 0 or c.no_trades
-                ),
-            })
+            rows.append(
+                {
+                    "consensus": consensus,
+                    "signal_gate": None,
+                    "seeds": len(group),
+                    "in_band": sum(1 for r in rates if 35.0 <= r <= 55.0),
+                    "median_win_rate": round(median(rates), 1) if rates else None,
+                    "pooled_win_rate": round(100.0 * wins / trades, 1) if trades else None,
+                    "trades": trades,
+                    "wins": wins,
+                    "failures": sum(1 for c in group if c.returncode != 0 or c.no_trades),
+                }
+            )
     return rows
 
 
 def print_table(rows: list[dict]) -> None:
-    header = (f"{'consensus':>9} {'gate':>5} {'seeds':>6} {'in35-55':>8} "
-              f"{'medianWR':>9} {'pooledWR':>9} {'trades':>7} {'wins':>5} {'fail':>5}")
+    header = (
+        f"{'consensus':>9} {'gate':>5} {'seeds':>6} {'in35-55':>8} "
+        f"{'medianWR':>9} {'pooledWR':>9} {'trades':>7} {'wins':>5} {'fail':>5}"
+    )
     print(header)
     print("-" * len(header))
     for row in rows:
         gate = "rollup" if row["signal_gate"] is None else f"{row['signal_gate']:g}"
-        median_wr = f"{row['median_win_rate']:.1f}%" if row["median_win_rate"] is not None else "n/a"
+        median_wr = (
+            f"{row['median_win_rate']:.1f}%" if row["median_win_rate"] is not None else "n/a"
+        )
         pooled = f"{row['pooled_win_rate']:.1f}%" if row["pooled_win_rate"] is not None else "n/a"
-        print(f"{row['consensus']:>9} {gate:>5} {row['seeds']:>6} "
-              f"{row['in_band']:>2}/{row['seeds']:<5} {median_wr:>9} "
-              f"{pooled:>9} {row['trades']:>7} {row['wins']:>5} "
-              f"{row['failures']:>5}")
+        print(
+            f"{row['consensus']:>9} {gate:>5} {row['seeds']:>6} "
+            f"{row['in_band']:>2}/{row['seeds']:<5} {median_wr:>9} "
+            f"{pooled:>9} {row['trades']:>7} {row['wins']:>5} "
+            f"{row['failures']:>5}"
+        )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -224,25 +231,38 @@ def main(argv: list[str] | None = None) -> int:
         description="Paper-only bench for the multi-bot Grok consensus gate."
     )
     parser.add_argument(
-        "--consensus", type=str, nargs="+", default=["5", "6", "7", "8"],
+        "--consensus",
+        type=str,
+        nargs="+",
+        default=["5", "6", "7", "8"],
         help="vote floors to test (default: 5 6 7 8); values may be quoted "
-             "or comma separated, e.g. --consensus '5 6 7 8'",
+        "or comma separated, e.g. --consensus '5 6 7 8'",
     )
     parser.add_argument(
-        "--signal-gates", type=str, nargs="+", default=["0.35"],
+        "--signal-gates",
+        type=str,
+        nargs="+",
+        default=["0.35"],
         help="score gates to test (default: 0.35); values may be quoted "
-             "or comma separated, e.g. --signal-gates '0.35 0.60 0.70'",
+        "or comma separated, e.g. --signal-gates '0.35 0.60 0.70'",
     )
     parser.add_argument(
-        "--seeds", nargs="+", default=["0-9"], type=str,
+        "--seeds",
+        nargs="+",
+        default=["0-9"],
+        type=str,
         help="seed ranges/commas, e.g. 0-9, 0 1 2 or 0,1,2 (default: 0-9)",
     )
-    parser.add_argument("--steps", type=int, default=80,
-                        help="paper steps per run (default: 80)")
-    parser.add_argument("--workers", type=int, default=min(8, (os.cpu_count() or 4)),
-                        help="parallel bench cells (default: min(8, cpus))")
-    parser.add_argument("--out", type=Path, default=None,
-                        help="optional path to write the raw bench JSON")
+    parser.add_argument("--steps", type=int, default=80, help="paper steps per run (default: 80)")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=min(8, (os.cpu_count() or 4)),
+        help="parallel bench cells (default: min(8, cpus))",
+    )
+    parser.add_argument(
+        "--out", type=Path, default=None, help="optional path to write the raw bench JSON"
+    )
     args = parser.parse_args(argv)
 
     if not SCRIPT.exists():
@@ -258,23 +278,19 @@ def main(argv: list[str] | None = None) -> int:
         print("error: consensus and signal-gate values must be >= 0", file=sys.stderr)
         return 2
 
-    jobs = [
-        (c, g, s)
-        for c in consensus_values
-        for g in gate_values
-        for s in seeds
-    ]
-    tmp = Path(tempfile.mkdtemp(
-        prefix="lyta_gate_bench_",
-        dir=os.environ.get("TMPDIR") or None,
-    ))
+    jobs = [(c, g, s) for c in consensus_values for g in gate_values for s in seeds]
+    tmp = Path(
+        tempfile.mkdtemp(
+            prefix="lyta_gate_bench_",
+            dir=os.environ.get("TMPDIR") or None,
+        )
+    )
     print(f"bench: {len(jobs)} cells x {args.steps} steps -> {tmp}")
     try:
         cells: list[BenchCell] = []
         with cf.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
             futures = {
-                pool.submit(run_cell, c, g, s, args.steps, tmp): (c, g, s)
-                for c, g, s in jobs
+                pool.submit(run_cell, c, g, s, args.steps, tmp): (c, g, s) for c, g, s in jobs
             }
             for future in cf.as_completed(futures):
                 c, g, s = futures[future]

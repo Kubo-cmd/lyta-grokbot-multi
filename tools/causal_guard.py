@@ -102,14 +102,10 @@ def validate_feature_set(
         if bad:
             parts.append(
                 "forbidden feature(s): "
-                + "; ".join(
-                    f"{name} ({FORBIDDEN_FEATURES[name]})" for name in sorted(bad)
-                )
+                + "; ".join(f"{name} ({FORBIDDEN_FEATURES[name]})" for name in sorted(bad))
             )
         if overlap:
-            parts.append(
-                "feature/target overlap: " + ", ".join(sorted(overlap))
-            )
+            parts.append("feature/target overlap: " + ", ".join(sorted(overlap)))
         raise CausalGuardError(
             "CausalGuard: "
             + " | ".join(parts)

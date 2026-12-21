@@ -74,7 +74,9 @@ def test_validator_rejects_duplicate_row_id(tmp_path):
 
 def test_validator_rejects_missing_source(tmp_path):
     data = _sources(X20 / "sources.json")
-    data["sources"] = [source for source in data["sources"] if source["post_id"] != "2128623133166817568"]
+    data["sources"] = [
+        source for source in data["sources"] if source["post_id"] != "2128623133166817568"
+    ]
     sources_path = tmp_path / "sources.json"
     _write_sources(sources_path, data)
 

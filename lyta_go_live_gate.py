@@ -4,6 +4,7 @@ None of these flags is a mainnet authorization. A False bit blocks
 any mainnet conversation. Fixture-proven lanes may be True; live
 lanes stay False until observed evidence exists.
 """
+
 from __future__ import annotations
 
 GO_LIVE_REQUIRED = (

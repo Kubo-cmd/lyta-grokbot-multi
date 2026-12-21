@@ -111,6 +111,7 @@ Or in code:
 
 ```python
 from make_eval_dataset import build_dataset
+
 build_dataset([Path("telemetry/run.jsonl")], Path("eval"), window=2, seed=42)
 ```
 

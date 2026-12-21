@@ -21,6 +21,7 @@ Outputs
                                        paper exit reasons and summary
   * exit code 0 on success
 """
+
 from __future__ import annotations
 
 import sys
@@ -91,9 +92,8 @@ def _offline_holder_fixture(p: dict) -> dict:
     a gap to fill. The fallback pool and adapter path are explicitly offline.
     """
     import hashlib
-    seed = hashlib.sha256(
-        f"{p.get('base')}:{p.get('pair')}:{p.get('symbol')}".encode()
-    ).hexdigest()
+
+    seed = hashlib.sha256(f"{p.get('base')}:{p.get('pair')}:{p.get('symbol')}".encode()).hexdigest()
     narrative = str(p.get("narrative", "")).lower()
     is_red = "red" in narrative
     is_thin = "thin" in narrative or "low_liq" in narrative
@@ -112,10 +112,9 @@ def _offline_holder_fixture(p: dict) -> dict:
         top10 = 0.24 + (int(seed[8:16], 16) % 180) / 1000.0
         dev = 0.10 + (int(seed[16:24], 16) % 260) / 1000.0
     addresses = [
-        "0x" + hashlib.sha256(f"{seed}:{i}".encode()).hexdigest()[:40]
-        for i in range(holders)
+        "0x" + hashlib.sha256(f"{seed}:{i}".encode()).hexdigest()[:40] for i in range(holders)
     ]
-    buyers = addresses[:max(10, min(holders, 40 + int(seed[24:32], 16) % 120))]
+    buyers = addresses[: max(10, min(holders, 40 + int(seed[24:32], 16) % 120))]
     trend = 0.03 + (int(seed[32:40], 16) % 90) / 1000.0
     if is_red:
         trend = -0.06 - (int(seed[8:16], 16) % 180) / 1000.0
@@ -180,12 +179,11 @@ def stand_down_reasons(r: dict, pair: dict) -> list:
     reasons = []
     if not r.get("qualified"):
         if r.get("consent", 0) < CONSENSUS_MIN:
-            reasons.append("consensus_min")              # not enough BUY votes
+            reasons.append("consensus_min")  # not enough BUY votes
         if abs(r.get("combined_score", 0.0)) < SIGNAL_GATE:
-            reasons.append("signal_gate")                # tape too noisy
-        if r.get("tag") in ("hidden_liquidity", "rug",
-                            "low_signal", "thin_book", "closed_loop"):
-            reasons.append("tag")                        # feed / evidence tag
+            reasons.append("signal_gate")  # tape too noisy
+        if r.get("tag") in ("hidden_liquidity", "rug", "low_signal", "thin_book", "closed_loop"):
+            reasons.append("tag")  # feed / evidence tag
     return reasons
 
 
@@ -200,42 +198,116 @@ def fetch_candidates(feed: RealTradeFeed, limit: int = 20) -> list:
             if pairs:
                 return pairs[:limit] if limit else pairs
         except Exception as exc:
-            flow_log(f"WARN live pump fetch failed ({exc}); using simulated "
-                     f"candidates (offline, zero-burn).")
+            flow_log(
+                f"WARN live pump fetch failed ({exc}); using simulated "
+                f"candidates (offline, zero-burn)."
+            )
     return [
-        {"base": "GOBLIN", "quote": "SOL", "liquidity_usd": 3_200_000,
-         "vol24_usd": 2_400_000, "fee": 0.003, "age_minutes": 5,
-         "narrative": "", "price": 0.031},
-        {"base": "JADECLAW", "quote": "SOL", "liquidity_usd": 4_100_000,
-         "vol24_usd": 3_800_000, "fee": 0.002, "age_minutes": 60,
-         "narrative": "green", "price": 0.041},
-        {"base": "RUGGY", "quote": "SOL", "liquidity_usd": 2_900_000,
-         "vol24_usd": 3_500_000, "fee": 0.003, "age_minutes": 60,
-         "narrative": "red", "price": 0.029},
-        {"base": "THIN", "quote": "SOL", "liquidity_usd": 600_000,
-         "vol24_usd": 450_000, "fee": 0.003, "age_minutes": 10,
-         "narrative": "", "price": 0.026},
-        {"base": "DRY", "quote": "SOL", "liquidity_usd": 150_000,
-         "vol24_usd": 5_000, "fee": 0.003, "age_minutes": 5,
-         "narrative": "", "price": 0.021},
-        {"base": "NEWFEE", "quote": "SOL", "liquidity_usd": 2_500_000,
-         "vol24_usd": 2_000_000, "fee": 0.012, "age_minutes": 60,
-         "narrative": "", "price": 0.025},
-        {"base": "FIVE", "quote": "SOL", "liquidity_usd": 1_100_000,
-         "vol24_usd": 2_800_000, "fee": 0.0025, "age_minutes": 15,
-         "narrative": "", "price": 0.022},
-        {"base": "GOLD", "quote": "SOL", "liquidity_usd": 3_300_000,
-         "vol24_usd": 1_900_000, "fee": 0.003, "age_minutes": 45,
-         "narrative": "", "price": 0.027},
+        {
+            "base": "GOBLIN",
+            "quote": "SOL",
+            "liquidity_usd": 3_200_000,
+            "vol24_usd": 2_400_000,
+            "fee": 0.003,
+            "age_minutes": 5,
+            "narrative": "",
+            "price": 0.031,
+        },
+        {
+            "base": "JADECLAW",
+            "quote": "SOL",
+            "liquidity_usd": 4_100_000,
+            "vol24_usd": 3_800_000,
+            "fee": 0.002,
+            "age_minutes": 60,
+            "narrative": "green",
+            "price": 0.041,
+        },
+        {
+            "base": "RUGGY",
+            "quote": "SOL",
+            "liquidity_usd": 2_900_000,
+            "vol24_usd": 3_500_000,
+            "fee": 0.003,
+            "age_minutes": 60,
+            "narrative": "red",
+            "price": 0.029,
+        },
+        {
+            "base": "THIN",
+            "quote": "SOL",
+            "liquidity_usd": 600_000,
+            "vol24_usd": 450_000,
+            "fee": 0.003,
+            "age_minutes": 10,
+            "narrative": "",
+            "price": 0.026,
+        },
+        {
+            "base": "DRY",
+            "quote": "SOL",
+            "liquidity_usd": 150_000,
+            "vol24_usd": 5_000,
+            "fee": 0.003,
+            "age_minutes": 5,
+            "narrative": "",
+            "price": 0.021,
+        },
+        {
+            "base": "NEWFEE",
+            "quote": "SOL",
+            "liquidity_usd": 2_500_000,
+            "vol24_usd": 2_000_000,
+            "fee": 0.012,
+            "age_minutes": 60,
+            "narrative": "",
+            "price": 0.025,
+        },
+        {
+            "base": "FIVE",
+            "quote": "SOL",
+            "liquidity_usd": 1_100_000,
+            "vol24_usd": 2_800_000,
+            "fee": 0.0025,
+            "age_minutes": 15,
+            "narrative": "",
+            "price": 0.022,
+        },
+        {
+            "base": "GOLD",
+            "quote": "SOL",
+            "liquidity_usd": 3_300_000,
+            "vol24_usd": 1_900_000,
+            "fee": 0.003,
+            "age_minutes": 45,
+            "narrative": "",
+            "price": 0.027,
+        },
         # synthetic pump.dev sample routed through PumpFunDataAdapter
-        {"base": "ADAP1", "quote": "SOL", "price": 0.033,
-         "liquidity_usd": 1_800_000, "vol24_usd": 1_600_000, "fee": 0.005,
-         "age_minutes": 12, "rug_risk": 0.18, "narrative": "adapter-path",
-         "src": "pumpfun"},
-        {"base": "ADAP2", "quote": "SOL", "price": 0.028,
-         "liquidity_usd": 960_000, "vol24_usd": 620_000, "fee": 0.008,
-         "age_minutes": 40, "rug_risk": 0.31, "narrative": "adapter-path",
-         "src": "pumpfun"},
+        {
+            "base": "ADAP1",
+            "quote": "SOL",
+            "price": 0.033,
+            "liquidity_usd": 1_800_000,
+            "vol24_usd": 1_600_000,
+            "fee": 0.005,
+            "age_minutes": 12,
+            "rug_risk": 0.18,
+            "narrative": "adapter-path",
+            "src": "pumpfun",
+        },
+        {
+            "base": "ADAP2",
+            "quote": "SOL",
+            "price": 0.028,
+            "liquidity_usd": 960_000,
+            "vol24_usd": 620_000,
+            "fee": 0.008,
+            "age_minutes": 40,
+            "rug_risk": 0.31,
+            "narrative": "adapter-path",
+            "src": "pumpfun",
+        },
     ]
 
 
@@ -247,28 +319,48 @@ def demo_adapter_bridge(agg: ConsensusAggregator) -> None:
     """
     print("\n[ADAPTER] wiring demo (synthetic pump.dev payload, zero-burn):")
     pump_payload = {
-        "chain": "solana", "dex": "pump", "pair_id": "demo-adapter-01",
-        "name": "ADAP-01", "address": "ADAP-01", "marketplace": "pump",
+        "chain": "solana",
+        "dex": "pump",
+        "pair_id": "demo-adapter-01",
+        "name": "ADAP-01",
+        "address": "ADAP-01",
+        "marketplace": "pump",
         "socials": {"twitter": "https://x.com/adap01", "website": "https://adap01.com"},
         "image": "https://i.imgur.com/adap01.png",
-        "liquidity": 1_800_000, "liquidity_usd": 1_800_000,
-        "price": 0.033, "volume_24h": 1_600_000,
-        "volume_7d": 6_400_000, "floor": 0, "holder_count": 120,
-        "top10_concentration": 0.22, "dev_holdings": 0.04,
+        "liquidity": 1_800_000,
+        "liquidity_usd": 1_800_000,
+        "price": 0.033,
+        "volume_24h": 1_600_000,
+        "volume_7d": 6_400_000,
+        "floor": 0,
+        "holder_count": 120,
+        "top10_concentration": 0.22,
+        "dev_holdings": 0.04,
         "holder_addresses": [f"0x{i:040x}" for i in range(120)],
         "buyer_wallets": [f"0x{i:040x}" for i in range(80)],
         "unique_wallets": 180,
-        "tx_count_1h": 312, "tx_count_24h": 1_840, "is_verified": False,
-        "is_new": True, "is_new_launch": True, "rug_risk": 0.18,
+        "tx_count_1h": 312,
+        "tx_count_24h": 1_840,
+        "is_verified": False,
+        "is_new": True,
+        "is_new_launch": True,
+        "rug_risk": 0.18,
     }
     engine_payload = PumpFunDataAdapter.adapt(pump_payload)
     pair_demo = {
-        "base": engine_payload["asset"], "quote": "SOL", "chain": "solana", "dex": "pump",
+        "base": engine_payload["asset"],
+        "quote": "SOL",
+        "chain": "solana",
+        "dex": "pump",
         "price": engine_payload["price"],
         "liquidity_usd": engine_payload["liquidity_usd"],
         "vol24_usd": pump_payload["volume_24h"],
-        "fee": 0.003, "age_minutes": 12.0, "rug_risk": engine_payload["rug_risk"],
-        "narrative": "adapter-path", "src": "pumpfun_adapter", "raw": engine_payload,
+        "fee": 0.003,
+        "age_minutes": 12.0,
+        "rug_risk": engine_payload["rug_risk"],
+        "narrative": "adapter-path",
+        "src": "pumpfun_adapter",
+        "raw": engine_payload,
         "holders": engine_payload.get("holders"),
         "holder_count": engine_payload.get("holder_count"),
         "top10_concentration": engine_payload.get("top10_concentration"),
@@ -278,14 +370,22 @@ def demo_adapter_bridge(agg: ConsensusAggregator) -> None:
         "unique_wallets": engine_payload.get("unique_wallets"),
     }
     r = agg.consensus(pair_demo, narrative="")
-    print(f"  pump.dev: price=${pump_payload['price']} liquidity=${pump_payload['liquidity']:,} "
-          f"volume_24h=${pump_payload['volume_24h']:,} holders={pump_payload['holder_count']}")
-    print(f"  adapter -> asset={engine_payload['asset']} price=${engine_payload['price']} "
-          f"liquidity_usd=${engine_payload['liquidity_usd']:,} rug_risk={engine_payload['rug_risk']}")
-    print(f"  engine  -> base={pair_demo['base']}/{pair_demo['quote']} price=${pair_demo['price']:.4f} "
-          f"vol24=${pair_demo['vol24_usd']:,} age={pair_demo['age_minutes']:.0f}m rug={pair_demo['rug_risk']}")
-    print(f"  GATE    -> qualified={r.get('qualified')} consent={r.get('consent', 0)}/{len(build_voters())} "
-          f"score={r.get('combined_score', 0):+.2f} tag={r.get('tag')} decision={r.get('decision')}")
+    print(
+        f"  pump.dev: price=${pump_payload['price']} liquidity=${pump_payload['liquidity']:,} "
+        f"volume_24h=${pump_payload['volume_24h']:,} holders={pump_payload['holder_count']}"
+    )
+    print(
+        f"  adapter -> asset={engine_payload['asset']} price=${engine_payload['price']} "
+        f"liquidity_usd=${engine_payload['liquidity_usd']:,} rug_risk={engine_payload['rug_risk']}"
+    )
+    print(
+        f"  engine  -> base={pair_demo['base']}/{pair_demo['quote']} price=${pair_demo['price']:.4f} "
+        f"vol24=${pair_demo['vol24_usd']:,} age={pair_demo['age_minutes']:.0f}m rug={pair_demo['rug_risk']}"
+    )
+    print(
+        f"  GATE    -> qualified={r.get('qualified')} consent={r.get('consent', 0)}/{len(build_voters())} "
+        f"score={r.get('combined_score', 0):+.2f} tag={r.get('tag')} decision={r.get('decision')}"
+    )
 
 
 # --------------------------------------------------------------------------
@@ -298,8 +398,10 @@ def run_paper(p, voters, seed: int = 0):
     size = res.get("size", 0.0)
     pnl = res.get("pnl", 0.0)
     reason = res.get("exit_reason", "NO_EXIT")
-    msg = (f"CLOSE {p['base']}/{p['quote']} sized={size:.4f} "
-           f"value=${entry * size:.2f} pnl=${pnl:+.4f} exit={reason}")
+    msg = (
+        f"CLOSE {p['base']}/{p['quote']} sized={size:.4f} "
+        f"value=${entry * size:.2f} pnl=${pnl:+.4f} exit={reason}"
+    )
     flow_log(msg)
     FLOW_LOG.append({"t": "INFO", "msg": msg})
     return res
@@ -314,8 +416,7 @@ def main() -> int:
     header = [
         f"ROUTE P2  pump.fun memecoin paper run  ({ts})",
         "This run is observation only. No trades executed.",
-        "paper-only: no live trades, no real capital, no live Grok Bot, "
-        "no live exchange writes",
+        "paper-only: no live trades, no real capital, no live Grok Bot, no live exchange writes",
         f"capital=${PAPER_CAPITAL:.2f}  micro=${PAPER_MICRO_MIN}-{PAPER_MICRO_MAX}  "
         f"risk={PAPER_RISK_PCT:.0%}  5x cap  "
         f"exit: +{EXIT_TARGET_GAIN:.0%}/-{STOP_LOSS:.0%}/trail-{TRAILING_LOSS:.0%}",
@@ -339,8 +440,12 @@ def main() -> int:
     demo_adapter_bridge(agg)
 
     results = {
-        "candidates": 0, "gate_qualified": 0, "paper_executed": 0,
-        "stand_down": 0, "paper_pnl": 0.0, "paper_trades": 0,
+        "candidates": 0,
+        "gate_qualified": 0,
+        "paper_executed": 0,
+        "stand_down": 0,
+        "paper_pnl": 0.0,
+        "paper_trades": 0,
         "exit_reasons": {},
         "stand_down_reasons": {},
     }
@@ -357,8 +462,7 @@ def main() -> int:
             s = b.decide(p)
             v = float(s.score)
             kind = getattr(s, "kind", "?")
-            msg = (f"  VOTE {b.name} {kind} {v:+.2f} pair={name} "
-                   f"src={p.get('src', 'dex')}")
+            msg = f"  VOTE {b.name} {kind} {v:+.2f} pair={name} src={p.get('src', 'dex')}"
             flow_log(msg)
             FLOW_LOG.append({"t": "VOTE", "msg": msg})
         r = agg.consensus(p, narrative="")
@@ -367,22 +471,22 @@ def main() -> int:
         q = bool(r.get("qualified"))
         decision = r.get("decision")
         tagged = r.get("tag")
-        flow_log(f"[{i:02d}/{len(pairs)}] GATE "
-                 f"consent={r.get('consent', 0)}/{len(build_voters())} "
-                 f"score={r.get('combined_score', 0):+.2f} "
-                 f"base={r.get('base_change', 0.0):+.1%} "
-                 f"tag={tagged} decision={decision}")
+        flow_log(
+            f"[{i:02d}/{len(pairs)}] GATE "
+            f"consent={r.get('consent', 0)}/{len(build_voters())} "
+            f"score={r.get('combined_score', 0):+.2f} "
+            f"base={r.get('base_change', 0.0):+.1%} "
+            f"tag={tagged} decision={decision}"
+        )
 
         # --- stand-down reasons ---------------------------------------------
         if not q:
             reasons = stand_down_reasons(r, p)
             if reasons:
                 key = "; ".join(reasons)
-                results["stand_down_reasons"][key] = (
-                    results["stand_down_reasons"].get(key, 0) + 1)
+                results["stand_down_reasons"][key] = results["stand_down_reasons"].get(key, 0) + 1
             results["stand_down"] += 1
-            msg = (f"  STAND-DOWN {name} -> "
-                   f"{'; '.join(reasons) if reasons else 'no signal'}")
+            msg = f"  STAND-DOWN {name} -> {'; '.join(reasons) if reasons else 'no signal'}"
             flow_log(msg)
             FLOW_LOG.append({"t": "STAND_DOWN", "msg": msg})
             continue
@@ -390,7 +494,7 @@ def main() -> int:
         results["gate_qualified"] += 1
 
         # --- verified paper loop on qualified candidate -----------------------
-        seed = (i * 101 + hash(name) % 1000)
+        seed = i * 101 + hash(name) % 1000
         res = run_paper(p, voters, seed=seed)
         results["paper_executed"] += 1
         results["paper_pnl"] += res.get("pnl", 0.0)
@@ -399,8 +503,7 @@ def main() -> int:
         results["exit_reasons"][er] = results["exit_reasons"].get(er, 0) + 1
 
     # --- FLOW_LOG CLOSE dump (paper fills only) ----------------------------
-    closes = [e for e in FLOW_LOG
-              if isinstance(e, dict) and "CLOSE" in str(e.get("msg", ""))]
+    closes = [e for e in FLOW_LOG if isinstance(e, dict) and "CLOSE" in str(e.get("msg", ""))]
     print("\n--- PAPER CLOSE LOG ---")
     if closes:
         for e in closes:
@@ -414,13 +517,14 @@ def main() -> int:
     print(f"candidates screened       : {results['candidates']}")
     print(f"gate qualified            : {results['gate_qualified']}")
     print(f"paper executed            : {results['paper_executed']}")
-    print(f"paper pnl / trades        : ${results['paper_pnl']:+.4f} / "
-          f"{results['paper_trades']}")
+    print(f"paper pnl / trades        : ${results['paper_pnl']:+.4f} / {results['paper_trades']}")
     print(f"stand-down reasons        : {results['stand_down_reasons']}")
     print(f"exit reasons              : {results['exit_reasons']}")
     print("This run is observation only. No trades executed.")
-    print("zero-burn: no live trades, no real capital, no live Grok Bot, no live "
-          "exchange writes - observation only")
+    print(
+        "zero-burn: no live trades, no real capital, no live Grok Bot, no live "
+        "exchange writes - observation only"
+    )
     print("=" * 62)
 
     with open(log_path, "w", encoding="utf-8") as fh:
@@ -429,14 +533,22 @@ def main() -> int:
         for line in traces:
             fh.write(line + "\n")
         fh.write("\nSUMMARY\n")
-        fh.write(f"candidates={results['candidates']} gate_qualified="
-                 f"{results['gate_qualified']} paper_executed="
-                 f"{results['paper_executed']} paper_pnl={results['paper_pnl']:+.4f} "
-                 f"paper_trades={results['paper_trades']}\n")
-        fh.write("exit_reasons=" + ", ".join(f"{k}:{v}" for k, v in
-                                            sorted(results["exit_reasons"].items())) + "\n")
-        fh.write("stand_down_reasons=" + ", ".join(f"{k}:{v}" for k, v in
-                                                  sorted(results["stand_down_reasons"].items())) + "\n")
+        fh.write(
+            f"candidates={results['candidates']} gate_qualified="
+            f"{results['gate_qualified']} paper_executed="
+            f"{results['paper_executed']} paper_pnl={results['paper_pnl']:+.4f} "
+            f"paper_trades={results['paper_trades']}\n"
+        )
+        fh.write(
+            "exit_reasons="
+            + ", ".join(f"{k}:{v}" for k, v in sorted(results["exit_reasons"].items()))
+            + "\n"
+        )
+        fh.write(
+            "stand_down_reasons="
+            + ", ".join(f"{k}:{v}" for k, v in sorted(results["stand_down_reasons"].items()))
+            + "\n"
+        )
         fh.write("This run is observation only. No trades executed.\n")
 
     # --- verification ------------------------------------------------------

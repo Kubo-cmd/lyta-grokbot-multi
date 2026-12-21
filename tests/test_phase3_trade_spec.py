@@ -100,8 +100,7 @@ def test_adapter_ext_pool_pass_rate_stays_in_calibration_band():
     for p in pool:
         narrative = str(p.get("narrative", "")).lower()
         if any(tag in narrative for tag in ("red", "thin", "low_liq")):
-            assert p["name"] not in {q["name"] for q in qualified}, (
-                p["name"], narrative)
+            assert p["name"] not in {q["name"] for q in qualified}, (p["name"], narrative)
 
 
 def test_adapter_ext_gate_prints_roster_denominator(capsys):
@@ -132,9 +131,15 @@ def test_offline_fixture_is_deterministic_and_never_applied_to_live():
     assert first["change_5m"] is not None
 
     live = {
-        "name": "LIVE", "symbol": "LV", "pair": "0xlive", "price": 0.001,
-        "liquidity_usd": 2_600_000, "vol_24h": 2_600_000,
-        "fee": 0.003, "age_minutes": 30, "rug_risk": 0.10,
+        "name": "LIVE",
+        "symbol": "LV",
+        "pair": "0xlive",
+        "price": 0.001,
+        "liquidity_usd": 2_600_000,
+        "vol_24h": 2_600_000,
+        "fee": 0.003,
+        "age_minutes": 30,
+        "rug_risk": 0.10,
         "narrative": "green",
     }
     out = ext.to_engine_pair(live, src="dex")
@@ -149,11 +154,19 @@ def test_empty_holder_topology_does_not_trigger_fixture():
     import pumpfun_phase2_adapter_ext_run as ext
 
     p = {
-        "name": "EmptyHolders", "symbol": "EMP", "pair": "0xempty",
-        "price": 0.001, "liquidity_usd": 2_600_000, "vol_24h": 2_600_000,
-        "fee": 0.003, "age_minutes": 30, "rug_risk": 0.1,
-        "narrative": "green", "holder_count": 0,
-        "holder_addresses": [], "buyer_wallets": [],
+        "name": "EmptyHolders",
+        "symbol": "EMP",
+        "pair": "0xempty",
+        "price": 0.001,
+        "liquidity_usd": 2_600_000,
+        "vol_24h": 2_600_000,
+        "fee": 0.003,
+        "age_minutes": 30,
+        "rug_risk": 0.1,
+        "narrative": "green",
+        "holder_count": 0,
+        "holder_addresses": [],
+        "buyer_wallets": [],
     }
     out = ext.to_engine_pair(p)
     assert out["holders"] == 0
@@ -167,11 +180,20 @@ def test_empty_holder_topology_does_not_trigger_fixture_pumpfun_run():
     import pumpfun_phase2_pumpfun_run as run
 
     p = {
-        "name": "EmptyHoldersB", "symbol": "EMPB", "pair": "0xemptyb",
-        "price": 0.001, "liquidity_usd": 2_600_000, "vol_24h": 2_600_000,
-        "fee": 0.003, "age_minutes": 30, "rug_risk": 0.1,
-        "narrative": "green", "holder_count": 0, "holders": 0,
-        "holder_addresses": [], "buyer_wallets": [],
+        "name": "EmptyHoldersB",
+        "symbol": "EMPB",
+        "pair": "0xemptyb",
+        "price": 0.001,
+        "liquidity_usd": 2_600_000,
+        "vol_24h": 2_600_000,
+        "fee": 0.003,
+        "age_minutes": 30,
+        "rug_risk": 0.1,
+        "narrative": "green",
+        "holder_count": 0,
+        "holders": 0,
+        "holder_addresses": [],
+        "buyer_wallets": [],
     }
     out = run.to_engine_pair(p, src="pumpfun_adapter")
     assert out["holders"] == 0
@@ -218,15 +240,23 @@ def test_route3_constants_are_the_contract():
 
 def test_legacy_bc_drop_rule_is_gone():
     import inspect
+
     src = inspect.getsource(p3)
     assert "bc_drop" not in src.lower()
 
 
 def test_normalize_pair_preserves_rug_risk_and_drift():
-    out = p3.normalize_pair({
-        "base": "X", "quote": "SOL", "price": 0.0001, "age_seconds": 120,
-        "rug_risk": 0.87, "trend": 0.01, "volatility": 0.03,
-    })
+    out = p3.normalize_pair(
+        {
+            "base": "X",
+            "quote": "SOL",
+            "price": 0.0001,
+            "age_seconds": 120,
+            "rug_risk": 0.87,
+            "trend": 0.01,
+            "volatility": 0.03,
+        }
+    )
     assert out["rug_risk"] == 0.87
     assert out["trend"] == 0.01
     assert out["volatility"] == 0.03
@@ -236,15 +266,24 @@ def test_normalize_pair_preserves_rug_risk_and_drift():
 def test_normalize_pair_preserves_holder_and_wallet_data():
     addresses = [f"0x{i:040x}" for i in range(250)]
     buyers = [f"0x{i:040x}" for i in range(120)]
-    out = p3.normalize_pair({
-        "base": "X", "quote": "SOL", "price": 0.0001,
-        "holders": 250, "top10_concentration": 18.5, "dev_holdings": 6.0,
-        "holder_addresses": addresses, "buyer_wallets": buyers,
-        "unique_wallets": len(set(buyers)),
-        "change_5m": 3.5, "change_24h": 42.0,
-        "wash_est_pct": 0.0, "net_sells_vs_buys_pct": 2.0,
-        "proxy_used": ["synthesized_fee"],
-    })
+    out = p3.normalize_pair(
+        {
+            "base": "X",
+            "quote": "SOL",
+            "price": 0.0001,
+            "holders": 250,
+            "top10_concentration": 18.5,
+            "dev_holdings": 6.0,
+            "holder_addresses": addresses,
+            "buyer_wallets": buyers,
+            "unique_wallets": len(set(buyers)),
+            "change_5m": 3.5,
+            "change_24h": 42.0,
+            "wash_est_pct": 0.0,
+            "net_sells_vs_buys_pct": 2.0,
+            "proxy_used": ["synthesized_fee"],
+        }
+    )
     assert out["holders"] == 250
     assert out["holder_count"] == 250
     assert out["top10_concentration"] == 18.5
@@ -259,26 +298,51 @@ def test_normalize_pair_preserves_holder_and_wallet_data():
 
 
 def test_normalize_pair_omits_missing_holder_fields_without_synthesizing():
-    out = p3.normalize_pair({
-        "base": "X", "quote": "SOL", "liquidity_usd": 2_000_000,
-        "vol24_usd": 1_000_000, "fee": 0.003, "age_minutes": 30,
-        "price": 0.001, "narrative": "green", "rug_risk": 0.10,
-    })
-    for key in ("holders", "holder_count", "top10_concentration",
-                "dev_holdings", "holder_addresses", "buyer_wallets",
-                "unique_wallets"):
+    out = p3.normalize_pair(
+        {
+            "base": "X",
+            "quote": "SOL",
+            "liquidity_usd": 2_000_000,
+            "vol24_usd": 1_000_000,
+            "fee": 0.003,
+            "age_minutes": 30,
+            "price": 0.001,
+            "narrative": "green",
+            "rug_risk": 0.10,
+        }
+    )
+    for key in (
+        "holders",
+        "holder_count",
+        "top10_concentration",
+        "dev_holdings",
+        "holder_addresses",
+        "buyer_wallets",
+        "unique_wallets",
+    ):
         assert key not in out, key
 
 
 def test_normalize_pair_does_not_split_non_list_wallet_fields():
     # A string must not be split into characters; a dict must not become a list.
-    out = p3.normalize_pair({
-        "base": "X", "quote": "SOL", "liquidity_usd": 2_000_000,
-        "vol24_usd": 1_000_000, "fee": 0.003, "age_minutes": 30,
-        "price": 0.001, "narrative": "green", "rug_risk": 0.10,
-        "holder_addresses": "0xdeadbeef", "buyer_wallets": {"0x1": 1},
-        "unique_wallets": "100", "holders": "250", "holder_count": "250",
-    })
+    out = p3.normalize_pair(
+        {
+            "base": "X",
+            "quote": "SOL",
+            "liquidity_usd": 2_000_000,
+            "vol24_usd": 1_000_000,
+            "fee": 0.003,
+            "age_minutes": 30,
+            "price": 0.001,
+            "narrative": "green",
+            "rug_risk": 0.10,
+            "holder_addresses": "0xdeadbeef",
+            "buyer_wallets": {"0x1": 1},
+            "unique_wallets": "100",
+            "holders": "250",
+            "holder_count": "250",
+        }
+    )
     assert "holder_addresses" not in out
     assert "buyer_wallets" not in out
     # counts must be numeric; a string is not a count and is not coerced
@@ -290,22 +354,38 @@ def test_normalize_pair_does_not_split_non_list_wallet_fields():
 
 
 def test_normalize_pair_omits_non_numeric_concentration_and_dev():
-    out = p3.normalize_pair({
-        "base": "X", "quote": "SOL", "liquidity_usd": 2_000_000,
-        "vol24_usd": 1_000_000, "fee": 0.003, "age_minutes": 30,
-        "price": 0.001, "holders": 250,
-        "top10_concentration": "18.5", "dev_holdings": "6.0",
-    })
+    out = p3.normalize_pair(
+        {
+            "base": "X",
+            "quote": "SOL",
+            "liquidity_usd": 2_000_000,
+            "vol24_usd": 1_000_000,
+            "fee": 0.003,
+            "age_minutes": 30,
+            "price": 0.001,
+            "holders": 250,
+            "top10_concentration": "18.5",
+            "dev_holdings": "6.0",
+        }
+    )
     assert "top10_concentration" not in out
     assert "dev_holdings" not in out
     assert out["holders"] == 250
 
-    bool_measurements = p3.normalize_pair({
-        "base": "X", "quote": "SOL", "liquidity_usd": 2_000_000,
-        "vol24_usd": 1_000_000, "fee": 0.003, "age_minutes": 30,
-        "price": 0.001, "holders": 250,
-        "top10_concentration": True, "dev_holdings": False,
-    })
+    bool_measurements = p3.normalize_pair(
+        {
+            "base": "X",
+            "quote": "SOL",
+            "liquidity_usd": 2_000_000,
+            "vol24_usd": 1_000_000,
+            "fee": 0.003,
+            "age_minutes": 30,
+            "price": 0.001,
+            "holders": 250,
+            "top10_concentration": True,
+            "dev_holdings": False,
+        }
+    )
     assert "top10_concentration" not in bool_measurements
     assert "dev_holdings" not in bool_measurements
     assert bool_measurements["holders"] == 250
@@ -322,9 +402,7 @@ def test_calibration_pool_is_the_frozen_13():
     pool = p3.simulated_candidates(seed=2)
     assert len(pool) == 13
     assert len({p["base"] for p in pool}) == 13
-    assert Counter(p["narrative"] for p in pool) == Counter(
-        {"green": 8, "red": 3, "": 2}
-    )
+    assert Counter(p["narrative"] for p in pool) == Counter({"green": 8, "red": 3, "": 2})
     assert p3.simulated_candidates(seed=2) == pool
 
 
@@ -374,9 +452,15 @@ def test_standdowns_log_their_reasons():
 def test_quality_screen_enforces_every_floor():
     voters = p3.build_voters()
     base = {
-        "base": "TEST", "quote": "SOL", "liquidity_usd": 1_000_000,
-        "vol24_usd": 1_000_000, "fee": 0.003, "age_minutes": 30,
-        "price": 0.001, "narrative": "green", "rug_risk": 0.10,
+        "base": "TEST",
+        "quote": "SOL",
+        "liquidity_usd": 1_000_000,
+        "vol24_usd": 1_000_000,
+        "fee": 0.003,
+        "age_minutes": 30,
+        "price": 0.001,
+        "narrative": "green",
+        "rug_risk": 0.10,
         "hidden_liquidity": False,
     }
     cases = [
@@ -438,22 +522,33 @@ def test_run_pair_respects_max_ticks(monkeypatch):
 
 
 def test_verbose_log_includes_live_and_sim_evidence():
-    live = [{
-        "pair": {"base": "LIVE1", "quote": "SOL", "age_minutes": 10, "price": 0.1},
-        "qualified": True, "reasons": [],
-        "rollup": {"consent": 7, "signals": 7, "combined_score": 0.42, "tag": ""},
-    }]
+    live = [
+        {
+            "pair": {"base": "LIVE1", "quote": "SOL", "age_minutes": 10, "price": 0.1},
+            "qualified": True,
+            "reasons": [],
+            "rollup": {"consent": 7, "signals": 7, "combined_score": 0.42, "tag": ""},
+        }
+    ]
     sim = [
         {
             "pair": {"base": "SIM1", "quote": "SOL", "age_minutes": 10, "price": 0.1},
-            "qualified": True, "reasons": [],
+            "qualified": True,
+            "reasons": [],
             "rollup": {"consent": 8, "signals": 8, "combined_score": 0.51, "tag": ""},
-            "entry": 0.1, "price": 0.103, "notional": 0.30, "size": 3.0, "pnl": 0.009,
-            "exit_reason": "TARGET_GAIN", "ticks": 5,
+            "entry": 0.1,
+            "price": 0.103,
+            "notional": 0.30,
+            "size": 3.0,
+            "pnl": 0.009,
+            "exit_reason": "TARGET_GAIN",
+            "ticks": 5,
         },
         {
             "pair": {"base": "BAD", "quote": "SOL", "age_minutes": 10, "price": 0.1},
-            "qualified": False, "reasons": ["thin_liquidity 1,000 < $50,000"], "rollup": {},
+            "qualified": False,
+            "reasons": ["thin_liquidity 1,000 < $50,000"],
+            "rollup": {},
         },
     ]
     flow = [
@@ -463,11 +558,24 @@ def test_verbose_log_includes_live_and_sim_evidence():
         {"t": "TRADE", "msg": "CLOSE SIM1 exit=TARGET_GAIN"},
     ]
     text = p3.format_verbose_log("2026-12-05T00:00:00Z", live, sim, flow)
-    for token in ("[POOL 1]", "[POOL 2]", "VERBOSE PER-VOTER", "OPERATIONAL EVENTS",
-                  "QUALIFIED VOTES", "STANDBY / NON-QUALIFIED", "PER-PAIR RESULTS (CLOSED)",
-                  "TARGET_GAIN", "LIVE1", "SIM1", "BAD", "consent=7/8", "consent=8/8",
-                  "WARN msg", "paper run only",
-                  "This run is observation only. No trades executed."):
+    for token in (
+        "[POOL 1]",
+        "[POOL 2]",
+        "VERBOSE PER-VOTER",
+        "OPERATIONAL EVENTS",
+        "QUALIFIED VOTES",
+        "STANDBY / NON-QUALIFIED",
+        "PER-PAIR RESULTS (CLOSED)",
+        "TARGET_GAIN",
+        "LIVE1",
+        "SIM1",
+        "BAD",
+        "consent=7/8",
+        "consent=8/8",
+        "WARN msg",
+        "paper run only",
+        "This run is observation only. No trades executed.",
+    ):
         assert token in text, token
 
 
@@ -508,13 +616,19 @@ def test_exit_triggers_target_stop_trailing_stall():
     reasons = [pos.tick(sim)["reason"] for _ in range(12)]
     assert reasons[-1] == "STALL"
 
+
 def _qualified_pair(**overrides):
     """A pair that passes quality with complete observed holder data."""
     pair = {
-        "base": "NOROW", "quote": "SOL",
-        "liquidity_usd": 2_000_000, "vol24_usd": 2_000_000,
-        "fee": 0.003, "age_minutes": 60, "price": 0.001,
-        "rug_risk": 0.10, "narrative": "green",
+        "base": "NOROW",
+        "quote": "SOL",
+        "liquidity_usd": 2_000_000,
+        "vol24_usd": 2_000_000,
+        "fee": 0.003,
+        "age_minutes": 60,
+        "price": 0.001,
+        "rug_risk": 0.10,
+        "narrative": "green",
         **p3._holder_fixture(500, 15, 5, 0, 0),
     }
     pair.update(overrides)
@@ -523,11 +637,16 @@ def _qualified_pair(**overrides):
 
 def test_normalize_pair_omits_missing_fee_age_rug_and_price():
     pair = {
-        "base": "X", "quote": "SOL",
-        "liquidity_usd": 1_000_000, "vol24_usd": 1_000_000,
-        "holders": 100, "top10_concentration": 10.0,
-        "dev_holdings": 1.0, "holder_addresses": ["0xaa"],
-        "buyer_wallets": ["0xbb"], "narrative": "green",
+        "base": "X",
+        "quote": "SOL",
+        "liquidity_usd": 1_000_000,
+        "vol24_usd": 1_000_000,
+        "holders": 100,
+        "top10_concentration": 10.0,
+        "dev_holdings": 1.0,
+        "holder_addresses": ["0xaa"],
+        "buyer_wallets": ["0xbb"],
+        "narrative": "green",
     }
     out = p3.normalize_pair(pair)
     for key in ("fee", "age_minutes", "rug_risk", "price"):
@@ -548,8 +667,7 @@ def test_normalize_pair_keeps_observed_fee_age_rug_and_price():
 
 def test_run_pair_stands_down_on_missing_fee_age_rug_price_or_volume():
     voters = p3.build_voters()
-    for key in ("fee", "age_minutes", "rug_risk", "price",
-                "liquidity_usd", "vol24_usd"):
+    for key in ("fee", "age_minutes", "rug_risk", "price", "liquidity_usd", "vol24_usd"):
         pair = _qualified_pair()
         pair.pop(key)
         result = p3.run_pair(pair, voters, sim_seed=1)
@@ -564,5 +682,4 @@ def test_run_pair_stands_down_when_holder_addresses_missing():
     pair.pop("unique_wallets")
     result = p3.run_pair(pair, p3.build_voters(), sim_seed=1)
     assert result["qualified"] is False
-    assert any("stand_down_holder_data_missing" in reason
-               for reason in result["reasons"])
+    assert any("stand_down_holder_data_missing" in reason for reason in result["reasons"])

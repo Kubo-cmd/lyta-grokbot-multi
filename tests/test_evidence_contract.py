@@ -1,4 +1,5 @@
 """Issue #9 — sourced evidence or abstain. Specified, not wired."""
+
 from __future__ import annotations
 
 from lyta_evidence_contract import (
@@ -83,5 +84,8 @@ def test_duplicate_enabled_agent_is_not_eligible() -> None:
 def test_no_agents_and_missing_mint_pool_and_future() -> None:
     assert evaluate_evidence_packet(_obs(), enabled_agents=()).reason == "no_agents"
     assert evaluate_evidence_packet(_obs(mint="", pool="")).reason == "missing_mint_or_pool"
-    assert evaluate_evidence_packet(_obs(observed_at_unix=2000, packet_now_unix=1000)).reason == "stale_or_future"
+    assert (
+        evaluate_evidence_packet(_obs(observed_at_unix=2000, packet_now_unix=1000)).reason
+        == "stale_or_future"
+    )
     assert evaluate_evidence_packet(_obs(fields={"synthetic": True})).reason == "forbidden_source"

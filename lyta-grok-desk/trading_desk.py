@@ -30,9 +30,18 @@ from datetime import datetime
 # Bot roster (12 trading bots; PAPER is the paper BTC/ETH agent, not one of the 12)
 # ---------------------------------------------------------------------------
 BOT_ROSTER = [
-    "SCOUT", "FILTER", "ANALYST", "CONVICTION",
-    "MOMENTUM", "SCALPER", "CONTRARIAN", "TREND",
-    "RESEARCHER", "PORTFOLIO", "EXECUTOR", "DEV_WATCH",
+    "SCOUT",
+    "FILTER",
+    "ANALYST",
+    "CONVICTION",
+    "MOMENTUM",
+    "SCALPER",
+    "CONTRARIAN",
+    "TREND",
+    "RESEARCHER",
+    "PORTFOLIO",
+    "EXECUTOR",
+    "DEV_WATCH",
 ]
 
 # ---------------------------------------------------------------------------
@@ -45,19 +54,21 @@ WALLET_IMPORT = False
 SIGNING = False
 TELEGRAM_ALERTS = False
 
+
 # State container
 # ---------------------------------------------------------------------------
 @dataclass
 class Position:
     asset: str
-    side: str           # "LONG" | "SHORT" | "PASS"
-    entry: float        # entry price / price at open
+    side: str  # "LONG" | "SHORT" | "PASS"
+    entry: float  # entry price / price at open
     exit: float | None = None
     pnl: float | None = None
     bots: int = 0
     entry_time: float = field(default_factory=time.time)
     exit_time: float | None = None
     notional: float = 0.0  # notional value of position
+
 
 @dataclass
 class DeskState:
@@ -75,9 +86,11 @@ class DeskState:
     tick_history: list[dict] = field(default_factory=list)
 
     # per-agent vote tally for the "12-bot consensus" dashboard row
-    agent_votes: dict[str, dict] = field(default_factory=lambda: {
-        b: {"buy": 0, "sell": 0, "pass": 0, "hold": 0, "stand_down": 0} for b in BOT_ROSTER
-    })
+    agent_votes: dict[str, dict] = field(
+        default_factory=lambda: {
+            b: {"buy": 0, "sell": 0, "pass": 0, "hold": 0, "stand_down": 0} for b in BOT_ROSTER
+        }
+    )
 
     # Trading cost tracking
     total_fees: float = 0.0
@@ -125,8 +138,16 @@ class TradingDesk:
         side_lower = side.lower()
         # Initialize or extend bot's vote dict
         if bot not in self.state.agent_votes:
-            self.state.agent_votes[bot] = {"buy": 0, "sell": 0, "pass": 0, "hold": 0, "stand_down": 0}
-        elif not all(k in self.state.agent_votes[bot] for k in ("buy", "sell", "pass", "hold", "stand_down")):
+            self.state.agent_votes[bot] = {
+                "buy": 0,
+                "sell": 0,
+                "pass": 0,
+                "hold": 0,
+                "stand_down": 0,
+            }
+        elif not all(
+            k in self.state.agent_votes[bot] for k in ("buy", "sell", "pass", "hold", "stand_down")
+        ):
             existing = self.state.agent_votes[bot]
             self.state.agent_votes[bot] = {
                 "buy": existing.get("buy", 0),
@@ -140,9 +161,7 @@ class TradingDesk:
             self.state.agent_votes[bot][side_lower] += 1
         # Update global vote results once (do not also call add_agent_vote)
         if side_lower in ("buy", "sell", "pass", "hold", "stand_down"):
-            self.state.vote_results[side_lower] = (
-                self.state.vote_results.get(side_lower, 0) + 1
-            )
+            self.state.vote_results[side_lower] = self.state.vote_results.get(side_lower, 0) + 1
         self.state.vote_results["total"] = (
             self.state.vote_results.get("buy", 0)
             + self.state.vote_results.get("sell", 0)
@@ -186,7 +205,9 @@ class TradingDesk:
     def add_agent_vote(self, bot_name: str, side: str) -> None:
         """Record an individual bot vote for the consensus dashboard."""
         if bot_name in self.state.agent_votes:
-            self.state.agent_votes[bot_name][side] = self.state.agent_votes[bot_name].get(side, 0) + 1
+            self.state.agent_votes[bot_name][side] = (
+                self.state.agent_votes[bot_name].get(side, 0) + 1
+            )
         self.state.vote_results["total"] += 1
         if side == "buy":
             self.state.vote_results["buy"] += 1
@@ -215,9 +236,11 @@ class TradingDesk:
         lines.append(f"  Sell legs:   {s.sell_legs}")
         lines.append(f"  Realized PnL: ${s.realized_pnl:+.4f}")
         lines.append(f"  Peak:        ${s.peak:.2f}")
-        lines.append(f"  Max DD:      {s.max_drawdown*100:.2f}%")
+        lines.append(f"  Max DD:      {s.max_drawdown * 100:.2f}%")
         lines.append(f"  Last update: {time.strftime('%H:%M:%S')}")
-        lines.append(f"  Total trades: {s.total_trades}  (fees ${s.total_fees:.4f} + slippage ${s.total_slippage:.4f} + gas ${s.total_gas:.4f} = ${s.total_fees+s.total_slippage+s.total_gas:.4f})")
+        lines.append(
+            f"  Total trades: {s.total_trades}  (fees ${s.total_fees:.4f} + slippage ${s.total_slippage:.4f} + gas ${s.total_gas:.4f} = ${s.total_fees + s.total_slippage + s.total_gas:.4f})"
+        )
         lines.append("")
         if show_bot_votes and s.vote_results["total"] > 0:
             lines.append("  ─────────────────────────────────────────────")
@@ -228,7 +251,9 @@ class TradingDesk:
                 lines.append(
                     f"    {bot:<12}  BUY={v['buy']:<3} SELL={v['sell']:<3} PASS={v['pass']:<3}"
                 )
-            lines.append(f"    {'TOTAL':<12}  BUY={s.vote_results.get('buy',0):<3} SELL={s.vote_results.get('sell',0):<3} PASS={s.vote_results.get('pass',0)}")
+            lines.append(
+                f"    {'TOTAL':<12}  BUY={s.vote_results.get('buy', 0):<3} SELL={s.vote_results.get('sell', 0):<3} PASS={s.vote_results.get('pass', 0)}"
+            )
             lines.append("")
 
         if s.positions:
@@ -252,7 +277,7 @@ class TradingDesk:
         """Return an HTML string with the overall desk summary."""
         s = self.state
         now = time.strftime("%H:%M:%S")
-        
+
         # Position rows
         pos_rows = ""
         for pos in s.positions:
@@ -265,24 +290,24 @@ class TradingDesk:
               <td>{pos.bots}/12</td>
               <td>{pnl_str}</td>
             </tr>"""
-        
+
         # P&L calculations
         _closed = [p for p in s.positions if p.pnl is not None]
         _win_rate = (sum(1 for p in _closed if p.pnl > 0) / len(_closed) * 100) if _closed else 0.0
         _expectancy = (sum(p.pnl for p in _closed) / len(_closed) * 100) if _closed else 0.0
         _drawdown = (s.max_drawdown * 100) if s.max_drawdown else 0.0
-        
+
         # Build tick rows (last 10 ticks)
         _tick_rows = ""
         for i, t in enumerate(reversed(s.tick_history[-10:])):
             _tick_rows += f"""
 <tr>
-  <td>{i + 1}</td><td>{t.get('symbol', t.get('asset', '?'))}</td>
-  <td>{t.get('signal', '—')}</td><td>{t.get('volume', t.get('vol', '—'))}</td>
-  <td>{t.get('rug_risk', t.get('rug', '—'))}</td><td>{t.get('liquidity', t.get('liq', '—'))}</td>
-  <td>{t.get('change24h', '—')}</td><td>{t.get('score', '—')}</td>
+  <td>{i + 1}</td><td>{t.get("symbol", t.get("asset", "?"))}</td>
+  <td>{t.get("signal", "—")}</td><td>{t.get("volume", t.get("vol", "—"))}</td>
+  <td>{t.get("rug_risk", t.get("rug", "—"))}</td><td>{t.get("liquidity", t.get("liq", "—"))}</td>
+  <td>{t.get("change24h", "—")}</td><td>{t.get("score", "—")}</td>
 </tr>"""
-        
+
         # Build agent rows
         agent_rows = ""
         for bot in BOT_ROSTER:
@@ -290,11 +315,11 @@ class TradingDesk:
             agent_rows += f"""
             <tr>
               <td>{bot}</td>
-              <td>{v['buy']}</td>
-              <td>{v['sell']}</td>
-              <td>{v['pass']}</td>
+              <td>{v["buy"]}</td>
+              <td>{v["sell"]}</td>
+              <td>{v["pass"]}</td>
             </tr>"""
-        
+
         html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -339,7 +364,7 @@ window.TELEGRAM_ALERTS = false;
   h1 {{
     font-size:1.25rem;
     margin-bottom:2px;
-    color:{(s.asset and '#f59e0b') or 'white'};
+    color:{(s.asset and "#f59e0b") or "white"};
   }}
   .sub {{ color:var(--muted); font-size:0.85rem; margin-bottom:14px; }}
   .grid {{
@@ -384,7 +409,7 @@ window.TELEGRAM_ALERTS = false;
       <div class="stat"><div class="label">Closed Ports</div><div class="value">{s.completed_positions}</div></div>
       <div class="stat"><div class="label">Sell Legs</div><div class="value">{s.sell_legs}</div></div>
       <div class="stat"><div class="label">Realized PnL</div><div class="value">{s.realized_pnl:+.4f} SOL</div></div>
-      <div class="stat"><div class="label">Votes Total</div><div class="value">{s.vote_results.get('total',0)}</div></div>
+      <div class="stat"><div class="label">Votes Total</div><div class="value">{s.vote_results.get("total", 0)}</div></div>
     </div>
     
     <!-- P&L Metrics -->
@@ -431,7 +456,7 @@ window.TELEGRAM_ALERTS = false;
   </div>
 </body>
 </html>"""
-        
+
         return html
 
     def to_dict(self) -> dict:
@@ -496,6 +521,7 @@ window.TELEGRAM_ALERTS = false;
             self.state.positions_count = updates["positions"]
         # Also write the JSON state file for web_dashboard.py to serve
         from pathlib import Path
+
         state_file = Path("trading_desk_state.json")
         try:
             current = json.loads(state_file.read_text()) if state_file.exists() else {}

@@ -204,7 +204,9 @@ def test_single_flight_waits_before_reentry():
 
 def test_single_flight_cooldown_is_respected():
     ticks = [
-        Snapshot(tick, 100.0, asks=(Offer(99.0, 1.0, f"a{tick}"),), bids=(Offer(100.0, 1.0, f"b{tick}"),))
+        Snapshot(
+            tick, 100.0, asks=(Offer(99.0, 1.0, f"a{tick}"),), bids=(Offer(100.0, 1.0, f"b{tick}"),)
+        )
         for tick in range(10)
     ]
     result = run_replay(ticks, FairValueMatcher(busy_ticks=2))
@@ -217,7 +219,9 @@ def test_single_flight_cooldown_is_respected():
 
 def test_external_busy_initial_state():
     ticks = [
-        Snapshot(tick, 100.0, asks=(Offer(99.0, 1.0, f"a{tick}"),), bids=(Offer(100.0, 1.0, f"b{tick}"),))
+        Snapshot(
+            tick, 100.0, asks=(Offer(99.0, 1.0, f"a{tick}"),), bids=(Offer(100.0, 1.0, f"b{tick}"),)
+        )
         for tick in range(10)
     ]
     result = run_replay(ticks, FairValueMatcher(external_busy_ticks=3, busy_ticks=2))
@@ -293,8 +297,18 @@ def test_load_replay_object_and_array_shapes(tmp_path: Path):
         "busy_ticks": 2,
         "min_edge_bps": 10,
         "ticks": [
-            {"tick": 0, "fair": 100.0, "bids": [{"price": 100.0}], "asks": [{"price": 99.0, "offer_id": "a0"}]},
-            {"tick": 1, "fair": 100.0, "bids": [{"price": 100.0}], "asks": [{"price": 99.0, "offer_id": "a1"}]},
+            {
+                "tick": 0,
+                "fair": 100.0,
+                "bids": [{"price": 100.0}],
+                "asks": [{"price": 99.0, "offer_id": "a0"}],
+            },
+            {
+                "tick": 1,
+                "fair": 100.0,
+                "bids": [{"price": 100.0}],
+                "asks": [{"price": 99.0, "offer_id": "a1"}],
+            },
         ],
     }
     obj_path = tmp_path / "replay.json"
@@ -306,7 +320,9 @@ def test_load_replay_object_and_array_shapes(tmp_path: Path):
     assert len(ticks) == 2
 
     array_path = tmp_path / "array.json"
-    array_path.write_text(json.dumps([{"tick": 0, "fair": 100.0, "asks": [{"price": 99.0}]}]), encoding="utf-8")
+    array_path.write_text(
+        json.dumps([{"tick": 0, "fair": 100.0, "asks": [{"price": 99.0}]}]), encoding="utf-8"
+    )
     ticks, matcher = load_replay(array_path)
     assert len(ticks) == 1
     assert matcher.busy_ticks == 0
@@ -330,7 +346,11 @@ def test_no_fair_and_invalid_fair_are_standdowns_not_fills():
     assert result.trades == 0
     assert result.standdowns[NO_FAIR] == 1
     assert result.standdowns[INVALID_FAIR] == 2
-    assert [decision.reason for decision in result.decisions] == [NO_FAIR, INVALID_FAIR, INVALID_FAIR]
+    assert [decision.reason for decision in result.decisions] == [
+        NO_FAIR,
+        INVALID_FAIR,
+        INVALID_FAIR,
+    ]
 
 
 def test_stale_fair_is_checked_before_bargain():

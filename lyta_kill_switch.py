@@ -7,6 +7,7 @@ Separate from lyta_realized_ledger.KillSwitch (in-memory, used by replay).
 
 This run is observation only. No trades executed.
 """
+
 from __future__ import annotations
 
 import json
@@ -39,7 +40,9 @@ class DurableKillSwitch:
 
     def _persist(self, state: str, reason: str) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        payload = json.dumps({"state": state, "reason": reason}, sort_keys=True, separators=(",", ":"))
+        payload = json.dumps(
+            {"state": state, "reason": reason}, sort_keys=True, separators=(",", ":")
+        )
         tmp = self.path.with_name(self.path.name + ".tmp")
         tmp.write_text(payload, encoding="utf-8")
         tmp.replace(self.path)

@@ -34,16 +34,18 @@ def _assert_no_proxy(augmented, *fields):
 
 
 def test_from_pair_preserves_observed_holder_and_wallet_fields():
-    augmented, market = RealMarketBuilder.from_pair(_pair(
-        holders=12,
-        holder_count=12,
-        top10_concentration=95.0,
-        dev_holdings=45.0,
-        unique_wallets=9,
-        age_minutes=120,
-        holder_addresses=["h1", "h2"],
-        buyer_wallets=["b1", "b2", "b3"],
-    ))
+    augmented, market = RealMarketBuilder.from_pair(
+        _pair(
+            holders=12,
+            holder_count=12,
+            top10_concentration=95.0,
+            dev_holdings=45.0,
+            unique_wallets=9,
+            age_minutes=120,
+            holder_addresses=["h1", "h2"],
+            buyer_wallets=["b1", "b2", "b3"],
+        )
+    )
 
     assert augmented["holders"] == 12
     assert augmented["holder_count"] == 12
@@ -62,17 +64,25 @@ def test_from_pair_preserves_observed_holder_and_wallet_fields():
     assert market.buyer_wallets == ["b1", "b2", "b3"]
 
     _assert_no_proxy(
-        augmented, "holders", "holder_count", "top10_concentration",
-        "dev_holdings", "unique_wallets", "age_minutes",
-        "holder_addresses", "buyer_wallets",
+        augmented,
+        "holders",
+        "holder_count",
+        "top10_concentration",
+        "dev_holdings",
+        "unique_wallets",
+        "age_minutes",
+        "holder_addresses",
+        "buyer_wallets",
     )
 
 
 def test_from_pair_derives_holders_from_addresses_and_unique_from_buyers():
-    augmented, market = RealMarketBuilder.from_pair(_pair(
-        holder_addresses=["a1", "a2", "a3"],
-        buyer_wallets=["b1", "b1", "b2"],
-    ))
+    augmented, market = RealMarketBuilder.from_pair(
+        _pair(
+            holder_addresses=["a1", "a2", "a3"],
+            buyer_wallets=["b1", "b1", "b2"],
+        )
+    )
 
     # Holder count is the observed address count; unique buyers is the count of
     # the observed buyer list. Both are derived from real data, not guesses.
@@ -85,8 +95,12 @@ def test_from_pair_derives_holders_from_addresses_and_unique_from_buyers():
     assert market.unique_wallets == 2
 
     _assert_no_proxy(
-        augmented, "holders", "holder_count", "unique_wallets",
-        "holder_addresses", "buyer_wallets",
+        augmented,
+        "holders",
+        "holder_count",
+        "unique_wallets",
+        "holder_addresses",
+        "buyer_wallets",
     )
     # Absent top10/dev/age must stay absent, not be labeled as proxies.
     assert "top10_concentration" not in augmented
@@ -98,11 +112,13 @@ def test_from_pair_derives_holders_from_addresses_and_unique_from_buyers():
 
 
 def test_from_pair_preserves_observed_unique_over_derived_buyer_count():
-    augmented, _ = RealMarketBuilder.from_pair(_pair(
-        holders=50,
-        buyer_wallets=["b1", "b2", "b3", "b4"],
-        unique_wallets=17,
-    ))
+    augmented, _ = RealMarketBuilder.from_pair(
+        _pair(
+            holders=50,
+            buyer_wallets=["b1", "b2", "b3", "b4"],
+            unique_wallets=17,
+        )
+    )
 
     # If both are observed, the reported unique count wins over a re-derivation.
     assert augmented["unique_wallets"] == 17
@@ -119,10 +135,12 @@ def test_from_pair_accepts_holder_count_alias_without_holders_key():
 
 
 def test_from_pair_preserves_empty_holder_and_buyer_lists_without_defaults():
-    augmented, market = RealMarketBuilder.from_pair(_pair(
-        holder_addresses=[],
-        buyer_wallets=[],
-    ))
+    augmented, market = RealMarketBuilder.from_pair(
+        _pair(
+            holder_addresses=[],
+            buyer_wallets=[],
+        )
+    )
 
     # Explicit empty lists are a data gap, not a fabricated default.
     assert augmented["holders"] == 0
@@ -134,8 +152,12 @@ def test_from_pair_preserves_empty_holder_and_buyer_lists_without_defaults():
     assert market.unique_wallets == 0
 
     _assert_no_proxy(
-        augmented, "holders", "holder_count", "unique_wallets",
-        "holder_addresses", "buyer_wallets",
+        augmented,
+        "holders",
+        "holder_count",
+        "unique_wallets",
+        "holder_addresses",
+        "buyer_wallets",
     )
     assert "top10_concentration" not in augmented
     assert "dev_holdings" not in augmented
@@ -152,8 +174,14 @@ def test_from_pair_omits_absent_holder_fields_without_synthesizing():
     # No holder/wallet data is fabricated: the keys are absent, the Market
     # fields are None, and nothing is labeled as a proxy.
     for field in (
-        "holders", "holder_count", "top10_concentration", "dev_holdings",
-        "age_minutes", "unique_wallets", "holder_addresses", "buyer_wallets",
+        "holders",
+        "holder_count",
+        "top10_concentration",
+        "dev_holdings",
+        "age_minutes",
+        "unique_wallets",
+        "holder_addresses",
+        "buyer_wallets",
     ):
         assert field not in augmented, (field, augmented)
 
@@ -161,8 +189,14 @@ def test_from_pair_omits_absent_holder_fields_without_synthesizing():
     # must stand down on this explicit data gap.
     assert "fee" not in augmented
     for field in (
-        "holders", "holder_count", "top10_concentration", "dev_holdings",
-        "age_minutes", "unique_wallets", "holder_addresses", "buyer_wallets",
+        "holders",
+        "holder_count",
+        "top10_concentration",
+        "dev_holdings",
+        "age_minutes",
+        "unique_wallets",
+        "holder_addresses",
+        "buyer_wallets",
     ):
         assert field not in augmented, (field, augmented)
 
@@ -176,15 +210,17 @@ def test_from_pair_omits_absent_holder_fields_without_synthesizing():
 
 
 def test_complete_holder_data_allows_entry():
-    _, market = RealMarketBuilder.from_pair(_pair(
-        holders=180,
-        holder_count=180,
-        top10_concentration=18.0,
-        dev_holdings=6.0,
-        unique_wallets=180,
-        buyer_wallets=[f"0x{i:040x}" for i in range(180)],
-        holder_addresses=[f"0x{i:040x}" for i in range(180)],
-    ))
+    _, market = RealMarketBuilder.from_pair(
+        _pair(
+            holders=180,
+            holder_count=180,
+            top10_concentration=18.0,
+            dev_holdings=6.0,
+            unique_wallets=180,
+            buyer_wallets=[f"0x{i:040x}" for i in range(180)],
+            holder_addresses=[f"0x{i:040x}" for i in range(180)],
+        )
+    )
 
     # Control for the stand-down tests: the same shape with observed data must
     # be eligible, so a None below is caused by the missing fields, not by the
@@ -250,9 +286,16 @@ def test_from_pair_omits_non_numeric_holder_data_without_crashing():
 
     augmented, market = RealMarketBuilder.from_pair(pair)
 
-    for key in ("holders", "holder_count", "top10_concentration", "dev_holdings",
-                "age_minutes", "unique_wallets", "buyer_wallets",
-                "holder_addresses"):
+    for key in (
+        "holders",
+        "holder_count",
+        "top10_concentration",
+        "dev_holdings",
+        "age_minutes",
+        "unique_wallets",
+        "buyer_wallets",
+        "holder_addresses",
+    ):
         assert key not in augmented, key
     assert market.holders is None
     assert market.unique_wallets is None

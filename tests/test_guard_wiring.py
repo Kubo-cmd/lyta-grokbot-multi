@@ -3,6 +3,7 @@
 These tests exercise the real ``check_spawn`` entry point in ``web_dashboard.py``
 so the wiring cannot drift from the policy engine.
 """
+
 from __future__ import annotations
 
 import sys
@@ -45,9 +46,7 @@ class SpawnGateTests(unittest.TestCase):
 
     def test_blocks_unmatched_command(self):
         # Fails closed: an unmatched command must not launch unattended.
-        allowed, _ = web_dashboard.check_spawn(
-            ["curl", "http://127.0.0.1:8080/api/state"]
-        )
+        allowed, _ = web_dashboard.check_spawn(["curl", "http://127.0.0.1:8080/api/state"])
         self.assertFalse(allowed)
 
     def test_blocks_when_policy_is_missing(self):

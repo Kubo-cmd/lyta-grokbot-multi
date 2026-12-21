@@ -68,9 +68,7 @@ class LaneSpec:
             stop_pct=float(risk.get("stop_pct", 0.20)),
             trailing_pct=float(risk.get("trailing_pct", 0.15)),
             trail_trigger_pct=float(risk.get("trail_trigger_pct", 0.10)),
-            take_profit_pct=(
-                None if take_profit is None else float(take_profit)
-            ),
+            take_profit_pct=(None if take_profit is None else float(take_profit)),
             max_hold_ticks=int(risk.get("max_hold_ticks", 160)),
             capital_usd=float(raw.get("capital_usd", 6.00)),
             paper_only=bool(raw.get("paper_only", True)),
@@ -91,13 +89,9 @@ class LaneSpec:
         if self.bots < 1:
             raise ValueError(f"lane {self.id!r}: bots must be >= 1")
         if not 1 <= self.consensus_min <= self.bots:
-            raise ValueError(
-                f"lane {self.id!r}: consensus_min must be between 1 and {self.bots}"
-            )
+            raise ValueError(f"lane {self.id!r}: consensus_min must be between 1 and {self.bots}")
         if not 0 < self.min_size <= self.max_size:
-            raise ValueError(
-                f"lane {self.id!r}: require 0 < min_size <= max_size"
-            )
+            raise ValueError(f"lane {self.id!r}: require 0 < min_size <= max_size")
         if not 0 < self.risk_pct <= 1:
             raise ValueError(f"lane {self.id!r}: risk_pct must be in (0, 1]")
         if self.leverage < 1:
@@ -107,9 +101,7 @@ class LaneSpec:
         if self.trailing_pct <= 0:
             raise ValueError(f"lane {self.id!r}: trailing_pct must be > 0")
         if self.take_profit_pct is not None and self.take_profit_pct <= 0:
-            raise ValueError(
-                f"lane {self.id!r}: take_profit_pct must be positive or null"
-            )
+            raise ValueError(f"lane {self.id!r}: take_profit_pct must be positive or null")
         if self.max_hold_ticks < 1:
             raise ValueError(f"lane {self.id!r}: max_hold_ticks must be >= 1")
         if self.capital_usd <= 0:

@@ -22,6 +22,7 @@ signal_from_volume() returns a derived signal and a single "present" tick.
 Wire the Grok-bot / coingecko outlier aggregator here to restore the real
 multi-bot consensus. Live events (Source 2) give real mint-trade signals.
 """
+
 import json
 import subprocess
 import urllib.parse
@@ -31,9 +32,9 @@ DEXSCREENER_BASE = "https://api.dexscreener.com/latest/dex"
 
 # === A3b paper knobs (unchanged from paper_run.py) ===
 CONSENSUS_MIN = 7
-SIGNAL_GATE = 0.35      # |signal| >= 0.35 qualifies for a trade
-BASE_CHANGE_BUY = 0.010 # +1.0% on BUY
-BASE_CHANGE_SELL = -0.010 # -1.0% on SELL
+SIGNAL_GATE = 0.35  # |signal| >= 0.35 qualifies for a trade
+BASE_CHANGE_BUY = 0.010  # +1.0% on BUY
+BASE_CHANGE_SELL = -0.010  # -1.0% on SELL
 PAPER_CAPITAL = 100.00
 ASSET = "GOBLIN"
 
@@ -43,9 +44,14 @@ ASSET = "GOBLIN"
 # --------------------------------------------------------------------------
 def fetch_pairs(query="pump", limit=20):
     cmd = [
-        "curl", "-s", "--max-time", "20",
-        "-H", "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
-        "-H", "Accept: application/json",
+        "curl",
+        "-s",
+        "--max-time",
+        "20",
+        "-H",
+        "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
+        "-H",
+        "Accept: application/json",
         f"{DEXSCREENER_BASE}/search?q={urllib.parse.quote(query)}&limit={limit}",
     ]
     out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
@@ -55,16 +61,18 @@ def fetch_pairs(query="pump", limit=20):
 def _parse_pairs(raw):
     out = []
     for p in raw.get("pairs", []):
-        out.append({
-            "chain": p.get("chainId"),
-            "dex": p.get("dexId"),
-            "pair_id": p.get("pairAddress"),
-            "base": p.get("baseToken", {}).get("symbol"),
-            "quote": p.get("quoteToken", {}).get("symbol"),
-            "price_usd": float(p.get("priceUsd") or 0.0),
-            "liquidity_usd": float(p.get("liquidity", {}).get("usd") or 0.0),
-            "vol24_usd": float((p.get("volume") or {}).get("h24") or 0.0),
-        })
+        out.append(
+            {
+                "chain": p.get("chainId"),
+                "dex": p.get("dexId"),
+                "pair_id": p.get("pairAddress"),
+                "base": p.get("baseToken", {}).get("symbol"),
+                "quote": p.get("quoteToken", {}).get("symbol"),
+                "price_usd": float(p.get("priceUsd") or 0.0),
+                "liquidity_usd": float(p.get("liquidity", {}).get("usd") or 0.0),
+                "vol24_usd": float((p.get("volume") or {}).get("h24") or 0.0),
+            }
+        )
     return sorted(out, key=lambda x: x["liquidity_usd"], reverse=True)
 
 
@@ -83,6 +91,7 @@ class PumpDevStream:
         import asyncio
 
         import websockets
+
         async with websockets.connect("wss://pumpdev.io/ws", ping_interval=None) as ws:
             await ws.send(json.dumps({"method": "subscribeNewToken"}))
             count = 0
@@ -95,6 +104,7 @@ class PumpDevStream:
 
     def listen(self):
         import asyncio
+
         try:
             asyncio.get_event_loop().run_until_complete(self._listen())
         except Exception as e:
@@ -107,8 +117,7 @@ class PumpDevStream:
 def signal_from_volume(pair):
     """Paper-only signal proxy. REPLACEMENT NOTICE applies; single tick."""
     if pair["liquidity_usd"] <= 0:
-        return {"signal": 0.0, "consensus": 0, "pair": pair,
-                "reason": "no_liquidity"}
+        return {"signal": 0.0, "consensus": 0, "pair": pair, "reason": "no_liquidity"}
     momentum = min(pair["vol24_usd"] / max(pair["liquidity_usd"], 1.0), 5.0)
     signal = round(max(-1.0, min(1.0, (momentum - 1.0) * 0.5)), 4)
     return {"signal": signal, "consensus": 1, "pair": pair}
@@ -121,16 +130,20 @@ def qualify(pair, verbose=True):
         reasons.append(f"signal_gate ({s['signal']:+.2f} < {SIGNAL_GATE})")
         s["gate_reasons"] = reasons
         if verbose:
-            print(f"    [STAND DOWN] {pair['dex']} {pair['base']}/{pair['quote']}"
-                  f" signal={s['signal']:+.3f} | {', '.join(reasons)}")
+            print(
+                f"    [STAND DOWN] {pair['dex']} {pair['base']}/{pair['quote']}"
+                f" signal={s['signal']:+.3f} | {', '.join(reasons)}"
+            )
         return s
     if s["consensus"] < CONSENSUS_MIN:
         reasons.append(f"consensus_min ({s['consensus']}/{CONSENSUS_MIN})")
         s["gate_reasons"] = reasons
         if verbose:
-            print(f"    [STAND DOWN] {pair['dex']} {pair['base']}/{pair['quote']}"
-                  f" signal={s['signal']:+.3f} consensus={s['consensus']}"
-                  f" | {', '.join(reasons)}")
+            print(
+                f"    [STAND DOWN] {pair['dex']} {pair['base']}/{pair['quote']}"
+                f" signal={s['signal']:+.3f} consensus={s['consensus']}"
+                f" | {', '.join(reasons)}"
+            )
         return s
     return s
 

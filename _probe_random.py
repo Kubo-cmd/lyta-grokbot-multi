@@ -19,14 +19,23 @@ def setup(seed):
         "trend_age": 0,
     }
 
+
 setup(42)
 m1 = pr.generate_market()
 s1 = pr.compute_signal(m1)
 v1 = {b: pr.run_bot(b, s1) for b in pr.BOT_NAMES}
 print("ONE-OFF")
-print(" market:", m1['symbol'], m1['trend'], round(m1['change24h'], 2), m1['score'],
-      round(m1['rug_risk'], 3), round(m1['liquidity'], 3), round(m1['volume'], 3))
-print(" signal:", round(s1['signal'], 3))
+print(
+    " market:",
+    m1["symbol"],
+    m1["trend"],
+    round(m1["change24h"], 2),
+    m1["score"],
+    round(m1["rug_risk"], 3),
+    round(m1["liquidity"], 3),
+    round(m1["volume"], 3),
+)
+print(" signal:", round(s1["signal"], 3))
 print(" votes:", v1)
 print(" random state:", pr.random.getstate()[1][0] if len(pr.random.getstate()[1]) else None)
 
@@ -36,9 +45,17 @@ import paper_tune_harness as H
 
 r = H._single_tick(42, verbose=True)
 print("HARNESS")
-print(" market:", r.get('symbol', '?'), r['trend'], r['change24h'], r['score'],
-      r['rug_risk'], r['liquidity'], r['volume'])
-print(" signal:", r['signal'])
-print(" votes:", {k: str(v) for k, v in r.items() if k.endswith('_votes')})
+print(
+    " market:",
+    r.get("symbol", "?"),
+    r["trend"],
+    r["change24h"],
+    r["score"],
+    r["rug_risk"],
+    r["liquidity"],
+    r["volume"],
+)
+print(" signal:", r["signal"])
+print(" votes:", {k: str(v) for k, v in r.items() if k.endswith("_votes")})
 with contextlib.suppress(Exception):
-    print(" state:", r.get('state', '?'))
+    print(" state:", r.get("state", "?"))

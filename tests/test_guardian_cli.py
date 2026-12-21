@@ -4,6 +4,7 @@ The unit tests cover the Guardian API; these cover the actual subprocess flags
 (--live refusal, --no-journal, and parent-directory journal creation) so the
 manual smokes stay regressions.
 """
+
 from __future__ import annotations
 
 import json
@@ -33,7 +34,9 @@ def _clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     return env
 
 
-def _run_cli(args: list[str], tmp_path: Path, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+def _run_cli(
+    args: list[str], tmp_path: Path, extra_env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     """Run the guardian CLI and remove any results JSON it writes into the repo."""
     before = {p.name for p in ARTIFACTS.glob("pumpfun_guardian_results_*.json")}
     try:
@@ -87,7 +90,9 @@ def test_cli_journal_creates_parent_directories(tmp_path: Path) -> None:
     assert len(lines) >= 3
     assert len({line["run_id"] for line in lines}) == 1
     assert all(line["event"] == "guardian_decision" for line in lines)
-    assert all({"verdict", "reasons", "dev_holdings", "dev_wallet_exit"} <= set(line) for line in lines)
+    assert all(
+        {"verdict", "reasons", "dev_holdings", "dev_wallet_exit"} <= set(line) for line in lines
+    )
     assert all(line["paper_only"] is True for line in lines)
     assert all(line["live_mode"] is False for line in lines)
     assert all(

@@ -146,19 +146,13 @@ class Lane(Protocol):
 
     def decide(self, snap: Snapshot) -> Decision: ...
 
-    def size_position(
-        self, snap: Snapshot, equity: float
-    ) -> SizePlan | None: ...
+    def size_position(self, snap: Snapshot, equity: float) -> SizePlan | None: ...
 
-    def manage(
-        self, position: Position, snap: Snapshot
-    ) -> tuple[float, str] | None: ...
+    def manage(self, position: Position, snap: Snapshot) -> tuple[float, str] | None: ...
 
     def exit_price(self, snap: Snapshot, position: Position) -> float: ...
 
-    def gross_pnl(
-        self, position: Position, snap: Snapshot, exit_price: float
-    ) -> float: ...
+    def gross_pnl(self, position: Position, snap: Snapshot, exit_price: float) -> float: ...
 
 
 class PaperEngine:
@@ -196,9 +190,7 @@ class PaperEngine:
             print(message)
 
     def _log_standdown(self, snap: Snapshot, reason: str, decision: Decision) -> None:
-        vote_text = "; ".join(
-            f"{vote.name}={vote.action}" for vote in decision.votes
-        )
+        vote_text = "; ".join(f"{vote.name}={vote.action}" for vote in decision.votes)
         self._log(
             f"STAND_DOWN tick={snap.tick} symbol={snap.symbol} "
             f"reason={reason} counts={decision.counts} votes=[{vote_text}]"

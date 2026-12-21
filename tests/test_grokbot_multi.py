@@ -59,7 +59,8 @@ class TestVoteBinding:
         for bot in bots:
             orig = bot.decide
             bot.decide = lambda survivor, _orig=orig: (
-                seen.append(survivor), _orig(survivor),
+                seen.append(survivor),
+                _orig(survivor),
             )[1]
 
         votes = gbm.build_votes(bots, pair)
@@ -72,7 +73,8 @@ class TestVoteBinding:
         pair = dict(STRONG)
         bought = []
         monkeypatch.setattr(
-            gbm, "paper_buy",
+            gbm,
+            "paper_buy",
             lambda state, survivor, name, voters=(): (bought.append(survivor), True)[1],
         )
         state = gbm.DeskState(equity=100.0)
@@ -102,14 +104,8 @@ class TestVoteBinding:
         monkeypatch.setattr(gbm, "paper_buy", fake_buy)
         state = gbm.DeskState(equity=100.0)
         bots = _bots()
-        votes = {
-            b.name: gbm.Signal(name=b.name, kind="buy", score=1.0)
-            for b in bots[:7]
-        }
-        votes.update({
-            b.name: gbm.Signal(name=b.name, kind="pass", score=0.0)
-            for b in bots[7:]
-        })
+        votes = {b.name: gbm.Signal(name=b.name, kind="buy", score=1.0) for b in bots[:7]}
+        votes.update({b.name: gbm.Signal(name=b.name, kind="pass", score=0.0) for b in bots[7:]})
 
         acted = gbm.execute_buys(state, pair, bots, votes)
 
@@ -222,8 +218,12 @@ class TestAccounting:
         # 90.0 cash because the 10.0 entry was already deducted at buy time.
         state = gbm.DeskState(equity=90.0)
         state.open_positions["X"] = gbm.Position(
-            symbol="X", entry_price=1.0, size=10.0, high_water=1.0,
-            entry_time="2026-01-01T00:00:00Z", bot="SCOUT",
+            symbol="X",
+            entry_price=1.0,
+            size=10.0,
+            high_water=1.0,
+            entry_time="2026-01-01T00:00:00Z",
+            bot="SCOUT",
         )
         monkeypatch.setattr(gbm, "realistic_price_move", lambda **_kw: 0.10)
         monkeypatch.setattr(gbm.random, "uniform", lambda a, b: 0.0)
@@ -246,8 +246,12 @@ class TestAccounting:
         # 90.0 cash because the 10.0 entry was already deducted at buy time.
         state = gbm.DeskState(equity=90.0)
         state.open_positions["X"] = gbm.Position(
-            symbol="X", entry_price=1.0, size=10.0, high_water=1.0,
-            entry_time="2026-01-01T00:00:00Z", bot="EXECUTOR",  # -4% hard stop
+            symbol="X",
+            entry_price=1.0,
+            size=10.0,
+            high_water=1.0,
+            entry_time="2026-01-01T00:00:00Z",
+            bot="EXECUTOR",  # -4% hard stop
         )
         monkeypatch.setattr(gbm, "realistic_price_move", lambda **_kw: -0.20)
         monkeypatch.setattr(gbm.random, "uniform", lambda a, b: 0.0)
@@ -264,6 +268,7 @@ class TestRunLoop:
     def test_default_steps_is_80_not_the_old_18(self):
         """The default was 18 steps; 80 gives a usable 35-55% band sample."""
         import inspect
+
         default = inspect.signature(gbm.run_autonomous_grok_bots).parameters["steps"].default
         assert default == 80
 
@@ -280,9 +285,11 @@ class TestRunLoop:
 
         observed = []
         monkeypatch.setattr(
-            gbm, "paper_buy",
+            gbm,
+            "paper_buy",
             lambda state, survivor, name, voters=(): (
-                observed.append(survivor["symbol"]), True,
+                observed.append(survivor["symbol"]),
+                True,
             )[1],
         )
 
@@ -328,13 +335,16 @@ class TestGateKnobs:
     def test_apply_a3b_gate_respects_signal_gate(self):
         mod = self._core()
         pair = {
-            "symbol": "STRONG", "is_pump": True, "price_change_m5": 12.0,
-            "buys_m5": 18, "liquidity": 2400.0, "rug_risk": 0.10,
-            "volume_5m": 1600.0, "price": 0.000123,
+            "symbol": "STRONG",
+            "is_pump": True,
+            "price_change_m5": 12.0,
+            "buys_m5": 18,
+            "liquidity": 2400.0,
+            "rug_risk": 0.10,
+            "volume_5m": 1600.0,
+            "price": 0.000123,
         }
-        votes = [
-            mod.Signal(name=f"B{i}", kind="buy", score=1.0) for i in range(8)
-        ] + [
+        votes = [mod.Signal(name=f"B{i}", kind="buy", score=1.0) for i in range(8)] + [
             mod.Signal(name=f"P{i}", kind="pass", score=0.0) for i in range(4)
         ]
         loose = mod.apply_a3b_gate(pair, votes, consensus_min=7, signal_gate=0.35)
@@ -346,32 +356,31 @@ class TestGateKnobs:
 
     def test_apply_a3b_gate_vote_floor_is_the_binding_component(self):
         mod = self._core()
-        pair = {"symbol": "STRONG", "is_pump": True, "price_change_m5": 12.0,
-                "liquidity": 2400.0, "rug_risk": 0.10, "price": 0.000123}
-        votes = [
-            mod.Signal(name=f"B{i}", kind="buy", score=1.0) for i in range(5)
-        ]
+        pair = {
+            "symbol": "STRONG",
+            "is_pump": True,
+            "price_change_m5": 12.0,
+            "liquidity": 2400.0,
+            "rug_risk": 0.10,
+            "price": 0.000123,
+        }
+        votes = [mod.Signal(name=f"B{i}", kind="buy", score=1.0) for i in range(5)]
         five = mod.apply_a3b_gate(pair, votes, consensus_min=5, signal_gate=0.35)
-        four = mod.apply_a3b_gate(
-            pair, votes[:4], consensus_min=5, signal_gate=0.35
-        )
+        four = mod.apply_a3b_gate(pair, votes[:4], consensus_min=5, signal_gate=0.35)
         assert five["consent"] == 5 and five["qualified"] is True
         assert four["consent"] == 4 and four["qualified"] is False
 
     def test_paper_desk_signal_gate_kwarg_is_binding(self):
         mod = self._core()
         desk = mod.PaperDesk(
-            name="KnobTest", capital=100.0, min_equity=25.0,
-            consensus_min=7, signal_gate=0.70,
+            name="KnobTest",
+            capital=100.0,
+            min_equity=25.0,
+            consensus_min=7,
+            signal_gate=0.70,
         )
-        votes = {
-            f"B{i}": mod.Signal(name=f"B{i}", kind="buy", score=1.0)
-            for i in range(8)
-        }
-        votes.update({
-            f"P{i}": mod.Signal(name=f"P{i}", kind="pass", score=0.0)
-            for i in range(4)
-        })
+        votes = {f"B{i}": mod.Signal(name=f"B{i}", kind="buy", score=1.0) for i in range(8)}
+        votes.update({f"P{i}": mod.Signal(name=f"P{i}", kind="pass", score=0.0) for i in range(4)})
         result = desk.run_tick(
             {"symbol": "STRONG"},
             vote_fn=lambda pair: votes,

@@ -4,6 +4,7 @@
 Zero-burn: no network, no live orders, no Grok-bot calls.
 Run: python3 tests/test_budget_ledger.py
 """
+
 from __future__ import annotations
 
 import sys
@@ -43,7 +44,10 @@ def main() -> int:
     check("within -> compounding", within["verdict"] == "compounding")
     check("within latency_ok", within["latency_ok"] is True)
     lat = eb(0.200, 0, 0.498)
-    check("latency 0.200s -> stand-down", lat["verdict"] == "stand-down" and lat["latency_ok"] is False)
+    check(
+        "latency 0.200s -> stand-down",
+        lat["verdict"] == "stand-down" and lat["latency_ok"] is False,
+    )
     cost = eb(0.00004, 7000, -0.1)
     check("cost+pnl over -> stand-down", cost["verdict"] == "stand-down")
     check("cost_ok False", cost["cost_ok"] is False)

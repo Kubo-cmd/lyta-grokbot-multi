@@ -25,6 +25,7 @@ Usage:
     grokbot_scorer.set_grok_token("<your-grok-bot-token>")   # secure-vault only
     score = grokbot_scorer.GROK_BOT_SCORE(token, pair)       # None == STAND_DOWN
 """
+
 from __future__ import annotations
 
 import json as _json
@@ -97,7 +98,7 @@ def _remote_call(token: str, pair: dict[str, Any], kind: str) -> Any | None:
 
 # --- Grok-Bot committee scores (openbot + grok desk, paper-only) ---
 _grok_score = None  # type: Optional[float]
-_grok_risk = None   # type: Optional[str]
+_grok_risk = None  # type: Optional[str]
 
 
 def set_grok_committee_score(score: float | None, risk: str | None) -> None:
@@ -140,7 +141,4 @@ def GROK_BOT_RISK(token: str, pair: dict[str, Any]) -> str | None:
 if __name__ == "__main__":
     # Stand-down path verified: no token -> None, no network, exit 0.
     _score = GROK_BOT_SCORE("", {"base": "GOBLIN"})
-    print(
-        f"[grokbot_scorer] verified: no token -> score={_score!r}, "
-        f"configured={is_configured()}"
-    )
+    print(f"[grokbot_scorer] verified: no token -> score={_score!r}, configured={is_configured()}")

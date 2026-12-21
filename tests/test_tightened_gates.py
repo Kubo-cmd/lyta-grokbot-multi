@@ -22,15 +22,15 @@ def test_paper_desk_simulator_tightened_constants():
 
 def test_paper_toml_tightened_keys():
     src = _read("lyta-grok-desk/paper.toml")
-    assert "consensus_bar = { type = \"integer\", default = 7, min = 7, max = 12 }" in src
-    assert "stop_loss_pct = { type = \"percentage\", default = 35, min = 35, max = 50 }" in src
-    assert "take_profit_pct = { type = \"percentage\", default = 50, min = 50, max = 100 }" in src
-    assert "min_liquidity_usd = { type = \"integer\", default = 50000, min = 50000 }" in src
-    assert "max_h1_pump_pct = { type = \"integer\", default = 100, min = 50, max = 100 }" in src
-    assert "max_leverage = { type = \"integer\", default = 5, min = 1, max = 5 }" in src
-    assert "desk_risk_pct = { type = \"percentage\", default = 3, min = 1, max = 3 }" in src
-    assert "risk_per_trade = { type = \"percentage\", default = 3, min = 1, max = 3 }" in src
-    assert "paper_only = { type = \"boolean\", default = true }" in src
+    assert 'consensus_bar = { type = "integer", default = 7, min = 7, max = 12 }' in src
+    assert 'stop_loss_pct = { type = "percentage", default = 35, min = 35, max = 50 }' in src
+    assert 'take_profit_pct = { type = "percentage", default = 50, min = 50, max = 100 }' in src
+    assert 'min_liquidity_usd = { type = "integer", default = 50000, min = 50000 }' in src
+    assert 'max_h1_pump_pct = { type = "integer", default = 100, min = 50, max = 100 }' in src
+    assert 'max_leverage = { type = "integer", default = 5, min = 1, max = 5 }' in src
+    assert 'desk_risk_pct = { type = "percentage", default = 3, min = 1, max = 3 }' in src
+    assert 'risk_per_trade = { type = "percentage", default = 3, min = 1, max = 3 }' in src
+    assert 'paper_only = { type = "boolean", default = true }' in src
 
 
 def test_index_ts_consensus_bar_locked():
