@@ -292,3 +292,27 @@ The balance snapshots are monotone, but one itemized trade and three snapshots a
 **Repo update:** new `research/notes/2026-12-20-oleksa-trader-gift-bot-claim.md`, notes index row, LEARNINGS §14, GET_STARTED bullet, and `tests/test_oleksa_trader_note_discoverability.py` (3 tests). No paper code, threshold, freeze-lock, or x20 change.
 
 **Verification:** new tests pass; full `make tests` **405 passed** (399 + 6 new tests across the two 2026-12-20 notes). `git diff --check` clean. Committed on `phase2-paper` and pushed after the suite was green.
+
+## 15. `paper_ledger.py` — paper-only fill reconciliation and claim arithmetic (2026-12-21)
+
+**What it is:** a small pure-Python helper (`paper_ledger.py`) plus `tests/test_paper_ledger.py` (8 tests). It adds no trading logic, no network calls, no wallets, and no changes to the paper desk, consensus, exits, or freeze lock. It gives the repo a reusable way to reconcile paper fills against a reported balance and to mechanically check the arithmetic in a claim post.
+
+**What it provides:**
+- `Fill(ts, symbol, side, qty, price, fee, slippage, note)` and `fill_cash_flow()` — a buy is negative cash (`qty × price + fee + slippage`); a sell is positive (`qty × price − fee − slippage`).
+- `reconstruct(start_balance, fills)` — rebuilds a cash balance from ordered fills using exact `Decimal` arithmetic, so the OSTR example does not suffer binary-float drift.
+- `partial_exit(original_notional, fraction, multiple, fee)` — splits a position into sold basis, gross/net proceeds, gross profit, and remaining basis. It is claim arithmetic, not a fill.
+- `claim_counts(trades, wins, losses, checks=None, rejected=None)` — requires `wins + losses == trades`, and if both are supplied requires `checks - rejected == trades`. It returns win/loss rates.
+- `claim_ratio(start_balance, end_balance)` — returns the multiple and percentage return.
+
+**Fixtures checked:**
+- **Lumix OSTR:** buy `124.13` at `1.0`, sell `124.13` at `18.0` with `44.46` fee; `reconstruct(303.33, ...)` returns exactly `2369.08`. This matches the post’s `$303.33 → $2,369.08` path.
+- **OLEKSA Fireball:** `partial_exit(24, 0.30, 2.3)` returns sold basis `7.20`, gross/net proceeds `16.56`, gross profit `9.36`, remaining basis `16.80`. The cash-only ledger `$40 − $24 + $16.56 = $32.56`; the post’s `$143.82` also includes a mark on the remaining position, so the helper does not claim that full balance.
+- **Counts:** `17/16/1` with `23,278 − 23,261 = 17`; `14/12/2`; win rates `16/17` and `12/14`.
+- **Ratios:** `4,481.15 / 50 = 89.623×` (`+8,862.30%`) and `1,186.42 / 40 = 29.6605×` (`+2,866.05%`).
+- **Negative cases:** `16` wins + `2` losses for `17` trades raises; `23,278 − 23,262 != 17` raises; a bad `Fill` side raises.
+
+**Why this is the right addition:** both posts are self-reported anecdotes with only one or two itemized trades. A fill ledger is the difference between “the story balances” and “the fills reconcile.” This helper does not adopt either strategy; it gives the repo a reusable audit fixture for the next viral claim. It also makes the missing ledger explicit: a claim with no fills still fails a reconciliation, and a claim with checks/rejections still has to add up.
+
+**Repo update:** new `paper_ledger.py`, new `tests/test_paper_ledger.py`, and this LEARNINGS §15. No paper code, threshold, freeze-lock, or x20 change.
+
+**Verification:** `tests/test_paper_ledger.py` → **8 passed**; full `make tests` → **413 passed in 2.09s**; `git diff --check` clean. Committed on `phase2-paper` and pushed after the suite was green.
