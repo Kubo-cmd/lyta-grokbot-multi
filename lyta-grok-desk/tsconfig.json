@@ -39,6 +39,7 @@
     "paper-settings.d.ts",
     "consensus.ts",
     "consensus.test.ts",
+    "kill_switch_probe.ts",
     "index.ts"
   ],
   "exclude": [

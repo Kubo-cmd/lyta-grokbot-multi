@@ -21,8 +21,8 @@ MODULES = (
     "lyta_go_live_gate.py",
     "lyta_identity_consensus.py",
     "lyta_evidence_contract.py",
-    "lyta_mint_safety.py",
-    "lyta_kill_switch.py",
+    "mint_safety.py",
+    "kill_switch.py",
     "lyta_loss_budget.py",
 )
 FLOOR = 80.0
