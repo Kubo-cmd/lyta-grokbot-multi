@@ -58,6 +58,8 @@ import time
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from kill_switch import EntriesHalted, KillSwitch
+
 # ── Paper Observer config v3 (the "bet") ──────────────────────────────────────
 # All values below are DEFAULTS. They can be overridden via CLI flags or
 # a JSON config file. The opt-in perimeters (v3.1 improvements) are
@@ -929,7 +931,11 @@ def bot_vote(bot: str, m: Market) -> tuple[str, float]:
 
 
 def run_paper_desk(
-    collateral: float = 6.0, asset: str = "GOBLIN", verbose: bool = True, test_iterations: int = 100
+    collateral: float = 6.0,
+    asset: str = "GOBLIN",
+    verbose: bool = True,
+    test_iterations: int = 100,
+    kill_switch: KillSwitch | None = None,
 ):
     """Continuously screen and either buy or skip (Paper Observer v3).
 
@@ -941,6 +947,11 @@ def run_paper_desk(
     """
     # Local references to the live config dict (updated by apply_config/sync)
     c = config
+
+    # Kill switch (#5): fail-closed, latching. Missing/corrupt state is
+    # HALTED; entries require an explicit manual arm. Exits are never gated.
+    switch = kill_switch if kill_switch is not None else KillSwitch()
+    last_halt_reason = None
 
     # Test mode support
     iteration = 0
@@ -972,6 +983,8 @@ def run_paper_desk(
     entry_price = None
     last_update = time.time()
     elapsed_seconds = 0.0
+    _ks = switch.read()
+    print(f"[KILL SWITCH] {_ks.state.value} — {_ks.reason} (sequence {_ks.sequence})")
     position_elapsed = 0.0
     staggered_exits = 0
     # Stateful path only for staggered exits; default runs keep the previous
@@ -1011,6 +1024,22 @@ def run_paper_desk(
 
         # ── Paper Observer decision ──
         signal = paper_observer_enter(market)
+
+        if signal is not None and position is None:
+            # ── KILL SWITCH ── re-read state immediately before entry, so a
+            # trip landing mid-run blocks this signal, not just the next run.
+            try:
+                switch.assert_allowed("entry")
+                last_halt_reason = None
+            except EntriesHalted as halted:
+                if halted.state.reason != last_halt_reason:
+                    print(f"[STAND DOWN] Kill switch HALTED: {halted.state.reason}", flush=True)
+                    print(
+                        "  Re-arm manually: python3 kill_switch.py arm --reason '<why>' --by <you>",
+                        flush=True,
+                    )
+                    last_halt_reason = halted.state.reason
+                signal = None
 
         if signal is not None and position is None:
             # ── BUY ──

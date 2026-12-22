@@ -1,14 +1,32 @@
 """Test suite for paper_desk_simulator.py — verifier of the simulator and the
 2026-11-07 regression fixes (trailing exit bug, market simulation stability)."""
 
+import atexit
+import io
 import os
+import shutil
 import sys
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import paper_desk_simulator as pds
+from kill_switch import KillSwitch
+
+_TMPDIR = tempfile.mkdtemp(prefix="lyta-paper-kill-")
+atexit.register(shutil.rmtree, _TMPDIR, ignore_errors=True)
+
+
+def armed_switch():
+    """A per-test armed kill switch for the fail-closed paper desk."""
+    path = Path(_TMPDIR) / "kill_switch.json"
+    path.unlink(missing_ok=True)
+    switch = KillSwitch(path)
+    switch.arm(reason="test", updated_by="kubo")
+    return switch
 
 
 class _Market:
@@ -203,7 +221,6 @@ class TestRunLoopStaggeredExit(unittest.TestCase):
 
         prices = [100.0, 150.0, 200.0, 250.0, 80.0]
         markets = iter([_Market(price) for price in prices])
-        import io
         from contextlib import redirect_stdout
 
         def fake_enter(market):
@@ -230,7 +247,12 @@ class TestRunLoopStaggeredExit(unittest.TestCase):
         ):
             buf = io.StringIO()
             with redirect_stdout(buf):
-                pds.run_paper_desk(collateral=6.0, verbose=True, test_iterations=len(prices))
+                pds.run_paper_desk(
+                    collateral=6.0,
+                    verbose=True,
+                    test_iterations=len(prices),
+                    kill_switch=armed_switch(),
+                )
 
         output = buf.getvalue()
         self.assertIn("Partial exit: staggered exit @1.5x (50%) | remaining=0.50", output)
@@ -265,7 +287,6 @@ class TestStaggeredRealPath(unittest.TestCase):
 
     def test_real_loop_fires_partial_with_ladder_path(self):
         import contextlib
-        import io
         import random
         from unittest import mock
 
@@ -298,7 +319,12 @@ class TestStaggeredRealPath(unittest.TestCase):
             mock.patch.object(pds, "paper_observer_enter", fake_enter),
             contextlib.redirect_stdout(out),
         ):
-            pds.run_paper_desk(collateral=6.0, verbose=True, test_iterations=500)
+            pds.run_paper_desk(
+                collateral=6.0,
+                verbose=True,
+                test_iterations=500,
+                kill_switch=armed_switch(),
+            )
 
         output = out.getvalue()
         self.assertIn("Partial exit: staggered exit @1.5x", output)
