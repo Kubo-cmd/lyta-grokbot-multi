@@ -51,6 +51,21 @@ def test_loaded_spec_matches_lane_json():
     assert spec.consensus_min == 7
 
 
+def test_spec_defaults_match_adopted_lane(tmp_path):
+    from papercore.spec import load_lane
+
+    lane = _lane()
+    lane["risk"] = {}  # exercise the loader defaults, not the file values
+    p = tmp_path / "lane.json"
+    p.write_text(json.dumps(lane), encoding="utf-8")
+    spec = load_lane(p)
+    # Defaults must mirror the adopted lane (2026-12-22/23), so a lane that
+    # omits risk keys cannot silently fall back to −20% / 15% / 10%.
+    assert spec.stop_pct == 0.10
+    assert spec.trailing_pct == 0.02
+    assert spec.trail_trigger_pct == 0.02
+
+
 def test_scanner_order_executor_stays_none():
     import live_memecoins_scan as scan_mod
 
