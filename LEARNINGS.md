@@ -335,3 +335,30 @@ The balance snapshots are monotone, but one itemized trade and three snapshots a
 **Why this is the right addition:** `run_paper.py` already ran all four lanes ad hoc; the router makes the multi-vs-single decision an explicit, tested interface with a hard paper-only boundary, so the strict single-lane variants (memecoins-only, etc.) are one flag away and the roll-up can't silently mix a live lane into a paper run.
 
 **Verification:** `tests/test_router.py` → **15 passed**; full `make tests` → **474 passed in 0.82s** (459 prior + 15 new); `git diff --check` clean. Committed on `phase2-paper` and pushed after the suite was green.
+
+
+## 17. memecoins lane: 8-seed × 1000-iteration expectancy + exit variants (2026-12-22)
+
+**What it is:** a measurement, not a change. Ran the existing memecoins lane at 1000 iterations across 8 seeds (7, 13, 21, 33, 44, 58, 71, 96) and re-ran it with the exit layer varied in memory (no file edits) to test whether the baseline's negative P&L is structural. Paper-only throughout: no orders, no wallets, no burns.
+
+**Baseline (`lane.json` as committed: TP 8% / stop 20%):**
+- 323 trades, 265 wins / 58 losses, **82.0% win rate**, total realized **−$3.2595**, only **2/8 seeds positive**.
+- Per trade: avg win ≈ **+$0.062**, avg loss ≈ **−$0.34** (a loss ≈ 5.5× a win).
+- The 160-iteration reads were too noisy (4–18 wins per run); 1000 iterations are needed for a stable read.
+
+**Exit variants (same 8 seeds, 1000 iterations each):**
+
+| variant | trades | wins/losses | win rate | total P&L | seeds positive |
+|---|---|---|---|---|---|
+| baseline 8%/20% | 323 | 265/58 | 82.0% | −3.2595 | 2/8 |
+| TP20%/stop10% | 190 | 120/70 | 63.2% | +1.6107 | 5/8 |
+| TP15%/stop15% | 219 | 160/59 | 73.1% | +0.8486 | 4/8 |
+| TP12%/stop12% | 254 | 191/63 | 75.2% | +0.7451 | 3/8 |
+
+**Diagnosis:** the baseline has a high win rate but a skewed payoff — an 8% TP against a 20% stop plus 2% round-trip fees makes a loss roughly 3.3× a gross win, so even 82% WR is negative expectancy. Tightening the stop or raising the TP flips the sign in every variant; the best read is TP20%/stop10% (+$1.61, 5/8 seeds). Variance is still large (per-seed swings of ±$2), so this is a directional result, not a proven edge.
+
+**Caveats:** this is a synthetic simulation, not live data. No screening gates, consensus, freeze lock, or sizing changed. The 35–55% band does not appear to be this lane's trade win rate (measured 63–82%); if it is meant as trade win rate, the exit/sizing review is the fix — not loosening the 8 `SCREEN_A_GATES`.
+
+**Recommendation:** keep paper-only. Next step is a confirmation run at 3000 iterations × 10 seeds with TP20%/stop10%; only if expectancy stays positive should `lanes/memecoins/lane.json` be edited. Do not adopt on one 8-seed read.
+
+**Verification:** numbers produced by `run_lane` directly (1000 iters × 8 seeds, plus the four variants); no code or config changed by this entry; `make tests` still 511 passed. Committed on `phase2-paper` and pushed after the suite was green.
