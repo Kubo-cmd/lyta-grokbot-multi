@@ -15,6 +15,7 @@ interface BotProfile {
   conviction: number;
   hardStop: number;
   positionMult: number;
+  contrarian?: boolean;
   bias: (market: MarketState) => boolean;
 }
 
@@ -28,18 +29,18 @@ interface MarketState {
 }
 
 const BOTS: BotProfile[] = [
-  { name: "SCOUT", conviction: 0.75, hardStop: -0.07, positionMult: 1.15, bias: (m) => m.change24h > 3 && m.liq > 1500 && m.rugScore < 0.55 },
-  { name: "FILTER", conviction: 0.65, hardStop: -0.04, positionMult: 0.75, bias: (m) => m.change24h > 1.5 && m.volume > 80000 },
-  { name: "ANALYST", conviction: 0.60, hardStop: -0.06, positionMult: 0.90, bias: (m) => m.change24h > 0 && m.rugScore < 0.4 },
-  { name: "DEV_WATCH", conviction: 0.85, hardStop: -0.09, positionMult: 1.25, bias: (m) => m.change24h > 8 && m.volume > 120000 },
-  { name: "CONVICTION", conviction: 0.55, hardStop: -0.05, positionMult: 0.80, bias: (m) => m.rugScore < 0.35 && m.change24h > -2 },
-  { name: "MOMENTUM", conviction: 0.70, hardStop: -0.06, positionMult: 1.05, bias: (m) => m.change24h > 4 && m.volume > 60000 },
+  { name: "SCOUT", conviction: 0.75, hardStop: -0.07, positionMult: 1.15, bias: (m) => Math.abs(m.change24h) > 3 && m.liq > 1500 && m.rugScore < 0.55 },
+  { name: "FILTER", conviction: 0.65, hardStop: -0.04, positionMult: 0.75, bias: (m) => Math.abs(m.change24h) > 1.5 && m.volume > 80000 },
+  { name: "ANALYST", conviction: 0.60, hardStop: -0.06, positionMult: 0.90, bias: (m) => m.rugScore < 0.4 && m.liq > 1500 },
+  { name: "DEV_WATCH", conviction: 0.85, hardStop: -0.09, positionMult: 1.25, bias: (m) => Math.abs(m.change24h) > 8 && m.volume > 120000 },
+  { name: "CONVICTION", conviction: 0.55, hardStop: -0.05, positionMult: 0.80, bias: (m) => m.rugScore < 0.35 && m.liq > 2000 },
+  { name: "MOMENTUM", conviction: 0.70, hardStop: -0.06, positionMult: 1.05, bias: (m) => Math.abs(m.change24h) > 4 && m.volume > 60000 },
   { name: "SCALPER", conviction: 0.80, hardStop: -0.035, positionMult: 0.65, bias: (m) => Math.abs(m.change24h) > 2.5 },
-  { name: "CONTRARIAN", conviction: 0.50, hardStop: -0.08, positionMult: 0.70, bias: (m) => m.change24h < -6 && m.rugScore < 0.5 },
-  { name: "TREND", conviction: 0.60, hardStop: -0.045, positionMult: 1.00, bias: (m) => m.change24h > 5 && m.volume > 90000 },
-  { name: "RESEARCHER", conviction: 0.70, hardStop: -0.055, positionMult: 0.90, bias: (m) => m.liq > 2000 && m.rugScore < 0.28 && m.change24h > 1 },
-  { name: "PORTFOLIO", conviction: 0.65, hardStop: -0.08, positionMult: 0.55, bias: (m) => m.change24h > -3 && m.rugScore < 0.35 },
-  { name: "EXECUTOR", conviction: 0.72, hardStop: -0.04, positionMult: 0.85, bias: (m) => m.change24h > 1 && m.liq > 1800 && m.rugScore < 0.22 },
+  { name: "CONTRARIAN", conviction: 0.50, hardStop: -0.08, positionMult: 0.70, contrarian: true, bias: (m) => Math.abs(m.change24h) > 6 && m.rugScore < 0.5 },
+  { name: "TREND", conviction: 0.60, hardStop: -0.045, positionMult: 1.00, bias: (m) => Math.abs(m.change24h) > 5 && m.volume > 90000 },
+  { name: "RESEARCHER", conviction: 0.70, hardStop: -0.055, positionMult: 0.90, bias: (m) => m.liq > 2000 && m.rugScore < 0.28 && Math.abs(m.change24h) > 1 },
+  { name: "PORTFOLIO", conviction: 0.65, hardStop: -0.08, positionMult: 0.55, bias: (m) => m.rugScore < 0.35 && m.liq > 1800 },
+  { name: "EXECUTOR", conviction: 0.72, hardStop: -0.04, positionMult: 0.85, bias: (m) => m.liq > 1800 && m.rugScore < 0.22 && Math.abs(m.change24h) > 1 },
 ];
 
 async function getMarketStateProxy(agent: any): Promise<MarketState> {
@@ -51,8 +52,8 @@ async function getMarketStateProxy(agent: any): Promise<MarketState> {
       const target = markets.find((m: any) => ["BTC", "ETH"].includes(m.asset)) || markets[0];
       const asset = target.asset || "BTC";
 
-      // Try to get a realistic price (fall back to approximate)
-      let price = 62000;
+      // Try to get a realistic price (fall back to market price or approximate)
+      let price = target.price ?? 62000;
       try {
         const acct = await (agent as any).papertrade?.account?.retrieve?.();
         if (acct?.positions) {
@@ -61,15 +62,19 @@ async function getMarketStateProxy(agent: any): Promise<MarketState> {
         }
       } catch (_) {}
 
-      // Synthesize realistic variation around real-ish values
-      const change = (Math.random() - 0.5) * 12; // -6% to +6%
+      // Use real market data when available; synthesize only missing fields
+      const change = typeof target.change24h === "number" ? target.change24h : (Math.random() - 0.48) * 14;
+      const volume = typeof target.volume === "number" ? target.volume : 45000 + Math.random() * 180000;
+      const liq = typeof target.liq === "number" ? target.liq : 1200 + Math.random() * 2200;
+      const rugScore = typeof target.rugScore === "number" ? target.rugScore : Math.random() * 0.7;
+
       return {
         asset,
-        price: price + (Math.random() - 0.5) * 800,
+        price,
         change24h: change,
-        volume: 80000 + Math.random() * 150000,
-        liq: 1800 + Math.random() * 1800,
-        rugScore: Math.random() * 0.65,
+        volume,
+        liq,
+        rugScore,
       };
     }
   } catch (e) {
@@ -93,7 +98,10 @@ function decideAction(bot: BotProfile, market: MarketState): { shouldOpen: boole
   const wants = bot.bias(market);
   if (!wants) return null;
 
-  const side: "long" | "short" = market.change24h > 0 ? "long" : "short";
+  // Bots vote with the trend; CONTRARIAN votes against it. Side always follows market direction (or its inverse).
+  const side: "long" | "short" = bot.contrarian
+    ? (market.change24h > 0 ? "short" : "long")
+    : (market.change24h > 0 ? "long" : "short");
   return {
     shouldOpen: true,
     side,
