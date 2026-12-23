@@ -143,6 +143,10 @@ def build_lane_features(c: dict) -> tuple[dict, set, set]:
     put("price_change_24h", c.get("change_24h"))
     put("market_cap", c.get("market_cap"))
     put("fdv", c.get("fdv"))
+    # Real adapter fields: DexScreener liquidity and optional Birdeye holders/top10.
+    put("liquidity_usd", c.get("liquidity_usd"))
+    put("holders", c.get("holders"))
+    put("top10_pct", c.get("top10_pct"))
 
     # age_min is computable from pair_created_at (a real observation).
     pca = c.get("pair_created_at")
@@ -180,7 +184,9 @@ def run_candidate(pipe, c: dict) -> dict:
 
     # 3) Conservative lane screen (honest MISSING).
     features, present, missing_extra = build_lane_features(c)
-    lane = audit_entry_gate(features, present, liquidity_usd=None, missing_extra=missing_extra)
+    lane = audit_entry_gate(
+        features, present, liquidity_usd=c.get("liquidity_usd"), missing_extra=missing_extra
+    )
 
     bots = [
         {
