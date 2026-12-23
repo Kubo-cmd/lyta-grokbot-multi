@@ -175,8 +175,8 @@ def run_candidate(pipe, c: dict) -> dict:
     res = pipe.score(c)
 
     # 2) Rebuild the pair deterministically to audit proxy/absent keys.
-    from pumpfun_reverse_engineer import verdict_for as re_verdict
     from pumpfun_paper_gate import round_to_pair
+    from pumpfun_reverse_engineer import verdict_for as re_verdict
     row = re_verdict(c)
     pair = round_to_pair(row, time.strftime("%Y-%m-%dT%H:%M:%S"))
     pair["base"] = c.get("asset")
@@ -284,6 +284,9 @@ def scan(limit: int = 30, json_out: str | None = None, verbose: bool = True) -> 
     from pumpfun_pipeline import CandidatePipeline
 
     candidates = fetch_candidates(limit)
+    # Honour --limit at the scan boundary too, even if a caller/fetch path
+    # returns more rows: we never score or emit more than asked.
+    candidates = list(candidates)[: max(0, int(limit))]
     scratch = os.environ.get("TMPDIR") or "/tmp"
     state = os.path.join(scratch, "lyta_live_scan_state.json")
     pipe = CandidatePipeline(state_path=state)
