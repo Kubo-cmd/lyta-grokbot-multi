@@ -68,6 +68,16 @@ def fetch_real_candidates(limit: int = 8) -> list:
 
             # Best-effort REAL holder/top10 enrichment (no-op without BIRDEYE_API_KEY).
             real = [_enrich(c) for c in real]
+            # Key-free REAL enrichment: rug_risk (authority) + top10_pct (largest+supply),
+            # honest MISSING when the RPC is unavailable/rate-limited. Never fabricates
+            # dev_pct/progress/analyst_score/holders.
+            from pumpfun_desk_simulator import _enrich_rpc_free as _enrich_rpc
+            real = [_enrich_rpc(c) for c in real]
+            # Key-free REAL rug/holder enrichment via RugCheck: holders (totalHolders),
+            # top10_pct (sum of topHolders pcts), rug_risk (score_normalised/10).
+            # Honest MISSING when unavailable; never fabricates dev/progress/analyst.
+            from pumpfun_desk_simulator import _enrich_rugcheck as _enrich_rug
+            real = [_enrich_rug(c) for c in real]
             return real
     except Exception as e:
         print(f"[REAL] adapter unavailable ({type(e).__name__}: {e}); using fallback seed pool")

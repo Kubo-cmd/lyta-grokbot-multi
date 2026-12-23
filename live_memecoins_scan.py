@@ -147,6 +147,8 @@ def build_lane_features(c: dict) -> tuple[dict, set, set]:
     put("liquidity_usd", c.get("liquidity_usd"))
     put("holders", c.get("holders"))
     put("top10_pct", c.get("top10_pct"))
+    # Key-free REAL rug_risk (derived from mint/freeze-authority revocation) when present.
+    put("rug_risk", c.get("rug_risk"))
 
     # age_min is computable from pair_created_at (a real observation).
     pca = c.get("pair_created_at")
