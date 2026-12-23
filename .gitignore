@@ -63,3 +63,10 @@ research/artifacts/v10_tuning_baseline.csv
 
 # Test cache
 .pytest_cache/
+
+# Circuit runtime state (regenerated locally)
+lyta-grok-desk/.circuit/
+
+# Circuit generated SDK type definitions (regenerate locally)
+lyta-grok-desk/circuit-sdk.d.ts
+lyta-grok-desk/circuit-settings.d.ts
