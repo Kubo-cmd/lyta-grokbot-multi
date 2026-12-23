@@ -1012,9 +1012,13 @@ def _enrich_rugcheck(cand: dict) -> dict:
       rug_risk   <- score_normalised/10 (0-10, higher=riskier). Direction is
                     verified empirically: clean JUP normalised 7 -> 0.7; the
                     rug-history botbook mint normalised 55 -> 5.5.
+      dev_pct    <- creatorBalance / token.supply * 100 (creator wallet share
+                    of supply, raw units cancel; clamped 0-100). Key-free,
+                    deterministic, and the same "creator share" the lane's dev
+                    gate is about. Absent when the report omits either field.
 
-    Leaves dev_pct/progress/analyst_score untouched (RugCheck does not provide
-    them; the lane reports those MISSING rather than fabricating zeros).
+    Leaves progress/analyst_score untouched (RugCheck does not provide them;
+    the lane reports those MISSING rather than fabricating zeros).
     Returns a NEW dict; never mutates the input. If the report is unavailable
     or a field can't be truthfully sourced, that field stays absent (honest
     MISSING). rugged==True forces rug_risk=10.0.
@@ -1046,6 +1050,16 @@ def _enrich_rugcheck(cand: dict) -> dict:
     elif isinstance(norm, (int, float)):
         out["rug_risk"] = round(max(0.0, min(100.0, float(norm))) / 10.0, 2)
     # else: rug_risk stays absent (honest MISSING)
+
+    # dev_pct: creator wallet balance as a share of total supply. RugCheck
+    # reports both in the token's raw units, so the ratio is unit-independent.
+    creator_balance = report.get("creatorBalance")
+    token = report.get("token") if isinstance(report.get("token"), dict) else {}
+    supply = token.get("supply")
+    if isinstance(creator_balance, (int, float)) and isinstance(supply, (int, float)) and supply > 0:
+        share = float(creator_balance) / float(supply) * 100.0
+        out["dev_pct"] = round(max(0.0, min(100.0, share)), 6)
+    # else: dev_pct stays absent (honest MISSING)
 
     return out
 

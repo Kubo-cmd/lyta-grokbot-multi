@@ -430,3 +430,17 @@ The balance snapshots are monotone, but one itemized trade and three snapshots a
 **Honest limits:** this is paper data on synthesized feeds, one lane, two 10-seed sets. It is a single measured conclusion, not a robust curve. If a future run reverses it, revert this one knob — `lane.json` is the only file changed, and `git revert` undoes it exactly.
 
 **Also in this commit:** docs drift fixed — `README.md` line 511 and `ARCHITECTURE.md` still said the old −20% stop / +8% TP after `6ac56ce`; both now read −10% / +20% with 15%/10% trailing. New `tests/test_lane_invariants.py` (5 tests) pins the paper-only rails (`PAPER_ONLY`, `ORDER_EXECUTOR is None`, `MAX_CAPITAL 0.85`, refusal when either is violated) and the adopted lane contract (stop 0.10 / TP 0.20 / trailing 0.02 / 0.02, consensus 7/12, capital $6, 3% risk, $0.20–$0.85 size).
+
+## 21 — dev_pct sourced from RugCheck creator share; RugCheck verified live (2026-12-23)
+
+**Finding:** `dev_pct` was the one field the lane still could not source, even though the RugCheck report returns `creatorBalance` and `token.supply` in the same payload that supplies holders/top10/rug_risk. `_enrich_rugcheck` mapped three of the four usable fields and left dev_pct MISSING, so the lane's dev gate (<15%) was blocked for every candidate regardless of actual creator concentration.
+
+**Live check:** `api.rugcheck.xyz` is key-free and returns 200 with full reports. BONK mint → report ok; enrichment: holders 2,135,425, top10_pct 40.4225, rug_risk 0.7, dev_pct 0.0 (creatorBalance/supply ≈ 0). JUP returned HTTP 400 `decode: base58: invalid base58 character` from the server — a server-side 400 on that mint, so its RugCheck-derived fields stay MISSING. Treating that as MISSING is correct rather than guessing a value.
+
+**Change:** `_enrich_rugcheck` now sets `dev_pct = creatorBalance / token.supply * 100`, clamped 0–100, only when both fields are numeric and supply > 0; otherwise it stays absent (honest MISSING). The units cancel because RugCheck reports both in raw token units. Docstring updated to name the field and its limits.
+
+**Tests:** 2 new in `tests/test_live_memecoins_adapter_wiring.py` (maps creator share; clamps to 100 and leaves MISSING when creatorBalance or supply is absent). Also removed a pre-existing unused `import pytest` (ruff F401).
+
+**Suite:** `make tests` → 527 passed in 2.63s; ruff clean on touched files.
+
+**Honest limits:** this is the creator *wallet* balance, not the largest non-pool holder, and it is 0.0 for BONK because the creator sold down — real data, but not a full dev-holdings measure. Excluding the bonding curve/pool needs the pump.fun curve PDA, a later step. `progress` and `analyst_score` remain MISSING: there is no key-free source for either, and no gate was loosened. A token can now pass holders/top10/rug_risk/dev_pct and still be blocked on progress/analyst_score — e.g. live BONK has top10 40.42 > the 30 cap, so it is correctly excluded.
