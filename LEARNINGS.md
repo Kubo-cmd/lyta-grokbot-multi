@@ -488,3 +488,22 @@ Also found: the DexScreener adapter coerced a **missing** liquidity to `0.0`, an
 **Fix:** spec defaults now 0.10 / 0.02 / 0.02; new test `test_spec_defaults_match_adopted_lane` builds a lane with an empty `risk` block and asserts the loaded spec matches the adopted values (so the fallback can't drift again); README/ARCHITECTURE active-lane lines now read −10% / 2% / 2% / +20%, and the ARCHITECTURE v10 row labels the old numbers as historical v10 with the current lane.json noted.
 
 **Suite:** `make tests` → **535 passed** (1 new), `ruff check .` clean, tree clean and pushed.
+
+## 24 — Live lane verdicts split: pending (data gap) vs failed (real gate), reason prefers fail (2026-12-23)
+
+**Finding:** with the §22 fixes in place, a live run still couldn't tell "we don't have the data" from "this token failed a gate" in the table: `audit_entry_gate` set `reason` to the first MISSING key even when a real FAIL existed, so a token failing `top10_pct` could print `missing:liquidity_usd` and look like a data gap. The aggregate also folded missing+failed tokens into one bucket, hiding why 0 qualified.
+
+**Live re-run (`--limit 5`, current code):**
+- HEADCAT, Farmooor: real FAIL `top10_pct` (largest holders > 30%) plus MISSING `liquidity_usd` — failed, not pending.
+- 3× SINGULARITY: real FAIL `liquidity_usd` ($4.4k/$10.8k/$4.4k, all < $50k) plus MISSING `progress`/`analyst_score`.
+- `qualified_lane_a` 0, `lane_pending` 0, `lane_failed` 5. Correct: a token with a real fail must not be reported as pending.
+
+**Change:**
+- `audit_entry_gate` tracks `first_fail` and `first_missing` separately and returns `reason = first_fail or first_missing` — a real failure is the headline; a data gap is only the headline when nothing failed.
+- `run_candidate` stamps `lane["pending"] = (not ok and not fails and missing)`; `aggregate` counts `lane_pending`/`lane_failed` separately (a record with any fail is `lane_failed`, never `lane_pending`).
+- Verbose lane column shows `FAIL:<key>+MISSING` or `PENDING:<keys>` so the table matches the JSON.
+- New tests: reason prefers fail over missing; aggregate pending vs failed. README gains a "Live memecoins observation scan" subsection defining qualified/failed/pending and the $50k pre-graduation liquidity behavior.
+
+**Suite:** `make tests` → **537 passed** (3 new), `ruff check .` clean.
+
+**Honest limits:** the live lane still cannot qualify anything without real `progress`/`analyst_score` sources and, for pump.fun bonds pre-graduation, a DEX pair; 0 qualified is the correct conservative output, not a bug to paper over. Do not lower the $50k floor or the 10–72 progress band to manufacture qualification.

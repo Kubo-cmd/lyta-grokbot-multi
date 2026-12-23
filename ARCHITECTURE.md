@@ -413,7 +413,7 @@ Delegation order (managers before workers, documented):
 5. `oversight_trencher` — lint rules + evidence verify
 6. `chief_of_staff` — final envelope & verdict hold
 
-Envelope (Grok Bot team contract, tightened gate — not the lane exit): size 0.20–0.85, 1h pump cap 100%, liquidity floor $50k, stop −35%, take-profit +50%. `approve_envelope` returns `compounding` or `stand_down`. Size outside the envelope, negative paper PnL, or a non-compounding budget verdict all stand down. The active lane's exit is −10% / +20% with 15% trailing / 10% trigger; the v10 simulator uses −18% / 15% trailing. The shared gate's hyphenated `stand-down` is normalized to `stand_down` at this layer so the team contract stays one spelling.
+Envelope (Grok Bot team contract, tightened gate — not the lane exit): size 0.20–0.85, 1h pump cap 100%, liquidity floor $50k, stop −35%, take-profit +50%. `approve_envelope` returns `compounding` or `stand_down`. Size outside the envelope, negative paper PnL, or a non-compounding budget verdict all stand down. The active lane's exit is −10% / +20% with 2% trailing / 2% trigger; the v10 simulator uses −18% / 15% trailing. The shared gate's hyphenated `stand-down` is normalized to `stand_down` at this layer so the team contract stays one spelling.
 
 **Zero-burn:** `TeamContext.paper_only` is sticky. The team layer never places a DEX order, never reads a vault key, and never overrides Tightened 7/12. Tests: `tests/test_grok_team.py`.
 
