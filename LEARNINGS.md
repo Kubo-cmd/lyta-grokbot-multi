@@ -362,3 +362,25 @@ The balance snapshots are monotone, but one itemized trade and three snapshots a
 **Recommendation:** keep paper-only. Next step is a confirmation run at 3000 iterations × 10 seeds with TP20%/stop10%; only if expectancy stays positive should `lanes/memecoins/lane.json` be edited. Do not adopt on one 8-seed read.
 
 **Verification:** numbers produced by `run_lane` directly (1000 iters × 8 seeds, plus the four variants); no code or config changed by this entry; `make tests` still 511 passed. Committed on `phase2-paper` and pushed after the suite was green.
+
+
+## 18. memecoins lane confirmation on fresh seeds + TP20%/stop10% adoption (2026-12-22)
+
+**What it is:** the confirmation run recommended in §17, executed on **fresh seeds (101–110)** at **3000 iterations** each — the original 8 seeds were not reused, so the variant could not be selected on the data that chose it. Then, because the best variant held up, the exit layer in `lanes/memecoins/lane.json` was changed: `stop_pct` 0.20 → 0.10, `take_profit_pct` 0.08 → 0.20.
+
+**Confirmation (fresh seeds 101–110, 3000 iterations each):**
+
+| variant | trades | wins/losses | win rate | total P&L | seeds positive |
+|---|---|---|---|---|---|
+| baseline 8%/20% | 1026 | 831/195 | 81.0% | −16.1637 | 2/10 |
+| TP20%/stop10% | 618 | 398/220 | 64.4% | **+7.2220** | 6/10 |
+| TP15%/stop15% | 717 | 507/210 | 70.7% | −1.8197 | 5/10 |
+| TP12%/stop12% | 802 | 591/211 | 73.7% | −5.5245 | 4/10 |
+
+**Why this change:** on fresh data the baseline is strongly negative (−16.16, 2/10 seeds), while TP20%/stop10% is the only variant that is net positive (+7.22, 6/10 seeds). It also dominates on the tail — the worst seed is −3.29 vs −5.63 for baseline — and it trades less often (618 vs 1026), so it is not just more turnover. TP15/15 and TP12/12, which looked acceptable in §17, were negative on fresh seeds, which is why only the 20/10 variant was adopted.
+
+**Honest limits:** the gain is directionally clear but not statistically strong — per-seed swings are ±$3–5 and the 10-seed mean (+$0.72) is only modestly separated from zero. Treat this as a better-spec, not a proven edge. It remains paper-only; no capital, no orders, no wallets.
+
+**Changed:** `lanes/memecoins/lane.json` — `stop_pct` 0.20 → 0.10, `take_profit_pct` 0.08 → 0.20. Nothing else: sizing, consensus (7/12), risk_pct 3%, fees, freeze lock, and all 8 `SCREEN_A_GATES` untouched. The change is in git history and reversible with one revert.
+
+**Verification:** `make tests` → **517 passed**; the edited lane reproduces the in-memory variant exactly (seed 7 → −0.3134, seed 13 → +2.0075 at 1000 iters); committed and pushed after the suite was green.
