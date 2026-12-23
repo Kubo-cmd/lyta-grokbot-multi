@@ -316,3 +316,22 @@ The balance snapshots are monotone, but one itemized trade and three snapshots a
 **Repo update:** new `paper_ledger.py`, new `tests/test_paper_ledger.py`, and this LEARNINGS §15. No paper code, threshold, freeze-lock, or x20 change.
 
 **Verification:** `tests/test_paper_ledger.py` → **8 passed**; full `make tests` → **413 passed in 2.09s**; `git diff --check` clean. Committed on `phase2-paper` and pushed after the suite was green.
+
+
+## 16. `papercore/router.py` — multi/single lane dispatcher (2026-12-22)
+
+**What it is:** a testable dispatcher (`papercore/router.py` + `tests/test_router.py`, 15 tests) that runs the 4 focus lanes as independent paper accounts — or exactly one `--focus` lane — and rolls the results up for observation. No trading logic, no network, no wallets, no changes to consensus, exits, or the freeze lock.
+
+**What it provides:**
+- `run_router(specs, mode="multi"|"single", focus=None, seed=7, iterations=160, verbose=False)` — `multi` runs every loaded lane; `single` runs one lane (requires `focus`, refuses unknown focuses). Lanes are never merged into one combined bot; each keeps its own 7/12 consensus (spot 5/12), sizing, and exits.
+- `RouterResult` — per-lane `EngineResult`s plus totals (`total_trades/wins/losses/net_pnl`, `combined_win_rate`, `all_paper_only`).
+- `router_summary(result)` — JSON-ready per-lane + totals roll-up.
+- Paper-only guard: any spec that is not `paper_only=true`, `live_execution=false`, `mode=paper-only` is refused with `ValueError` before any engine runs. Zero-burn by construction.
+
+**Usage:** `python -m papercore.router --mode multi` (all lanes) or `--mode single --focus memecoins` (one lane); `--iterations`, `--seed`, `--verbose`. Shares the same `seed`/`iterations` across lanes so a run reproduces exactly (matches `run_paper.py` per-lane output).
+
+**Fixtures checked:** multi at seed 7 / 160 iters → memecoins 13/12/1 (+0.481037), perps 8/7/1 (+0.369562), prediction 1/1/0 (+0.182417), spot 6/5/1 (+0.254338); total 28/25/3, +1.287355, combined win-rate 0.8929. single memecoins → 13/12/1, identical to that lane in multi (consistency with `run_lane` asserted by test).
+
+**Why this is the right addition:** `run_paper.py` already ran all four lanes ad hoc; the router makes the multi-vs-single decision an explicit, tested interface with a hard paper-only boundary, so the strict single-lane variants (memecoins-only, etc.) are one flag away and the roll-up can't silently mix a live lane into a paper run.
+
+**Verification:** `tests/test_router.py` → **15 passed**; full `make tests` → **474 passed in 0.82s** (459 prior + 15 new); `git diff --check` clean. Committed on `phase2-paper` and pushed after the suite was green.

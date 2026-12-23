@@ -461,6 +461,7 @@ lyta-grokbot-multi/
 ├── paper_run.py                # Continuous paper-trading runner (12-bot consensus; Phase 1 legacy, 5/12)
 ├── paper_ledger.py             # Paper-only fill reconciliation + claim arithmetic (8 tests)
 ├── run_paper.py                # 4-lane paper runner (7/12; spot 5/12), $6 per lane, 0.20–0.85 sizes
+├── papercore/router.py         # multi/single lane dispatcher (paper-only, zero-burn)
 ├── paper_desk_simulator.py     # Active 7/12, 0.05 SOL paper observer ($6 default; -18% stop trigger / 15% trailing; tightened gates 35%/50%)
 ├── pumpfun_desk_simulator.py   # Legacy/comparison adapter (100x / 600-SOL; only file with TelegramAlert)
 ├── pumpfun_prompt.txt          # Ready-to-paste Phase 2 pump.fun prompt
@@ -679,6 +680,7 @@ staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
 
 - `paper_run.py` — legacy 12-bot runner, `CONSENSUS_MIN = 5`, trend staleness, state writer
 - `run_paper.py` — 4-lane runner; reads `lanes/*/lane.json` (7/12, spot 5/12, $6/lane, $0.20–$0.85)
+- `papercore/router.py` — multi/single dispatcher: runs every lane independently or one `--focus` lane; paper-only enforced per lane, zero-burn
 - `lyta-grok-desk/trading_desk.py` — P&L metrics
 - `docs/PAPER_PARAMS.md` — full table + validation (Ticks 1–358, win-rate 34.2%,
   expectancy −0.94, 202 trades, max drawdown 91.37%)
