@@ -444,3 +444,34 @@ The balance snapshots are monotone, but one itemized trade and three snapshots a
 **Suite:** `make tests` → 527 passed in 2.63s; ruff clean on touched files.
 
 **Honest limits:** this is the creator *wallet* balance, not the largest non-pool holder, and it is 0.0 for BONK because the creator sold down — real data, but not a full dev-holdings measure. Excluding the bonding curve/pool needs the pump.fun curve PDA, a later step. `progress` and `analyst_score` remain MISSING: there is no key-free source for either, and no gate was loosened. A token can now pass holders/top10/rug_risk/dev_pct and still be blocked on progress/analyst_score — e.g. live BONK has top10 40.42 > the 30 cap, so it is correctly excluded.
+
+## 22 — Live lane: enrichment now reaches the lane and the production pair; missing liquidity is MISSING, not 0 (2026-12-23)
+
+**Finding:** the live scan still reported `lane_a_missing` = 10/10 for holders/top10/dev_pct/rug_risk, and `pair_fields_absent` = 10/10, even though the adapter *did* supply holders/top10/rug/dev via RugCheck + key-free RPC. Two bridges were dropping real data:
+
+1. `build_lane_features` mapped liquidity/holders/top10/rug_risk but **not** `dev_pct`/`progress`/`analyst_score` — the lane's own gates read those, so they were MISSING before the lane ever saw them.
+2. `verdict_for(c)` rebuilt the reverse-engineer row with only `asset/dexId/signature/luck/still_works/opinion`, so `round_to_pair` never saw the enrichment. The 8-bot engine and `pair_fields_absent` were auditing a pair stripped of real holders/dev/rug — that is why `HolderConcentrationBot` stood down 10/10 for "holder data missing" and why `pair_fields_absent` claimed 10/10 absent.
+
+Also found: the DexScreener adapter coerced a **missing** liquidity to `0.0`, and a live check showed the pump.fun pair for BITE has `"liquidity": null` — so every candidate read as `liquidity_usd 0.0`, which the lane interpreted as "no liquidity" (FAIL) rather than "not measured" (MISSING).
+
+**Change:**
+- `build_lane_features` now maps `dev_pct`, `progress`, `analyst_score` (only when supplied; otherwise MISSING — never defaulted).
+- New `PAIR_ENVELOPE_KEYS` in `pumpfun_paper_gate.py` (the 8 keys), shared by `round_to_pair` and a new carry block in `verdict_for`, so production and the lane audit read the same real values. Absent keys stay absent.
+- `DexScreenerDataAdapter` emits `liquidity_usd=None` when DexScreener omits it (0.0 only when it genuinely reports 0).
+
+**Tests (5 new):** `build_lane_features` maps/absent for dev/progress/analyst; `round_to_pair` carries/absent via `PAIR_ENVELOPE_KEYS`; `verdict_for` carries/absent (internals stubbed); adapter missing-liquidity → `None` → lane MISSING. Suite **534 passed**, ruff clean.
+
+**Live re-run (`live_memecoins_scan.py --limit 10`, current code), before → after:**
+
+| metric | before | after |
+|---|---|---|
+| `pair_fields_absent` holders/top10/dev/rug | 10/10 | 4/10 |
+| `lane_a_missing` holders/top10/dev/rug | 10/10 | 4/10 |
+| `lane_a_fails` liquidity_usd | 10/10 | 5/10 |
+| `lane_a_missing` liquidity_usd | 0/10 | 5/10 |
+
+`qualified_production` / `qualified_lane_a` remain **0** — and that is a **data-availability result, not a threshold change**: `progress` and `analyst_score` are still 10/10 MISSING (RugCheck does not provide them; no key-free source chosen yet), `holder_addresses`/`buyer_wallets`/`wallets` are 10/10 (Birdeye holder detail is key-gated), and 5/10 have no liquidity from DexScreener. `top10_pct` still fails 6/10 and `buys_5m` 5/10 on real observed values. `SCREEN_A_GATES`, the freeze lock, `CONSENSUS_MIN_BOTS`, `PAPER_ONLY`, and `ORDER_EXECUTOR = None` were not touched.
+
+**Honest limits:** the lane now reports *what is missing* instead of fabricating passing numbers, and the production pair carries what the adapter measured — but it still cannot qualify anything until the definition decisions for `progress` (pump.fun curve progress) and `analyst_score` (which scorer) are made and wired, and either a Birdeye key or another holder-detail source is supplied. That is the next step; it is a definition + source decision, not a code fix.
+
+**Suite:** `make tests` → **534 passed** (5 new), `ruff check` clean on all touched files.

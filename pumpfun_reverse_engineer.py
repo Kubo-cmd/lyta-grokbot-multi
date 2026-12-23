@@ -282,10 +282,12 @@ def still_works_after_setting_change(c: dict, sig: dict, luck: dict) -> dict:
 
 
 def verdict_for(c: dict) -> dict:
+    from pumpfun_paper_gate import PAIR_ENVELOPE_KEYS
+
     sig = reconstruct_bot_signature(c)
     luck = skill_or_luck(c, sig)
     works = still_works_after_setting_change(c, sig, luck)
-    return {
+    out = {
         "asset": c.get("asset", "?"),
         "dexId": c.get("dexId", ""),
         "signature": sig,
@@ -293,6 +295,14 @@ def verdict_for(c: dict) -> dict:
         "still_works": works,
         "opinion": _determine_opinion(sig, luck, works),
     }
+    # Carry real enrichment (holders/top10/dev_pct/progress/rug_risk/analyst_score/
+    # spread_bps/wallets) into the row the 8-bot engine and lane audit read, so
+    # production sees what the adapter actually supplied. Absent keys stay absent
+    # (honest MISSING), never defaulted.
+    for _k in PAIR_ENVELOPE_KEYS:
+        if c.get(_k) is not None:
+            out[_k] = c[_k]
+    return out
 
 
 def _determine_opinion(sig, luck, works) -> str:

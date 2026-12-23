@@ -47,6 +47,14 @@ def _num(d, key, default=0.0):
         return default
 
 
+# Keys the adapter may not carry. When it does, they are REAL observations and
+# must survive into the pair the 8-bot engine and lane audit read (never defaulted).
+PAIR_ENVELOPE_KEYS = (
+    "holders", "top10_pct", "dev_pct", "progress", "rug_risk",
+    "analyst_score", "spread_bps", "wallets",
+)
+
+
 def round_to_pair(p, round_ts):
     """Map a reverse-engineer row -> pair dict the 8-distinct-bot engine reads."""
     s = p.get("signature", {})
@@ -80,7 +88,7 @@ def round_to_pair(p, round_ts):
     else:
         narrative = ""
 
-    return {
+    pair = {
         # -- engine keys --
         "base": p.get("asset", "GOBLIN"),
         "quote": "SOL",
@@ -100,6 +108,13 @@ def round_to_pair(p, round_ts):
         "net_sells_vs_buys_pct": net_sells,
         "mode": mode,
     }
+    # Carry any real enrichment the adapter supplied (holders/top10/dev_pct/progress/
+    # rug_risk/analyst_score/spread_bps/wallets) into the pair the 8-bot engine and
+    # the lane audit read. Absent keys stay absent: honest MISSING, never defaulted.
+    for _k in PAIR_ENVELOPE_KEYS:
+        if p.get(_k) is not None:
+            pair[_k] = p[_k]
+    return pair
 
 
 def verdict_for(pair, detail: dict) -> dict:

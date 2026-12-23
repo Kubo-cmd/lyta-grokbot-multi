@@ -11,6 +11,7 @@ import urllib.request
 
 import live_memecoins_scan as L
 import pumpfun_desk_simulator as sim
+import pumpfun_paper_gate as pg
 
 
 def _fake_dex_payload(mint="MINT1", liq_usd="1500000", pair_created_at=1700000000000):
@@ -64,6 +65,27 @@ def test_adapter_maps_real_liquidity_mint_int_ts_no_fabricated_holders(monkeypat
         assert k not in c, f"{k} must not be fabricated by the DexScreener adapter"
 
     assert calls["profiles"] == 1 and calls["pairs"] == 1
+
+
+def test_adapter_missing_liquidity_is_none_not_zero(monkeypatch):
+    profiles, pairs = _fake_dex_payload()
+    pairs[0]["liquidity"] = {}
+    monkeypatch.setattr(
+        sim.DexScreenerDataAdapter,
+        "_fetch_json",
+        staticmethod(
+            lambda path, timeout=15: profiles
+            if path.endswith("token-profiles/latest/v1")
+            else pairs
+        ),
+    )
+    monkeypatch.delenv("BIRDEYE_API_KEY", raising=False)
+    c = sim.DexScreenerDataAdapter(chain="solana", limit=5).fetch_candidates()[0]
+    # DexScreener omitted liquidity -> None (MISSING), not fabricated 0.0.
+    assert c["liquidity_usd"] is None
+    _features, present, missing_extra = L.build_lane_features(c)
+    assert "liquidity_usd" not in present
+    assert "liquidity_usd" in missing_extra
 
 
 def test_birdeye_no_key_returns_empty_and_enrich_noops(monkeypatch):
@@ -398,3 +420,97 @@ def test_rugcheck_enrichment_reaches_lane_and_still_blocks(monkeypatch):
     assert lane["ok"] is False
     for k in ("dev_pct", "progress", "analyst_score"):
         assert k in lane["missing"], k
+
+
+def _lane_candidate(**extra):
+    c = {
+        "asset": "TEST", "chain": "solana", "buys_5m": 50, "sells_5m": 5,
+        "volume_h24": 100000, "change_5m": 1.0, "change_1h": 5.0, "change_24h": 20.0,
+        "market_cap": 5e6, "fdv": 5e6, "liquidity_usd": 1_500_000,
+    }
+    c.update(extra)
+    return c
+
+
+def test_build_lane_features_maps_enriched_dev_progress_analyst():
+    features, _present, missing_extra = L.build_lane_features(
+        _lane_candidate(dev_pct=2.5, progress=35, analyst_score=0.71)
+    )
+    assert features["dev_pct"] == 2.5
+    assert features["progress"] == 35
+    assert features["analyst_score"] == 0.71
+    assert not ({"dev_pct", "progress", "analyst_score"} & missing_extra)
+
+
+def test_build_lane_features_absent_enrichment_still_missing():
+    features, _present, missing_extra = L.build_lane_features(_lane_candidate(dev_pct=2.5))
+    assert features["dev_pct"] == 2.5
+    assert "progress" in missing_extra and "analyst_score" in missing_extra
+
+
+def _re_row(**extra):
+    row = {
+        "asset": "TEST",
+        "signature": {"buys_5m": 50, "sells_5m": 5, "momentum_ramp": 0.2},
+        "still_works": {
+            "buyer_share_basis": 0.6, "fee_pct": 0.003, "wash_est_pct": 0.1,
+            "net_sells_vs_buys_pct": -5.0,
+        },
+        "luck": {"momentum_fatigue_px": 60},
+    }
+    row.update(extra)
+    return row
+
+
+def test_round_to_pair_carries_real_enrichment():
+    row = _re_row(
+        holders=5000, top10_pct=21.0, dev_pct=2.5, progress=35, rug_risk=0.7,
+        analyst_score=0.71, spread_bps=40, wallets=12,
+    )
+    pair = pg.round_to_pair(row, "2026-12-23T00:00:00")
+    for k, v in (
+        ("holders", 5000), ("top10_pct", 21.0), ("dev_pct", 2.5), ("progress", 35),
+        ("rug_risk", 0.7), ("analyst_score", 0.71), ("spread_bps", 40), ("wallets", 12),
+    ):
+        assert pair[k] == v, k
+
+
+def test_round_to_pair_leaves_absent_enrichment_absent():
+    pair = pg.round_to_pair(_re_row(), "2026-12-23T00:00:00")
+    for k in pg.PAIR_ENVELOPE_KEYS:
+        assert k not in pair, k
+
+
+def test_verdict_for_carries_real_enrichment(monkeypatch):
+    import pumpfun_reverse_engineer as re
+
+    monkeypatch.setattr(re, "reconstruct_bot_signature", lambda c: {"mode": "MIXED"})
+    monkeypatch.setattr(re, "skill_or_luck", lambda c, sig: {"verdict": "SKILL"})
+    monkeypatch.setattr(
+        re, "still_works_after_setting_change", lambda c, sig, luck: {"verdict": "OK"}
+    )
+    monkeypatch.setattr(re, "_determine_opinion", lambda sig, luck, works: "MIXED")
+    c = _re_row(
+        holders=500, top10_pct=20.0, dev_pct=1.0, progress=30, rug_risk=0.5,
+        analyst_score=0.8, spread_bps=30, wallets=9,
+    )
+    row = re.verdict_for(c)
+    for k, v in (
+        ("holders", 500), ("top10_pct", 20.0), ("dev_pct", 1.0), ("progress", 30),
+        ("rug_risk", 0.5), ("analyst_score", 0.8), ("spread_bps", 30), ("wallets", 9),
+    ):
+        assert row[k] == v, k
+
+
+def test_verdict_for_leaves_absent_enrichment_absent(monkeypatch):
+    import pumpfun_reverse_engineer as re
+
+    monkeypatch.setattr(re, "reconstruct_bot_signature", lambda c: {"mode": "MIXED"})
+    monkeypatch.setattr(re, "skill_or_luck", lambda c, sig: {"verdict": "SKILL"})
+    monkeypatch.setattr(
+        re, "still_works_after_setting_change", lambda c, sig, luck: {"verdict": "OK"}
+    )
+    monkeypatch.setattr(re, "_determine_opinion", lambda sig, luck, works: "MIXED")
+    row = re.verdict_for(_re_row())
+    for k in pg.PAIR_ENVELOPE_KEYS:
+        assert k not in row, k

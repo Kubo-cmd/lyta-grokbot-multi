@@ -1129,6 +1129,11 @@ class DexScreenerDataAdapter(DataAdapter):
                     txns = pr.get("txns", {})
                     volume = pr.get("volume", {})
                     change = pr.get("priceChange", {})
+                    # DexScreener omits liquidity for pump.fun bonds -> None (honest
+                    # MISSING), never a fabricated 0.0 that the lane would read as
+                    # "no liquidity at all".
+                    liq_usd = (pr.get("liquidity") or {}).get("usd")
+                    liq_usd = float(liq_usd) if liq_usd is not None else None
 
                     # Build candidate payload in the same shape as pump.fun
                     candidates.append(
@@ -1149,7 +1154,7 @@ class DexScreenerDataAdapter(DataAdapter):
                             "fdv": pr.get("fdv", 0),
                             # Real DexScreener observations. DexScreener does NOT
                             # serve holders/top10/dev/progress -> intentionally absent.
-                            "liquidity_usd": float((pr.get("liquidity") or {}).get("usd", 0) or 0),
+                            "liquidity_usd": liq_usd,
                             "token_address": (pr.get("baseToken") or {}).get("address", ""),
                             "pair_created_at": int(pr.get("pairCreatedAt") or 0),
                             "url": pr.get("url", ""),
