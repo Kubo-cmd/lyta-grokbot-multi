@@ -507,3 +507,15 @@ Also found: the DexScreener adapter coerced a **missing** liquidity to `0.0`, an
 **Suite:** `make tests` → **537 passed** (3 new), `ruff check .` clean.
 
 **Honest limits:** the live lane still cannot qualify anything without real `progress`/`analyst_score` sources and, for pump.fun bonds pre-graduation, a DEX pair; 0 qualified is the correct conservative output, not a bug to paper over. Do not lower the $50k floor or the 10–72 progress band to manufacture qualification.
+
+## 25 — progress/analyst_score: spec + real availability probe (2026-12-23)
+
+**Finding:** the lane ingests cross-chain DexScreener candidates (9 of 10 Solana, including pumpswap and pump.fun), not only pump.fun. `holders` is Birdeye-only (needs `BIRDEYE_API_KEY`). The key-free `top10`/`rug_risk` helpers exist and are unit-tested with mocked RPC, but the public mainnet endpoint returns HTTP 429 (and `-32601 Method not found` for getAccount), so live top10/rug are MISSING in this environment. `progress` and `analyst_score` have no source at all.
+
+**Delivered (no gate change):**
+- `docs/DATA_SOURCES.md` — per-field sources, MISSING rules, progress spec (pump.fun curve only; age/liquidity proxy rejected; PDA/formula must be confirmed before wiring), analyst spec (external option vs desk deterministic proposal; calibration mandatory; provisional field, never the gate input), implementation plan, decisions needed.
+- `scripts/probe_data_sources.py` — read-only, prints LIVE/MISSING/NO_SOURCE per field, never prints keys, `--json` output. Returns exit 0 with honest gaps.
+
+**Probe (real run):** XMAS (solana/pumpswap) — liquidity $23,905.40, buys_5m 929, volume_24h 202,657 LIVE; holders MISSING (no Birdeye key); top10_pct/rug_risk MISSING (public RPC 429 / method not found); progress/analyst NO_SOURCE; wallets MISSING. `qualified_lane_a` remains 0 — correct.
+
+**Next:** your decisions: desk scorer vs external analyst service; Birdeye key yes/no; progress route (confirm PDA/layout/formula against a live curve) or defer. Until then the lane stays MISSING on `progress`/`analyst_score`, and the probe is the tool to re-check whenever keys/endpoints change.
