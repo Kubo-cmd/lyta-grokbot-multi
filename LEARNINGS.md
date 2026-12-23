@@ -384,3 +384,24 @@ The balance snapshots are monotone, but one itemized trade and three snapshots a
 **Changed:** `lanes/memecoins/lane.json` — `stop_pct` 0.20 → 0.10, `take_profit_pct` 0.08 → 0.20. Nothing else: sizing, consensus (7/12), risk_pct 3%, fees, freeze lock, and all 8 `SCREEN_A_GATES` untouched. The change is in git history and reversible with one revert.
 
 **Verification:** `make tests` → **517 passed**; the edited lane reproduces the in-memory variant exactly (seed 7 → −0.3134, seed 13 → +2.0075 at 1000 iters); committed and pushed after the suite was green.
+
+## 19 — Live memecoin scan: `--limit` actually honoured (2026-12-23)
+
+**Finding:** `--limit 10` returned 39 records and `--limit 30` returned 71 (`n_actual > limit_requested`). The limit was not capping the candidate set, so the scan scored and emitted more rows than asked — and paid enrichment cost per row.
+
+**Fix (same commit):**
+- `pumpfun_reverse_engineer.fetch_real_candidates`: caps `real = real[:limit]` immediately after the adapter fetch and **before** enrichment, so runtime scales with the limit instead of with whatever the adapter returned.
+- `live_memecoins_scan.scan()`: truncates at the scan boundary too, so any caller or fetch path cannot emit more than `--limit`.
+- New `tests/test_fetch_limit.py` (3 tests; adapter/enrichment stubbed, no network): caps to limit, passes through fewer-than-limit, and asserts `scan(limit=4)` emits exactly 4 records.
+
+**Verified (real runs, live adapter, no keys, paper-only):**
+- `--limit 10` → `n_actual` 10 (was 39).
+- `--limit 30` → `n_actual` 30 (was 71); `qualified_production` 0, `qualified_lane_a` 0.
+- `lane_a_missing` (30): `dev_pct` 30, `progress` 30, `analyst_score` 30; `holders`/`top10_pct`/`rug_risk` 19.
+- `lane_a_fails` (30): `liquidity_usd` 28, `buys_5m` 22, `top10_pct` 11, `rug_risk` 1.
+
+**Interpretation, per the standing rule:** 0 qualified is a **data gap, not a threshold bug**. The live adapter never fetches `dev_pct` / `progress` / `analyst_score`; RugCheck/Birdeye/RPC-free supply holders/top10/rug only. The paper lane fabricates those three (`papercore/feeds.py` regime RNG), which is why paper results never exposed the gap. No gate was loosened — `SCREEN_A_GATES`, the freeze lock, `CONSENSUS_MIN_BOTS`, and `ORDER_EXECUTOR = None` are untouched.
+
+**Next step needs a definition decision before any code:** what is `dev_pct` (creator share of supply via RPC? mint/freeze authority?), `progress` (pump.fun curve progress?), and `analyst_score` (which scorer?). Inventing definitions would silently change the lane contract, so the honest state is "live lane cannot qualify until those three have a defined, key-free source".
+
+**Suite:** `make tests` → **520 passed** (3 new), `ruff check` clean on touched files.

@@ -63,6 +63,9 @@ def fetch_real_candidates(limit: int = 8) -> list:
 
         adapter = _Adapter(chain="solana", limit=limit)
         real = adapter.fetch_candidates()
+        # --limit caps the CANDIDATE SET before enrichment/scoring, so the scan
+        # cannot quietly pull more rows than asked (previously n_actual > limit).
+        real = list(real)[: max(0, int(limit))]
         if real:
             from pumpfun_desk_simulator import enrich_with_birdeye_holders as _enrich
 
