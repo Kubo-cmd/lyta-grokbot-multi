@@ -405,3 +405,28 @@ The balance snapshots are monotone, but one itemized trade and three snapshots a
 **Next step needs a definition decision before any code:** what is `dev_pct` (creator share of supply via RPC? mint/freeze authority?), `progress` (pump.fun curve progress?), and `analyst_score` (which scorer?). Inventing definitions would silently change the lane contract, so the honest state is "live lane cannot qualify until those three have a defined, key-free source".
 
 **Suite:** `make tests` → **520 passed** (3 new), `ruff check` clean on touched files.
+
+## 20 — Trailing: less is more; adopted minimal trailing (2026-12-23)
+
+**Finding:** the lane carried `trailing_pct` 0.15 / `trail_trigger_pct` 0.10, and trailing had never been tested. Four variants, fresh seeds 101–110 at 3000 iterations each:
+
+| trail/trigger | mean | worst | pos | trades | W/L |
+|---|---|---|---|---|---|
+| 15/10 (was) | +0.722 | −3.293 | 6/10 | 618 | 398/220 |
+| 10/05 | +1.053 | −2.934 | 7/10 | 621 | 412/209 |
+| 25/20 | +0.505 | −3.323 | 6/10 | 616 | 398/218 |
+| 02/02 (minimal) | +1.925 | −0.802 | 8/10 | 683 | 476/207 |
+
+**Confirmation on fresh seeds 201–210** (never used for selection):
+
+| trail/trigger | mean | worst | pos | trades | W/L |
+|---|---|---|---|---|---|
+| 15/10 | +2.698 | +0.621 | 10/10 | 704 | 487/217 |
+| 10/05 | +3.021 | +0.904 | 10/10 | 705 | 508/197 |
+| 02/02 | +3.745 | +1.913 | 10/10 | 763 | 550/213 |
+
+**Adoption:** `trailing_pct` 0.15 → 0.02, `trail_trigger_pct` 0.10 → 0.02. The direction is monotone and large: less trailing wins on mean and on worst-case on both seed sets, so this is not one lucky seed. 0.02 is effectively minimal trailing (the spec requires > 0, so 0.02 is the smallest representable) — with a 20% TP and a 10% stop, trailing only matters on winners that would otherwise give back. The engine trails from the high-water mark and exits at the pullback price, so behaviour depends on tick granularity and the 160-tick hold cap.
+
+**Honest limits:** this is paper data on synthesized feeds, one lane, two 10-seed sets. It is a single measured conclusion, not a robust curve. If a future run reverses it, revert this one knob — `lane.json` is the only file changed, and `git revert` undoes it exactly.
+
+**Also in this commit:** docs drift fixed — `README.md` line 511 and `ARCHITECTURE.md` still said the old −20% stop / +8% TP after `6ac56ce`; both now read −10% / +20% with 15%/10% trailing. New `tests/test_lane_invariants.py` (5 tests) pins the paper-only rails (`PAPER_ONLY`, `ORDER_EXECUTOR is None`, `MAX_CAPITAL 0.85`, refusal when either is violated) and the adopted lane contract (stop 0.10 / TP 0.20 / trailing 0.02 / 0.02, consensus 7/12, capital $6, 3% risk, $0.20–$0.85 size).

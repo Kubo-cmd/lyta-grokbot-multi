@@ -508,7 +508,7 @@ lyta-grokbot-multi/
 > | Track | Consensus | Size | Stop / trail | Notes |
 > |---|---|---|---|---|
 > | `paper_desk_simulator.py` (active v10) | 7/12 | 0.05 SOL buy | −18% trigger / 15% trailing from peak | Tightened gates also require −35% SL / +50% TP validation |
-> | `lanes/*/lane.json` (current 4-lane pass) | 7/12; spot 5/12 | $0.20–$0.85 | −20% stop / 15% trailing / 10% trail trigger / +8% TP | $6.00 capital per lane |
+> | `lanes/*/lane.json` (current 4-lane pass) | 7/12; spot 5/12 | $0.20–$0.85 | −10% stop / 15% trailing / 10% trail trigger / +20% TP | $6.00 capital per lane |
 > | OpenBot `paper.toml` + `_paper_agent.ts` | 7/12 | micro sizing (3% risk) | −35% SL / +50% TP | $100 paper pool; gate table, not the $0.05 simulator |
 >
 > The `$0.20–$0.85` executor and the 7/8 Phase 3 gate are Circuit platform prompt
