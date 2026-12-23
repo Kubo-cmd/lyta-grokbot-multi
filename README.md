@@ -694,7 +694,21 @@ staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
   (`run_paper.py` + `lanes/*/lane.json`), and the simulator
   (`paper_desk_simulator.py`) are all in place and verified.
 - Say `pumpfun` to activate Phase 2 — it will stay **paper-only** until you give the
-  explicit go. No wallet import. No signing. No live trades. Telegram OFF.
+explicit go. No wallet import. No signing. No live trades. Telegram OFF.
+
+### 📡 Live memecoins observation scan (paper-only)
+
+`live_memecoins_scan.py --limit N` — observation only, no trades, no wallet.
+
+- Qualified = all 8 lane A gates pass on real values (liquidity ≥ $50k, top10 ≤ 30%,
+  dev ≤ 15%, holders ≥ 30, buys_5m ≥ 4, progress 10–72, rug ≤ 3, analyst ≥ 0.6).
+- `lane_failed` = at least one real gate failed. `lane_pending` = no real failures
+  but required data is missing (e.g. `progress`/`analyst_score` — RugCheck and
+  Birdeye don't serve them). Pending is never qualified and never shown as a signal.
+- The headline reason shows a real failure before a data gap, so a token can't look
+  "pending" when it's actually failing a gate.
+- Live candidates come from the DexScreener adapter; pump.fun bonding-curve tokens
+  pre-graduation have no DEX pair and fail `liquidity_usd` by design.
 
 
 

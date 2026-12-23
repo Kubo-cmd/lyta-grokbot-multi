@@ -76,7 +76,8 @@ def audit_entry_gate(features: dict, present: set, liquidity_usd, missing_extra=
     conditions = []
     any_missing = False
     any_fail = False
-    first_block = None
+    first_fail = None
+    first_missing = None
 
     for key, op, ref, label in SCREEN_A_GATES:
         if key == "liquidity_usd":
@@ -89,32 +90,35 @@ def audit_entry_gate(features: dict, present: set, liquidity_usd, missing_extra=
         if not present_now:
             status = "MISSING"
             any_missing = True
-            if first_block is None:
-                first_block = f"missing:{key}"
+            if first_missing is None:
+                first_missing = f"missing:{key}"
         else:
             try:
                 ok = _satisfies(op, float(val), ref)
             except (TypeError, ValueError):
                 status = "MISSING"
                 any_missing = True
-                if first_block is None:
-                    first_block = f"missing:{key}"
+                if first_missing is None:
+                    first_missing = f"missing:{key}"
                 conditions.append({"key": key, "status": "MISSING", "value": val, "reason": None})
                 continue
             status = "PASS" if ok else "FAIL"
             if not ok:
                 any_fail = True
-                if first_block is None:
-                    first_block = label
+                if first_fail is None:
+                    first_fail = label
         conditions.append({
             "key": key, "status": status, "value": val,
             "reason": label if status == "FAIL" else None,
         })
 
     ok = (not any_missing) and (not any_fail)
+    # Headline reason is the real gate failure when one exists; a data gap is
+    # only the headline when nothing failed (so PENDING reads correctly).
+    reason = None if ok else (first_fail or first_missing)
     return {
         "ok": ok,
-        "reason": None if ok else first_block,
+        "reason": reason,
         "conditions": conditions,
         "missing": [c["key"] for c in conditions if c["status"] == "MISSING"],
         "fails": [c["key"] for c in conditions if c["status"] == "FAIL"],
@@ -195,6 +199,9 @@ def run_candidate(pipe, c: dict) -> dict:
     lane = audit_entry_gate(
         features, present, liquidity_usd=c.get("liquidity_usd"), missing_extra=missing_extra
     )
+    # Pending = no data to evaluate, not a failed gate. Never counted as
+    # qualified, and never presented as a signal.
+    lane["pending"] = bool(not lane["ok"] and not lane["fails"] and lane["missing"])
 
     bots = [
         {
@@ -242,6 +249,8 @@ def aggregate(records: list[dict]) -> dict:
     absent = Counter()
     lane_missing = Counter()
     lane_fails = Counter()
+    lane_pending = 0
+    lane_failed = 0
     for r in records:
         for b in r["bots"]:
             bot_kinds[b["kind"]] += 1
@@ -257,6 +266,10 @@ def aggregate(records: list[dict]) -> dict:
             lane_missing[k] += 1
         for k in r["lane_screen_a"]["fails"]:
             lane_fails[k] += 1
+        if r["lane_screen_a"].get("pending"):
+            lane_pending += 1
+        elif not r["lane_screen_a"]["ok"]:
+            lane_failed += 1
     consent_hist = Counter(consents)
     return {
         "n": n,
@@ -271,6 +284,8 @@ def aggregate(records: list[dict]) -> dict:
         "pair_fields_absent": dict(absent),
         "lane_a_missing": dict(lane_missing),
         "lane_a_fails": dict(lane_fails),
+        "lane_pending": lane_pending,
+        "lane_failed": lane_failed,
     }
 
 
@@ -310,7 +325,15 @@ def scan(limit: int = 30, json_out: str | None = None, verbose: bool = True) -> 
             p = r["production"]
             b = f"{'Y' if p['qualified'] else '-'} {p['decision'][:9]:9s} {str(p['consent'])+'/'+str(p['consent_min']):7s} {p['combined_score']:+.3f}"
             la = r["lane_screen_a"]
-            lac = ("OK" if la["ok"] else la["reason"][:20])
+            if la["ok"]:
+                lac = "OK"
+            elif la["fails"]:
+                lac = "FAIL:" + ",".join(la["fails"][:2])
+                if la["missing"]:
+                    lac += "+MISSING"
+                lac = lac[:22]
+            else:
+                lac = "PENDING:" + ",".join(la["missing"][:2])[:20]
             px = ",".join(r["pair_proxies_used"]) or "-"
             ab = "holders" if "holders" in r["pair_fields_absent"] else "-"
             vetos = ",".join(b["name"].replace("Bot", "") for b in r["bots"] if b["kind"] != "buy" and not b["missing"])[:40]

@@ -144,6 +144,33 @@ def test_aggregate_counts():
     assert agg["stand_down_reasons"]["A3B_GATE"] == 1
 
 
+def test_reason_prefers_real_fail_over_missing():
+    audit = L.audit_entry_gate({"top10_pct": 40}, {"top10_pct"}, liquidity_usd=None)
+    assert audit["ok"] is False
+    assert audit["reason"] == "top10_above_30"
+    assert "top10_pct" in audit["fails"]
+    assert "liquidity_usd" in audit["missing"]
+
+
+def test_aggregate_pending_not_failed():
+    def lane_rec(asset, pending, fails):
+        r = _rec(asset, False, 2, ["thin_volume"], [], [], [])
+        r["lane_screen_a"] = {"ok": not pending and not fails,
+                             "missing": pending, "fails": fails,
+                             "pending": bool(pending and not fails)}
+        return r
+
+    agg = L.aggregate([
+        lane_rec("P", ["progress", "analyst_score"], []),
+        lane_rec("F", [], ["progress_outside_10_72"]),
+    ])
+    assert agg["lane_pending"] == 1
+    assert agg["lane_failed"] == 1
+    assert agg["qualified_lane_a"] == 0
+    assert agg["lane_a_missing"] == {"progress": 1, "analyst_score": 1}
+    assert agg["lane_a_fails"] == {"progress_outside_10_72": 1}
+
+
 def test_aggregate_empty():
     agg = L.aggregate([])
     assert agg["n"] == 0
