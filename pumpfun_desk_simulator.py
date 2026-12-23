@@ -855,6 +855,201 @@ def enrich_with_birdeye_holders(cand: dict) -> dict:
     return out
 
 
+SOLANA_RPC_DEFAULT = "https://api.mainnet-beta.solana.com"
+
+
+def _solana_rpc(method: str, params: list, timeout: int = 8, retries: int = 2):
+    """Key-free Solana JSON-RPC call with backoff on 429/5xx. Returns result or None.
+
+    Never raises: any failure (network/timeout/JSON-RPC error/HTTP 429 after
+    retries) yields None so callers record MISSING instead of guessing.
+    """
+    url = os.environ.get("SOLANA_RPC_URL") or SOLANA_RPC_DEFAULT
+    import urllib.error
+
+    payload = json.dumps(
+        {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    ).encode("utf-8")
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                headers={"Content-Type": "application/json", "User-Agent": "lyta-desk"},
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = json.loads(r.read().decode("utf-8"))
+            if isinstance(body, dict) and body.get("error"):
+                return None
+            return (body or {}).get("result")
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and attempt < retries:
+                time.sleep(0.4 * (attempt + 1))
+                continue
+            return None
+        except Exception:
+            return None
+    return None
+
+
+def _solana_mint_rug_risk(mint: str, timeout: int = 8):
+    """Derive rug_risk from on-chain mint/freeze-authority revocation (real, key-free).
+
+    Both authorities revoked -> 0.0; any live authority -> 5.0 (above the lane's
+    rug_risk<=3 threshold). Returns None when the account can't be read (honest
+    MISSING). This is a DERIVED on-chain signal, not a provider score.
+    """
+    acc = _solana_rpc("getAccount", [mint, {"encoding": "jsonParsed"}], timeout=timeout)
+    if not acc:
+        return None
+    val = acc.get("value")
+    if not val:
+        # account not found / not a token mint / RPC null -> honest MISSING (never
+        # a false "both revoked" 0.0)
+        return None
+    try:
+        info = (val.get("data") or {}).get("parsed", {}).get("info") or {}
+        # jsonParsed token-mint info always carries both keys (possibly null).
+        if "mintAuthority" not in info and "freezeAuthority" not in info:
+            return None  # not a parsed token mint / malformed -> honest MISSING
+        mint_auth = info.get("mintAuthority")
+        freeze_auth = info.get("freezeAuthority")
+        if mint_auth is None and freeze_auth is None:
+            return 0.0
+        return 5.0
+    except Exception:
+        return None
+
+
+def _solana_top10_pct(mint: str, timeout: int = 8):
+    """Top-10 token-account share of supply (real, key-free, percent).
+
+    getTokenLargestAccounts + getTokenSupply. Returns None on any failure
+    (incl. 429/rate-limit) so the lane records MISSING rather than a guess.
+    """
+    largest = _solana_rpc("getTokenLargestAccounts", [mint, {"limit": 10}], timeout=timeout)
+    supply = _solana_rpc("getTokenSupply", [mint], timeout=timeout)
+    if not largest or not supply:
+        return None
+    try:
+        entries = largest.get("value") or []
+        sv = supply.get("value") or {}
+        raw = sv.get("amount")
+        dec = sv.get("decimals")
+        if raw is None or dec is None:
+            return None
+        supply_f = float(raw) / (10 ** int(dec))
+        if supply_f <= 0:
+            return None
+        held = sum(float((e or {}).get("amount", 0)) / (10 ** int(dec)) for e in entries)
+        return round(min(100.0, held / supply_f * 100.0), 4)
+    except Exception:
+        return None
+
+
+def _enrich_rpc_free(cand: dict) -> dict:
+    """Key-free REAL enrichment: rug_risk (authority) + top10_pct (largest+supply).
+
+    Best-effort; any field that can't be truthfully sourced is left absent (honest
+    MISSING). Never sets holders/dev_pct/progress/analyst_score (no key-free
+    source in this RPC path; RugCheck covers holders/top10/rug_risk) and never
+    fabricates.
+    """
+    mint = cand.get("token_address") or ""
+    if not mint:
+        return cand
+    out = dict(cand)
+    if "rug_risk" not in out:
+        rr = _solana_mint_rug_risk(mint)
+        if rr is not None:
+            out["rug_risk"] = rr
+    if "top10_pct" not in out:
+        tp = _solana_top10_pct(mint)
+        if tp is not None:
+            out["top10_pct"] = tp
+    return out
+
+
+def _rugcheck_report(mint: str, timeout: int = 12, retries: int = 1) -> dict:
+    """Fetch the key-free RugCheck token report for a Solana mint.
+
+    Returns the parsed JSON dict, or None when unavailable/failed/malformed.
+    Never fabricates: a blocked/failed lookup leaves the caller with None and
+    the lane reports MISSING rather than a false value.
+    """
+    import json as _json
+    import time as _time
+    import urllib.error as _ue
+    import urllib.request as _ur
+
+    url = f"https://api.rugcheck.xyz/v1/tokens/{mint}/report"
+    for attempt in range(retries + 1):
+        try:
+            req = _ur.Request(
+                url,
+                headers={"Accept": "application/json", "User-Agent": "LYTA-TradingBot/1.0"},
+            )
+            with _ur.urlopen(req, timeout=timeout) as resp:
+                data = _json.loads(resp.read().decode("utf-8", "replace"))
+            return data if isinstance(data, dict) else None
+        except _ue.HTTPError as e:
+            # 429/5xx -> back off and retry; other 4xx -> give up (not transient)
+            if 400 <= e.code < 500 and e.code != 429:
+                return None
+        except Exception:
+            pass
+        if attempt < retries:
+            _time.sleep(1.5 * (attempt + 1))
+    return None
+
+
+def _enrich_rugcheck(cand: dict) -> dict:
+    """Key-free REAL rug/holder enrichment via RugCheck (api.rugcheck.xyz).
+
+    Sets ONLY fields the report actually provides, and only when valid:
+      holders    <- totalHolders
+      top10_pct  <- sum of top-holder pcts (up to 10), 0-100
+      rug_risk   <- score_normalised/10 (0-10, higher=riskier). Direction is
+                    verified empirically: clean JUP normalised 7 -> 0.7; the
+                    rug-history botbook mint normalised 55 -> 5.5.
+
+    Leaves dev_pct/progress/analyst_score untouched (RugCheck does not provide
+    them; the lane reports those MISSING rather than fabricating zeros).
+    Returns a NEW dict; never mutates the input. If the report is unavailable
+    or a field can't be truthfully sourced, that field stays absent (honest
+    MISSING). rugged==True forces rug_risk=10.0.
+    """
+    mint = cand.get("token_address") or cand.get("mint") or cand.get("asset_address")
+    if not mint:
+        return cand
+    report = _rugcheck_report(mint)
+    if not report:
+        return cand
+    out = dict(cand)
+
+    th = report.get("topHolders")
+    if isinstance(th, list) and th:
+        try:
+            top10 = sum(float(h.get("pct", 0) or 0) for h in th[:10])
+            out["top10_pct"] = round(top10, 4)
+        except (TypeError, ValueError):
+            pass
+
+    total_holders = report.get("totalHolders")
+    if isinstance(total_holders, int) and total_holders > 0:
+        out["holders"] = total_holders
+
+    rugged = report.get("rugged")
+    norm = report.get("score_normalised")
+    if rugged is True:
+        out["rug_risk"] = 10.0
+    elif isinstance(norm, (int, float)):
+        out["rug_risk"] = round(max(0.0, min(100.0, float(norm))) / 10.0, 2)
+    # else: rug_risk stays absent (honest MISSING)
+
+    return out
+
+
 class DexScreenerDataAdapter(DataAdapter):
     """Live DexScreener pair data adapter — mirrors PumpFunDataAdapter interface.
 

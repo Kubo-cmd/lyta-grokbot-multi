@@ -6,6 +6,8 @@ only adds holders/top10 (never dev_pct/progress), and the lane treats real
 liquidity as evaluable while still refusing to pass when dev_pct/progress are absent.
 """
 import time
+import urllib.error
+import urllib.request
 
 import pytest
 
@@ -140,3 +142,229 @@ def test_lane_still_refuses_when_dev_progress_missing():
     assert lane["ok"] is False
     assert "dev_pct" in lane["missing"]
     assert "progress" in lane["missing"]
+
+
+def _rpc_router(get_account=None, largest=None, supply=None):
+    """Router for monkeypatching sim._solana_rpc by method."""
+    def _rpc(method, params, timeout=8, retries=2):
+        if method == "getAccount":
+            return get_account
+        if method == "getTokenLargestAccounts":
+            return largest
+        if method == "getTokenSupply":
+            return supply
+        return None
+    return _rpc
+
+
+def test_solana_rpc_none_on_transport_error(monkeypatch):
+    def boom(*a, **k):
+        raise OSError("no route")
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    assert sim._solana_rpc("getTokenSupply", ["M"], retries=0) is None
+
+
+def test_solana_rpc_429_backs_off_then_none(monkeypatch):
+    def http429(*a, **k):
+        raise urllib.error.HTTPError("u", 429, "Too Many Requests", {}, None)
+    monkeypatch.setattr(urllib.request, "urlopen", http429)
+    monkeypatch.setattr(sim.time, "sleep", lambda *a, **k: None)
+    assert sim._solana_rpc("getTokenSupply", ["M"], retries=2) is None
+
+
+def test_mint_rug_risk_derives_from_authorities(monkeypatch):
+    revoked = {"value": {"data": {"parsed": {"info": {"mintAuthority": None, "freezeAuthority": None}}}}}
+    one_live = {"value": {"data": {"parsed": {"info": {"mintAuthority": "D1", "freezeAuthority": None}}}}}
+    monkeypatch.setattr(sim, "_solana_rpc", _rpc_router(get_account=revoked))
+    assert sim._solana_mint_rug_risk("MINT") == 0.0
+    monkeypatch.setattr(sim, "_solana_rpc", _rpc_router(get_account=one_live))
+    assert sim._solana_mint_rug_risk("MINT") == 5.0
+    monkeypatch.setattr(sim, "_solana_rpc", _rpc_router(get_account=None))
+    assert sim._solana_mint_rug_risk("MINT") is None
+    # not a readable mint account (value null) -> honest None
+    monkeypatch.setattr(sim, "_solana_rpc", _rpc_router(get_account={"value": None}))
+    assert sim._solana_mint_rug_risk("MINT") is None
+
+
+def test_top10_pct_from_largest_and_supply(monkeypatch):
+    largest = {"value": [
+        {"amount": "300000000000"},
+        {"amount": "200000000000"},
+        {"amount": "150000000000"},
+    ]}
+    supply = {"value": {"amount": "1000000000000", "decimals": 6}}  # 1e6 tokens
+    monkeypatch.setattr(sim, "_solana_rpc", _rpc_router(largest=largest, supply=supply))
+    # (6.5e11 / 1e12) * 100 = 65.0
+    assert sim._solana_top10_pct("MINT") == 65.0
+    # zero supply -> None (no divide-by-zero fabrication)
+    monkeypatch.setattr(sim, "_solana_rpc", _rpc_router(
+        largest=largest, supply={"value": {"amount": "0", "decimals": 6}}))
+    assert sim._solana_top10_pct("MINT") is None
+    # RPC failure -> None (honest MISSING, not a guess)
+    monkeypatch.setattr(sim, "_solana_rpc", _rpc_router(largest=None, supply=supply))
+    assert sim._solana_top10_pct("MINT") is None
+
+
+def test_enrich_rpc_free_adds_rug_top10_only(monkeypatch):
+    revoked = {"value": {"data": {"parsed": {"info": {"mintAuthority": None, "freezeAuthority": None}}}}}
+    largest = {"value": [{"amount": "1000"}, {"amount": "200"}]}
+    supply = {"value": {"amount": "1000000", "decimals": 0}}
+    monkeypatch.setattr(sim, "_solana_rpc", _rpc_router(
+        get_account=revoked, largest=largest, supply=supply))
+    base = {"token_address": "MINT", "asset": "X"}
+    out = sim._enrich_rpc_free(base)
+    assert out["rug_risk"] == 0.0
+    # (1200 / 1000000) * 100 = 0.12
+    assert out["top10_pct"] == 0.12
+    # Never fabricates holders/dev/progress/analyst_score:
+    for k in ("holders", "dev_pct", "progress", "analyst_score"):
+        assert k not in out, f"{k} must not be fabricated by key-free RPC enrichment"
+    # original not mutated:
+    assert "rug_risk" not in base and "top10_pct" not in base
+
+
+def test_enrich_rpc_free_failure_leaves_absent(monkeypatch):
+    monkeypatch.setattr(sim, "_solana_rpc", _rpc_router(
+        get_account=None, largest=None, supply=None))
+    out = sim._enrich_rpc_free({"token_address": "MINT", "asset": "X"})
+    assert "rug_risk" not in out and "top10_pct" not in out
+    assert out == {"token_address": "MINT", "asset": "X"}
+
+
+def test_enrich_rpc_free_no_mint_noop():
+    base = {"asset": "X"}
+    assert sim._enrich_rpc_free(base) == base
+
+
+def test_build_lane_features_maps_rug_risk_and_lane_still_blocked():
+    # Real rug_risk+top10 present, but holders/dev/progress/analyst still absent.
+    c = _cand_with_real_fields()
+    c["rug_risk"] = 0.0
+    c.pop("holders")          # holders Birdeye-keyed (no key) -> absent
+    c.pop("top10_pct")
+    c["top10_pct"] = 12.0
+    features, present, missing_extra = L.build_lane_features(c)
+    assert "rug_risk" in present and "rug_risk" not in missing_extra
+    lane = L.audit_entry_gate(
+        features, present, liquidity_usd=c["liquidity_usd"], missing_extra=missing_extra
+    )
+    # rug_risk/top10/liquidity evaluable (not MISSING)...
+    for k in ("rug_risk", "top10_pct", "liquidity_usd"):
+        assert k not in lane["missing"], k
+    # ...but lane still NOT ok: holders/dev_pct/progress/analyst_score absent.
+    assert lane["ok"] is False
+    for k in ("holders", "dev_pct", "progress", "analyst_score"):
+        assert k in lane["missing"], k
+
+
+# ---- RugCheck key-free rug/holder enrichment ----
+
+def _rugcheck_fixture(*, total_holders=5000, top_pcts=None, normalised=55, rugged=False):
+    if top_pcts is None:
+        top_pcts = [5, 4, 3, 2.5, 2, 1.5, 1, 1, 0.5, 0.5, 0.5, 0.5]
+    return {
+        "mint": "MINT1",
+        "totalHolders": total_holders,
+        "topHolders": [{"pct": p} for p in top_pcts],
+        "score_normalised": normalised,
+        "rugged": rugged,
+    }
+
+
+def test_rugcheck_report_none_on_http_404(monkeypatch):
+    def http404(*a, **k):
+        raise urllib.error.HTTPError("u", 404, "Not Found", {}, None)
+    monkeypatch.setattr(urllib.request, "urlopen", http404)
+    assert sim._rugcheck_report("MINT", retries=1) is None
+
+
+def test_rugcheck_report_none_on_429_then_exhausted(monkeypatch):
+    def http429(*a, **k):
+        raise urllib.error.HTTPError("u", 429, "Too Many", {}, None)
+    monkeypatch.setattr(urllib.request, "urlopen", http429)
+    monkeypatch.setattr(sim.time, "sleep", lambda *a, **k: None)
+    assert sim._rugcheck_report("MINT", retries=1) is None
+
+
+def test_rugcheck_report_none_on_transport_error(monkeypatch):
+    def boom(*a, **k):
+        raise OSError("no route")
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    assert sim._rugcheck_report("MINT", retries=1) is None
+
+
+def test_rugcheck_report_none_on_non_dict_json(monkeypatch):
+    class _Resp:
+        def __init__(self, payload): self._p = payload
+        def read(self): return self._p
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: _Resp(b"[]"))
+    assert sim._rugcheck_report("MINT") is None
+
+
+def test_enrich_rugcheck_maps_holders_top10_rug_risk(monkeypatch):
+    monkeypatch.setattr(sim, "_rugcheck_report", lambda mint: _rugcheck_fixture())
+    base = {"token_address": "MINT1", "asset": "X"}
+    out = sim._enrich_rugcheck(base)
+    assert out["holders"] == 5000
+    # first 10 pcts sum: 5+4+3+2.5+2+1.5+1+1+0.5+0.5 = 21.0
+    assert out["top10_pct"] == 21.0
+    # normalised 55 -> 5.5 (higher = riskier; empirically verified vs clean JUP 7 -> 0.7)
+    assert out["rug_risk"] == 5.5
+    # never fabricates dev/progress/analyst:
+    for k in ("dev_pct", "progress", "analyst_score"):
+        assert k not in out
+    # original not mutated:
+    assert "holders" not in base and "rug_risk" not in base
+
+
+def test_enrich_rugcheck_rugged_forces_max(monkeypatch):
+    monkeypatch.setattr(sim, "_rugcheck_report",
+                        lambda mint: _rugcheck_fixture(normalised=3, rugged=True))
+    out = sim._enrich_rugcheck({"token_address": "MINT1"})
+    assert out["rug_risk"] == 10.0
+
+
+def test_enrich_rugcheck_no_rug_basis_leaves_absent(monkeypatch):
+    rep = _rugcheck_fixture()
+    rep.pop("score_normalised")           # no rug score -> honest MISSING, not 0
+    monkeypatch.setattr(sim, "_rugcheck_report", lambda mint: rep)
+    out = sim._enrich_rugcheck({"token_address": "MINT1"})
+    assert out["holders"] == 5000 and out["top10_pct"] == 21.0
+    assert "rug_risk" not in out
+
+
+def test_enrich_rugcheck_report_unavailable_noop(monkeypatch):
+    monkeypatch.setattr(sim, "_rugcheck_report", lambda mint: None)
+    base = {"token_address": "MINT1", "asset": "X"}
+    assert sim._enrich_rugcheck(base) == base
+
+
+def test_enrich_rugcheck_no_mint_noop():
+    base = {"asset": "X"}
+    assert sim._enrich_rugcheck(base) == base
+
+
+def test_rugcheck_enrichment_reaches_lane_and_still_blocks(monkeypatch):
+    monkeypatch.setattr(sim, "_rugcheck_report", lambda mint: _rugcheck_fixture())
+    base = {
+        "asset": "TEST", "chain": "solana", "dexId": "raydium", "pairAddress": "p1",
+        "price_usd": 0.0001, "buys_5m": 50, "sells_5m": 5, "change_5m": 1.0,
+        "change_1h": 5.0, "change_24h": 20.0, "volume_h24": 100000,
+        "market_cap": 5e6, "fdv": 5e6,
+        "pair_created_at": int(time.time() * 1000) - 3600_000,
+        "liquidity_usd": 1_500_000, "token_address": "MINT1",
+    }
+    enriched = sim._enrich_rugcheck(base)
+    features, present, missing_extra = L.build_lane_features(enriched)
+    lane = L.audit_entry_gate(
+        features, present, liquidity_usd=enriched["liquidity_usd"], missing_extra=missing_extra
+    )
+    # real holders/top10/rug_risk are evaluable (not MISSING)...
+    for k in ("holders", "top10_pct", "rug_risk"):
+        assert k not in lane["missing"], k
+    # ...but lane still NOT ok: dev/progress/analyst_score genuinely unavailable.
+    assert lane["ok"] is False
+    for k in ("dev_pct", "progress", "analyst_score"):
+        assert k in lane["missing"], k
