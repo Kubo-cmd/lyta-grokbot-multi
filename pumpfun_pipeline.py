@@ -125,6 +125,29 @@ def _seen(c: dict) -> str:
 
 
 # ── Public candidate pipeline ──────────────────────────────────────────────
+def _bot_tag(b) -> str:
+    """Accept live Signal objects or JSON-dict round-trips."""
+    if isinstance(b, dict):
+        return b.get("tag") or ""
+    return getattr(b, "tag", "") or ""
+
+
+def _stand_down_reasons(res: dict, row: dict) -> list[str]:
+    """Compose stand-down reasons from bot tags, the x-ray verdict and fee resilience.
+
+    Pure function so it can be unit-tested without a live candidate stream.
+    """
+    reasons = {_bot_tag(b) for b in res.get("bot_details", [])}
+    reasons.discard("")
+    if res.get("tag"):
+        reasons.add(res["tag"])
+    if row.get("signature", {}).get("mode") in ("PUMP-AND-DUMP", "WASH-GRIND"):
+        reasons.add("pump_and_dump / wash_grind signature")
+    if row.get("still_works", {}).get("survives_breaker") is not True:
+        reasons.add("fee-resilience thin")
+    return sorted(reasons) or ["watch"]
+
+
 class CandidatePipeline:
     """Continuous live candidate stream -> consensus -> verdict."""
 
@@ -211,14 +234,7 @@ class CandidatePipeline:
         res["micro_budget_ok"] = micro_ok
 
         # Stand-down reasons: real bot tags + narrative + x-ray verdict
-        reasons = {b.tag for b in res.get("bot_details", []) if b.tag}
-        if res.get("tag"):
-            reasons.add(res["tag"])
-        if row.get("signature", {}).get("mode") in ("PUMP-AND-DUMP", "WASH-GRIND"):
-            reasons.add("pump_and_dump / wash_grind signature")
-        if row.get("still_works", {}).get("survives_breaker") is not True:
-            reasons.add("fee-resilience thin (setting-change run)")
-        res["stand_down_reasons"] = sorted(reasons) or ["watch"]
+        res["stand_down_reasons"] = _stand_down_reasons(res, row)
         res["micro_budget_ok"] = micro_ok
 
         return res
