@@ -796,6 +796,65 @@ class DataAdapter(ABC):
         pass
 
 
+def _birdeye_holders(mint: str, timeout: int = 8) -> dict:
+    """Birdeye holder concentration for a token mint (real, gated on BIRDEYE_API_KEY).
+
+    Returns {} when the key is unset, the call fails, or the endpoint yields no
+    usable holder data -- it never invents holders/top10/dev/progress.
+    """
+    key = os.environ.get("BIRDEYE_API_KEY")
+    if not key or not mint:
+        return {}
+    import urllib.parse
+
+    url = "https://public-api.birdeye.so/defi/v3/token/holder"
+    try:
+        req = urllib.request.Request(
+            url + "?address=" + urllib.parse.quote(mint) + "&mode=wallet",
+            headers={"X-API-KEY": key, "Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            payload = json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return {}
+    data = (payload or {}).get("data") or {}
+    out: dict = {}
+    holders = data.get("holder")
+    items = data.get("items") or []
+    if holders is None:
+        holders = len(items)
+    try:
+        if holders is not None:
+            out["holders"] = int(holders)
+    except (TypeError, ValueError):
+        pass
+    top10 = data.get("top10_hold_percent")
+    try:
+        if top10 is not None:
+            out["top10_pct"] = float(top10)
+    except (TypeError, ValueError):
+        pass
+    # dev_pct / progress are NOT served by this endpoint -> intentionally NOT set.
+    return out
+
+
+def enrich_with_birdeye_holders(cand: dict) -> dict:
+    """Best-effort REAL holder/top10 enrichment for a DexScreener candidate.
+
+    Returns cand unchanged when no key/network/data is available (honest MISSING).
+    Never fabricates dev_pct or progress.
+    """
+    mint = cand.get("token_address") or ""
+    if not mint:
+        return cand
+    extra = _birdeye_holders(mint)
+    if not extra:
+        return cand
+    out = dict(cand)
+    out.update(extra)
+    return out
+
+
 class DexScreenerDataAdapter(DataAdapter):
     """Live DexScreener pair data adapter — mirrors PumpFunDataAdapter interface.
 
@@ -879,7 +938,11 @@ class DexScreenerDataAdapter(DataAdapter):
                             "volume_h24": volume.get("h24", 0.0),
                             "market_cap": pr.get("marketCap", 0),
                             "fdv": pr.get("fdv", 0),
-                            "pair_created_at": pr.get("pairCreatedAt", ""),
+                            # Real DexScreener observations. DexScreener does NOT
+                            # serve holders/top10/dev/progress -> intentionally absent.
+                            "liquidity_usd": float((pr.get("liquidity") or {}).get("usd", 0) or 0),
+                            "token_address": (pr.get("baseToken") or {}).get("address", ""),
+                            "pair_created_at": int(pr.get("pairCreatedAt") or 0),
                             "url": pr.get("url", ""),
                             "score": self._score_from_dex_data(pr),
                         }

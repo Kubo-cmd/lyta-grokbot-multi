@@ -64,6 +64,10 @@ def fetch_real_candidates(limit: int = 8) -> list:
         adapter = _Adapter(chain="solana", limit=limit)
         real = adapter.fetch_candidates()
         if real:
+            from pumpfun_desk_simulator import enrich_with_birdeye_holders as _enrich
+
+            # Best-effort REAL holder/top10 enrichment (no-op without BIRDEYE_API_KEY).
+            real = [_enrich(c) for c in real]
             return real
     except Exception as e:
         print(f"[REAL] adapter unavailable ({type(e).__name__}: {e}); using fallback seed pool")
