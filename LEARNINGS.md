@@ -475,3 +475,16 @@ Also found: the DexScreener adapter coerced a **missing** liquidity to `0.0`, an
 **Honest limits:** the lane now reports *what is missing* instead of fabricating passing numbers, and the production pair carries what the adapter measured — but it still cannot qualify anything until the definition decisions for `progress` (pump.fun curve progress) and `analyst_score` (which scorer) are made and wired, and either a Birdeye key or another holder-detail source is supplied. That is the next step; it is a definition + source decision, not a code fix.
 
 **Suite:** `make tests` → **534 passed** (5 new), `ruff check` clean on all touched files.
+
+## 23 — Repo health check: docs/spec drift on the active lane exits (2026-12-23)
+
+**Check run (user: "check my repo because its not working"):** `make tests` 534 passed, `ruff check .` clean, `compileall` clean, `make check-repo` green (26 guard tests + 5 TS consensus tests), `run_paper.py --iterations 100` runs paper-only and exits 0, `live_memecoins_scan.py --limit 5` exits 0 and writes its JSON (22 KB). No runtime breakage — but the check surfaced a **documentation/defaults drift**, not a failing test.
+
+**What was actually wrong:**
+1. `lanes/memecoins/lane.json` was correct — risk is **nested** (`risk.stop_pct` etc.), so a flat `lane["stop_pct"]` raises `KeyError`; that was a lookup mistake, not a repo bug. Values: stop 0.10, trailing 0.02, trigger 0.02, TP 0.20.
+2. `README.md` (active lane configs) and `ARCHITECTURE.md` (same) still said **−20% stop / 15% trailing / 10% trigger / +8% TP** — the pre-adoption values. `README.md`'s summary table said 15%/10% trailing. Both contradicted `lane.json`.
+3. `papercore/spec.py` loader defaults were still **0.20 / 0.15 / 0.10**, so a lane that omits risk keys would silently fall back to the old exits — the exact drift the lane.json change was meant to end.
+
+**Fix:** spec defaults now 0.10 / 0.02 / 0.02; new test `test_spec_defaults_match_adopted_lane` builds a lane with an empty `risk` block and asserts the loaded spec matches the adopted values (so the fallback can't drift again); README/ARCHITECTURE active-lane lines now read −10% / 2% / 2% / +20%, and the ARCHITECTURE v10 row labels the old numbers as historical v10 with the current lane.json noted.
+
+**Suite:** `make tests` → **535 passed** (1 new), `ruff check .` clean, tree clean and pushed.

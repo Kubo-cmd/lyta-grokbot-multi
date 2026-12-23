@@ -8,12 +8,11 @@ import json
 
 import pytest
 
+import live_memecoins_scan as L
 import papercore.lanes  # noqa: F401  (pre-loads lanes.memecoins.lane; avoids import cycle)
 from lanes.memecoins.lane import MemecoinLane
 from papercore.engine import Snapshot
 from pumpfun_pipeline import CandidatePipeline
-
-import live_memecoins_scan as L
 
 
 def _cand(asset="FIXX", buys_5m=12, sells_5m=9, volume_h24=180_000,
@@ -78,7 +77,7 @@ def test_lane_missing_not_pass_on_live_candidate(tmp_path):
     assert "liquidity_usd" in lane["missing"]
     assert "top10_pct" in lane["missing"]
     assert "buys_5m" not in lane["missing"]  # real adapter carries buys_5m
-    buys = [c for c in lane["conditions"] if c["key"] == "buys_5m"][0]
+    buys = next(c for c in lane["conditions"] if c["key"] == "buys_5m")
     assert buys["status"] == "PASS"
     assert lane["reason"].startswith("missing:")
 

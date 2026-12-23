@@ -300,7 +300,7 @@ instant signal/entry/exit visibility.
 
 **Active lane configs (`lanes/*/lane.json`; $6.00 per lane):**
 - 7/12 consensus (spot lane 5/12), $0.20–$0.85 per trade
-- −20% stop, 15% trailing from peak, 10% trail trigger, +8% take profit, 160-tick cap
+- −10% stop, 2% trailing from peak, 2% trail trigger, +20% take profit, 160-tick cap
 - 100 bps entry/exit fees + $0.001 flat, 3% risk, max leverage 1–2
 
 **Active v10 simulator (`paper_desk_simulator.py`; $6 default, 0.05 SOL buys):**
@@ -372,7 +372,7 @@ the same alerts for the overall summary view.
 |---------|---------------|-----------|
 | v1 | Conflated all platforms into one table | Original comparison had 1 agent vs 12 agents, conflating host with application |
 | v2 | **Grok Bot (server) + OpenBot (agents)** | Grok Bot = always-on cloud server; OpenBot = local multi-agent execution; Hermes as migration target if needed |
-| v10 | **Tightened paper parameters** | PO_STOP_LOSS 0.82 (−18% trigger), PO_TRAIL_DD 0.15 (PO_TRAIL 3.0 retained compat, unused), PO_MIN_BUYS 4, PO_MAX_POOL_FEE 0.04, PO_POSITION_MULT 1.2, PO_ENTRY_MAX 72; lane configs use −20% / 15% / 10% / +8%; trial_mode v10_tuned (v9 historical) |
+| v10 | **Tightened paper parameters** | PO_STOP_LOSS 0.82 (−18% trigger), PO_TRAIL_DD 0.15 (PO_TRAIL 3.0 retained compat, unused), PO_MIN_BUYS 4, PO_MAX_POOL_FEE 0.04, PO_POSITION_MULT 1.2, PO_ENTRY_MAX 72; lane configs then used −20% / 15% / 10% / +8% (historical v10; current lane.json is −10% / 2% / 2% / +20%); trial_mode v10_tuned (v9 historical) |
 | v11 | **Repo health pass** | Removed "What Needs Wiring" section; agent roster updated to 12 agents across README, ARCHITECTURE, AGENTS.md, README_paper.md; docs index added; BOT-COMPARE reworded to yes/no contrast with no "winner" column |
 | v12 | **Platform comparison corrected** | Grok Bot confirmed to have mobile app, voice, backup models, teams/roles, chat/human-in-loop, schedule automation, source code (was incorrectly marked as lacking these) |
 | v13 | **Build stack documented** | Added Solar Mini4, Grok 4.7, inkling, chatgpt sol to repo documentation |
