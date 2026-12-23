@@ -149,6 +149,12 @@ def build_lane_features(c: dict) -> tuple[dict, set, set]:
     put("top10_pct", c.get("top10_pct"))
     # Key-free REAL rug_risk (derived from mint/freeze-authority revocation) when present.
     put("rug_risk", c.get("rug_risk"))
+    # Enriched real fields the lane gates read (dev <15, progress 10-72,
+    # analyst >=0.60). Only present when the enrichment path actually supplied
+    # them; otherwise MISSING, never defaulted to a passing value.
+    put("dev_pct", c.get("dev_pct"))
+    put("progress", c.get("progress"))
+    put("analyst_score", c.get("analyst_score"))
 
     # age_min is computable from pair_created_at (a real observation).
     pca = c.get("pair_created_at")
