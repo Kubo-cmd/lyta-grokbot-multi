@@ -9,8 +9,6 @@ import time
 import urllib.error
 import urllib.request
 
-import pytest
-
 import live_memecoins_scan as L
 import pumpfun_desk_simulator as sim
 
@@ -344,6 +342,38 @@ def test_enrich_rugcheck_report_unavailable_noop(monkeypatch):
 def test_enrich_rugcheck_no_mint_noop():
     base = {"asset": "X"}
     assert sim._enrich_rugcheck(base) == base
+
+
+def test_enrich_rugcheck_maps_dev_pct_from_creator_share(monkeypatch):
+    rep = _rugcheck_fixture()
+    rep["creatorBalance"] = 200_000
+    rep["token"] = {"supply": 1_000_000_000}
+    monkeypatch.setattr(sim, "_rugcheck_report", lambda mint: rep)
+    out = sim._enrich_rugcheck({"token_address": "MINT1"})
+    # 200k / 1e9 = 0.0002 -> 0.02%
+    assert out["dev_pct"] == 0.02
+    # other real fields still sourced from the same report
+    assert out["holders"] == 5000 and out["top10_pct"] == 21.0
+
+
+def test_enrich_rugcheck_dev_pct_clamps_and_missing_is_absent(monkeypatch):
+    over = _rugcheck_fixture()
+    over["creatorBalance"] = 5_000_000
+    over["token"] = {"supply": 1_000_000}
+    monkeypatch.setattr(sim, "_rugcheck_report", lambda mint: over)
+    assert sim._enrich_rugcheck({"token_address": "MINT1"})["dev_pct"] == 100.0
+
+    no_creator = _rugcheck_fixture()
+    no_creator["token"] = {"supply": 1_000_000}
+    monkeypatch.setattr(sim, "_rugcheck_report", lambda mint: no_creator)
+    out = sim._enrich_rugcheck({"token_address": "MINT1"})
+    assert "dev_pct" not in out
+
+    no_supply = _rugcheck_fixture()
+    no_supply["creatorBalance"] = 100
+    monkeypatch.setattr(sim, "_rugcheck_report", lambda mint: no_supply)
+    out = sim._enrich_rugcheck({"token_address": "MINT1"})
+    assert "dev_pct" not in out
 
 
 def test_rugcheck_enrichment_reaches_lane_and_still_blocks(monkeypatch):
