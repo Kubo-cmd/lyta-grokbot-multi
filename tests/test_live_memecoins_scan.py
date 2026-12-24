@@ -206,3 +206,41 @@ def test_scan_does_not_execute(monkeypatch, tmp_path):
     loaded = json.loads((tmp_path / "out.json").read_text())
     assert "summary" in loaded and "records" in loaded
     assert len(loaded["records"]) == 2
+
+# --- deterministic desk scorer (moved to pumpfun_desk_simulator for no-cycle import)
+def test_desk_scorer_same_object_in_lane_and_simulator():
+    from lanes.memecoins.lane import _desk_analyst_score as lane_score
+    from pumpfun_desk_simulator import _desk_analyst_score as sim_score
+    assert lane_score is sim_score
+
+
+def test_desk_scorer_healthy_vs_weak():
+    from pumpfun_desk_simulator import _desk_analyst_score
+    healthy = _desk_analyst_score(
+        liquidity_usd=100_000, buys_5m=20, volume_24h=2_000_000,
+        top10_pct=20, rug_risk=1,
+    )
+    weak = _desk_analyst_score(
+        liquidity_usd=20_000, buys_5m=2, volume_24h=200_000,
+        top10_pct=50, rug_risk=3,
+    )
+    assert healthy == pytest.approx(0.945, abs=0.001)
+    assert weak == pytest.approx(0.285, abs=0.001)
+    assert healthy >= 0.60 and weak < 0.60
+
+
+def test_desk_scorer_bounds_and_rounding():
+    from pumpfun_desk_simulator import _desk_analyst_score
+    # clamped to [0, 1] and rounded to 3 decimals
+    hi = _desk_analyst_score(1_000_000, 999, 100_000_000, 0, 0)
+    lo = _desk_analyst_score(0, 0, 0, 100, 999)
+    assert 0.0 <= lo <= hi <= 1.0
+    assert round(hi, 3) == hi and round(lo, 3) == lo
+
+
+def test_lane_fills_analyst_score_via_desk_scorer_when_gates_pass():
+    # entry_gate overwrites analyst_score with the desk scorer only after all
+    # real gates pass; a full-spec token must land at/above 0.60.
+    snap = _snap(dict(_FULL_PASS, analyst_score=0.0), 100_000)
+    assert MemecoinLane.entry_gate(object(), snap) is None
+    assert snap.features["analyst_score"] >= 0.60
