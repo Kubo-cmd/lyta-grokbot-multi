@@ -244,3 +244,33 @@ def test_lane_fills_analyst_score_via_desk_scorer_when_gates_pass():
     snap = _snap(dict(_FULL_PASS, analyst_score=0.0), 100_000)
     assert MemecoinLane.entry_gate(object(), snap) is None
     assert snap.features["analyst_score"] >= 0.60
+
+
+def test_build_lane_features_reads_rugcheck_holders_top10_rug_and_marks_absent_missing():
+    # production path: RugCheck-enriched candidate (key-free holders/top10/rug)
+    enriched = {
+        "holders": 76, "top10_pct": 99.9082, "rug_risk": 3.3,
+        "liquidity_usd": 1171.96, "buys_5m": 130, "volume_h24": 410461,
+    }
+    feats, present, missing = L.build_lane_features(enriched)
+    assert feats["holders"] == 76
+    assert feats["top10_pct"] == pytest.approx(99.9082)
+    assert feats["rug_risk"] == pytest.approx(3.3)
+    assert "holders" in present and "top10_pct" in present and "rug_risk" in present
+    assert "holders" not in missing and "top10_pct" not in missing and "rug_risk" not in missing
+
+    # absent (not present in adapter/RugCheck) -> MISSING, never defaulted
+    sparse = {"liquidity_usd": 50000, "buys_5m": 10, "volume_h24": 1_000_000}
+    feats2, present2, missing2 = L.build_lane_features(sparse)
+    assert "holders" not in feats2 and "top10_pct" not in feats2 and "rug_risk" not in feats2
+    assert "holders" in missing2 and "top10_pct" in missing2 and "rug_risk" in missing2
+    assert "holders" not in present2 and "top10_pct" not in present2 and "rug_risk" not in present2
+
+
+def test_build_lane_features_does_not_default_missing_analyst_or_progress():
+    # the genuine gaps must surface as absent, not fabricated passing values
+    feats, present, missing = L.build_lane_features({"liquidity_usd": 50000, "buys_5m": 10})
+    assert "progress" not in feats and "analyst_score" not in feats
+    assert "progress" in missing and "analyst_score" in missing
+    assert "liquidity_usd" in present and "buys_5m" in present
+    assert "progress" not in present and "analyst_score" not in present
