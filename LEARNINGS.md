@@ -519,3 +519,27 @@ Also found: the DexScreener adapter coerced a **missing** liquidity to `0.0`, an
 **Probe (real run):** XMAS (solana/pumpswap) — liquidity $23,905.40, buys_5m 929, volume_24h 202,657 LIVE; holders MISSING (no Birdeye key); top10_pct/rug_risk MISSING (public RPC 429 / method not found); progress/analyst NO_SOURCE; wallets MISSING. `qualified_lane_a` remains 0 — correct.
 
 **Next:** your decisions: desk scorer vs external analyst service; Birdeye key yes/no; progress route (confirm PDA/layout/formula against a live curve) or defer. Until then the lane stays MISSING on `progress`/`analyst_score`, and the probe is the tool to re-check whenever keys/endpoints change.
+
+## 26 — desk scorer relocated; RugCheck is key-free for holders/top10/rug_risk (2026-12-23)
+
+**Finding (upgrades §25):** `scripts/probe_data_sources.py` now enriches via the key-free RugCheck adapter (`_enrich_rugcheck`), which populates `holders`, `top10_pct` and `rug_risk` — not just `dev_pct` as §22 implied. Real token KEKIUS (solana/pumpswap): holders 79, top10 99.9082, rug_risk 3.3 all LIVE with no `BIRDEYE_API_KEY`. So holders/top10/rug no longer need Birdeye; the only remaining NO_SOURCE is `progress` (no pump.fun curve reader wired) and `wallets`.
+
+**Delivered (commit `62eaf17`):**
+- Moved `_desk_analyst_score` from `lanes/memecoins/lane.py` to `pumpfun_desk_simulator.py` (single source of truth) so the probe can import it without the `papercore/__init__` → `lanes` → `lane.py` circular import. Lane imports it from there.
+- Probe computes `analyst_score` via the desk scorer when all inputs exist; if `top10_pct`/`rug_risk` are missing it reports PENDING rather than defaulting them (defaults would fabricate score inputs).
+- 4 new regression tests in `tests/test_live_memecoins_scan.py`: scorer identity (same object in lane+simulator), healthy 0.945 / weak 0.285 vs 0.60 threshold, bounds/clamping/3-decimal rounding, and lane fills analyst_score after gates pass.
+- `make tests` 541 passed, `ruff check .` clean.
+
+**Correction to §25's "holders Birdeye-only":** wrong — RugCheck key-free covers holders/top10/rug_risk. Birdeye is no longer required for the lane gates. `progress` remains the only true gap blocking qualification; `wallets` is not a gate.
+
+**Next:** wire `progress` from the pump.fun bonding curve (PDA layout + formula must be confirmed against a live curve first), or defer and keep PENDING. No other blocker.
+
+## 27 — production scan confirmed: RugCheck key-free fills holders/top10/rug live (2026-12-23)
+
+`live_memecoins_scan.py` → `fetch_real_candidates()` → `_enrich_rugcheck` already wires key-free RugCheck. Verified on real pump.fun/pumpswap tokens (10-candidate run): holders 76, top10 99.9082, rug_risk 3.3 all LIVE from RugCheck (no Birdeye key), and the lane **correctly fails** bad tokens on real grounds — KEKIUS/COINMAS/POPCAT/BTCC fail `top10_pct`/`rug_risk`/`liquidity_usd`/`buys_5m`. EQUI shows holders MISSING only when RugCheck omits `totalHolders` — honest MISSING, not fabricated. `HolderConcentrationBot` stands down 10/10 in that run partly on EQUI's absent totalHolders.
+
+**Genuine remaining gaps (NOT fabrication bugs):**
+- `progress` — no source wired; needs pump.fun bonding-curve PDA + formula, confirmed against a live curve and a working RPC (public mainnet: HTTP 429 / `-32601 Method not found` for getAccount). Do NOT proxy age/liquidity.
+- `analyst_score` — correctly MISSING when a token fails real gates before the analyst gate is reached (the lane computes it only after all real gates pass). This is intended ordering, not a bug.
+
+**Tests added (commit `021bb63`, 543 total, ruff clean):** build_lane_features reads RugCheck holders/top10/rug and marks absent ones MISSING (never defaulted); progress/analyst_score never fabricated.
