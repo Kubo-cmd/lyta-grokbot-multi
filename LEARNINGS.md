@@ -1,7 +1,7 @@
 # LEARNINGS — what the recent research changed
 
-**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: #11 confirmed-tx ledger + #10 proof gates (committed 9d3214d); 4-lane runner (`run_paper.py` + `lanes/*/lane.json`) and `papercore/` added in 0e9262a, status note in 249789f; both pushed to `origin/phase2-paper`. Current suite: `make tests` → 398 passed (380 + 18).
-**Updated:** 2026-12-16
+**Status:** local update, observation only. No trades, no wallets, no signing. Repo update: #11 confirmed-tx ledger + #10 proof gates (committed 9d3214d); 4-lane runner (`run_paper.py` + `lanes/*/lane.json`) and `papercore/` added in 0e9262a, status note in 249789f; both pushed to `origin/phase2-paper`. Current suite: `make tests` → 543 passed (525 + 18).
+**Updated:** 2026-12-24
 **Scope:** x20 research lane (20 rows / 10 sources) + the yuruyurau/sketch post + the agent-desktop external tool note + the Kaiju animation-repos list + the Athrix / ObsidianUI note + the @rgk_degen 12-agent post, its 7-day companion, and the 17-account 7-day loop + the @0xFrogify Stanford/GrokBot wrap + the @0xGenAi 8-juror and @Hrundel75 5-agent absorption pair.
 
 ## TL;DR
