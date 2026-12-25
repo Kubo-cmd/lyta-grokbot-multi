@@ -1,6 +1,6 @@
 # Phase 2 Roadmap — pump.fun Paper Trading Desk (zero-burn)
 
-## Status at a glance (verified 2026-12-16: #10/#11 proof gates + ledger; `make tests` **398 passed**)
+## Status at a glance (verified 2026-12-24: #10/#11 proof gates + ledger; `make tests` **543 passed**)
 | Lane | State | Grounded fact |
 |---|---|---|
 | 🧊 Baseline | `main` (PR #13 merge; Dependabot #14–#16) | `aa8a75e` is the frozen pre-lane baseline ancestor — do not force-push or rebase it. `phase2-paper` is the current default branch; `main` remains the older pre-lane snapshot. |
@@ -12,7 +12,7 @@
 | 📝 Frogify Stanford/GrokBot (2026-12-13) | Ready | 3 note/linkage tests in `tests/test_frogify_stanford_note_discoverability.py`; `tests/` **237** / `make tests` **246**; LEARNINGS.md updated; no x20 change |
 | 📝 11a Hrundel/0xGenAi adoption (2026-12-15) | Implemented | Holder/topology data path, derived dev-wallet exit, append-only guardian journal; key suite **46** passed / full **289** at 11a time; still paper-only |
 | 🔐 #11 ledger + #10 proof gates (2026-12-16) | Implemented (fixtures) | Confirmed-tx hash-chained ledger + three-level recon; replay goldens; go-live conjunction all-red on live bits. `make tests` **398** (380 + 18); `make proof-gates` |
-| 🥅 Freeze | Tight-lock slots green (**398 passed** on `make tests` — 380 in `tests/` + 18 paper-desk adapter) | No open slots; do not strip settings to force green |
+| 🥅 Freeze | Tight-lock slots green (**543 passed** on `make tests` — 525 in `tests/` + 18 paper-desk adapter) | No open slots; do not strip settings to force green |
 | 🔒 Guardrails | On (GOVERNANCE) | Paper-only / zero-burn / approval gate before publishing |
 | 📁 Parked artifacts | Untracked prompt/audit/JSON artifacts | Not committed; count changes as research is added |
 
@@ -27,7 +27,7 @@
 - [x] Multi-bot gate: 12-bot consensus (SCOUT/FILTER/ANALYST/DEV_WATCH/CONVICTION/MOMENTUM/SCALPER/CONTRARIAN/TREND/RESEARCHER/PORTFOLIO/EXECUTOR) — confirmed in code.
 - [x] 4-lane runner: `run_paper.py` + `lanes/*/lane.json` (memecoins, perps, prediction, spot); 7/12 except spot 5/12, $6/lane, $0.20–$0.85, −20%/15%/10%/+8%.
 - [x] Verbose rollup required: every pair prints per-bot votes, gate rollup, and one stand-down reason.
-- [x] Full-suite gate: `make tests` → **398 passed** (380 in `tests/` + 18 paper-desk adapter).
+- [x] Full-suite gate: `make tests` → **543 passed** (525 in `tests/` + 18 paper-desk adapter).
 - [x] Smoke gate: `make tests-smoke` → **18 passed / 0 failed**.
 - [x] Research gate: `make research-x20` → 20 rows / 10 sources, 0 errors / 0 warnings.
 - [x] Verbose logging of votes and stand-down reasons.
@@ -61,10 +61,10 @@
 - `make tests-smoke` → 9 passed / 0 failed.
 - `make tests` → 3 failed / 96 passed (99 collected); the 3 failures were the
   intentional Tightened-lock slots in `tests/test_tightened_gates.py` (paper.toml
-  / paper-settings.d.ts not stripped). Those slots are now resolved; current
-  `make tests` is 398 passed / 0 failed (380 in `tests/` + 18 paper-desk adapter).
+  / paper-settings.d.ts not stripped). Those slots are now resolved; at that
+  time `make tests` was 398 passed / 0 failed (380 in `tests/` + 18 paper-desk adapter).
 - `make run-nice` → currently blocked at step 1 in this environment:
   `bun run check` invokes the `paper` CLI, which is not on PATH
   (`/bin/bash: paper: command not found`). The smoke components (18 tests, x20
   validation, simulator) pass; the external Circuit check remains unverified here.
-- Local HEAD includes the lane/docs pass (`0e9262a`, `249789f`); `make tests` is 398 passed / 0 failed (380 in `tests/` + 18 paper-desk adapter). Both commits are pushed to `origin/phase2-paper`.
+- Local HEAD includes the lane/docs pass (`0e9262a`, `249789f`); `make tests` is 543 passed / 0 failed (525 in `tests/` + 18 paper-desk adapter). Both commits are pushed to `origin/phase2-paper`.
