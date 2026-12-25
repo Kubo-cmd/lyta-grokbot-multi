@@ -308,6 +308,22 @@ def scan(limit: int = 30, json_out: str | None = None, verbose: bool = True) -> 
     # Honour --limit at the scan boundary too, even if a caller/fetch path
     # returns more rows: we never score or emit more than asked.
     candidates = list(candidates)[: max(0, int(limit))]
+    # Best-effort: attach REAL on-chain pump.fun bonding-curve progress to Solana
+    # candidates (never fabricates; failures leave MISSING). Wrapped so an RPC
+    # hiccup can't break the scan. EVM/invalid/mayhem mints are skipped by the helper.
+    try:
+        from pumpfun_desk_simulator import _enrich_curve_progress
+        _enrich_curve_progress(candidates, timeout=5)
+    except Exception:
+        pass
+    # Best-effort: attach a REAL desk analyst_score (pure, no network) when all
+    # five inputs are present; otherwise it stays absent so the lane reports a
+    # data gap instead of a fabricated pass. Wrapped so it can't break the scan.
+    try:
+        from pumpfun_desk_simulator import _enrich_analyst
+        _enrich_analyst(candidates)
+    except Exception:
+        pass
     scratch = os.environ.get("TMPDIR") or "/tmp"
     state = os.path.join(scratch, "lyta_live_scan_state.json")
     pipe = CandidatePipeline(state_path=state)

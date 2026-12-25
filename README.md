@@ -3,7 +3,7 @@
 [![CI](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml/badge.svg)](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Mode: paper-only](https://img.shields.io/badge/mode-paper--only-success)](#-what-this-is)
-[![Tests](https://img.shields.io/badge/tests-543%20passed-brightgreen)](RESULTS.md)
+[![Tests](https://img.shields.io/badge/tests-564%20passed-brightgreen)](RESULTS.md)
 
 ---
 ## 📋 Contents
@@ -25,16 +25,26 @@ A **12-agent spot trading desk** on **OpenBot** (local, localhost:5173), with Gr
 
 ## ✅ Start here — verify it yourself in 5 minutes (paper-only)
 
-No keys, no network, no capital. Runtime code is Python standard library only; pytest is the sole test dependency.
-
-```bash
-python3 -m pip install -r requirements-dev.txt
-make tests-smoke            # 18 passed — fastest health check
-make tests                  # 543 passed (525 in tests/ + 18 paper-desk adapter)
-make research-x20           # OK — 20 rows / 10 sources / 0 warnings
-python3 consensus_aggregator.py                         # gate demo: QUALIFIED BUY only on scan #3, rest stand down
-python3 paper_fair_value.py --demo --busy-ticks 2       # deterministic replay: ticks=17 fills=4
-```
+> **Python 3.12+ is required.** `uv.lock` pins `>=3.12`; the code uses `datetime.UTC`
+> and other 3.12 features. Stock macOS/Linux `python3` (often 3.9) will fail. Create a
+> 3.12 environment (or activate `.venv`) and use it for the commands below:
+>
+> ```bash
+> python3.12 -m venv .venv
+> .venv/bin/python -m pip install -r requirements-dev.txt
+> ```
+>
+> The Makefile prefers `.venv/bin/python`, so `make tests`, `make tests-smoke`, and
+> `make check-repo` use it automatically. No keys, no network, no capital.
+>
+> ```bash
+> .venv/bin/python -m pip install -r requirements-dev.txt
+> make tests-smoke            # 18 passed — fastest health check
+> make tests                  # 564 passed (546 in tests/ + 18 paper-desk adapter)
+> make research-x20           # OK — 20 rows / 10 sources / 0 warnings
+> .venv/bin/python consensus_aggregator.py                         # gate demo: QUALIFIED BUY only on scan #3, rest stand down
+> .venv/bin/python paper_fair_value.py --demo --busy-ticks 2       # deterministic replay: ticks=17 fills=4
+> ```
 
 What was actually verified, and what it does **not** claim, is recorded in [`RESULTS.md`](RESULTS.md). Safety and freeze rules: [`GOVERNANCE.md`](GOVERNANCE.md).
 
@@ -187,7 +197,7 @@ No wallet, no signing, no network: it is paper-only by construction.
   per-order `order_id`, `side`, `price`, `qty`, fair value, edge, and edge_bps.
 - **Tests:** `python3 -m pytest tests/test_paper_jensen.py -q` — 25 tests covering the ROM word
   decode, ROM determinism/profit, the LFSR period and seed validation, the Verilog bit mapping,
-  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **543 tests** (`make tests`: 525 in `tests/` + 18 paper-desk adapter).
+  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **564 tests** (`make tests`: 546 in `tests/` + 18 paper-desk adapter).
 
 ---
 

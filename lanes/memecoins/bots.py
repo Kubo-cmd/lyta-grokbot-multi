@@ -11,6 +11,10 @@ def _vote(action: str, confidence: float, reason: str) -> tuple[str, float, str]
 
 def scout_activity(snap: Snapshot) -> tuple[str, float, str]:
     f = snap.features
+    if f["progress"] is None:
+        # No on-chain progress source in this feed -> honest abstain, never a
+        # fabricated progress value.
+        return _vote("pass", 0.10, "progress unavailable (no on-chain source)")
     if f["buys_5m"] >= 6 and f["wallets"] >= 20 and 10 <= f["progress"] <= 72:
         return _vote("long", 0.65, "buys and wallets are active")
     return _vote("pass", 0.10, "activity too thin")
@@ -31,6 +35,10 @@ def holder_health(snap: Snapshot) -> tuple[str, float, str]:
 
 def dev_safety(snap: Snapshot) -> tuple[str, float, str]:
     f = snap.features
+    if f["dev_pct"] is None:
+        # No creator-balance source in this feed -> honest abstain, never a
+        # fabricated dev number or a fabricated pass.
+        return _vote("pass", 0.10, "dev_pct unavailable (no creator-balance source)")
     if f["dev_pct"] <= 12 and f["rug_risk"] <= 3:
         return _vote("long", 0.70, "dev/rug checks pass")
     return _vote("pass", 0.10, "dev or rug risk too high")
@@ -44,6 +52,9 @@ def narrative_score(snap: Snapshot) -> tuple[str, float, str]:
 
 def curve_progress(snap: Snapshot) -> tuple[str, float, str]:
     f = snap.features
+    if f["progress"] is None:
+        # No on-chain progress source in this feed -> honest abstain.
+        return _vote("pass", 0.10, "progress unavailable (no on-chain source)")
     if 15 <= f["progress"] <= 65:
         return _vote("long", 0.55, "curve is in an active band")
     return _vote("pass", 0.10, "curve outside active band")
@@ -65,6 +76,11 @@ def holder_growth(snap: Snapshot) -> tuple[str, float, str]:
 
 def wash_filter(snap: Snapshot) -> tuple[str, float, str]:
     f = snap.features
+    if f["dev_pct"] is None:
+        # Cannot assess dev, but top10/rug are present -> evaluate what we have.
+        if f["top10_pct"] > 30 or f["rug_risk"] > 5:
+            return _vote("pass", 0.10, "wash/owner risk flags (dev unavailable)")
+        return _vote("long", 0.55, "no obvious wash/owner flags (dev unavailable)")
     if f["top10_pct"] > 30 or f["dev_pct"] > 18 or f["rug_risk"] > 5:
         return _vote("pass", 0.10, "wash/owner risk flags")
     return _vote("long", 0.55, "no obvious wash/owner flags")
@@ -79,6 +95,11 @@ def social_volume(snap: Snapshot) -> tuple[str, float, str]:
 
 def risk_gate(snap: Snapshot) -> tuple[str, float, str]:
     f = snap.features
+    if f["dev_pct"] is None:
+        # dev unavailable -> fall back to the rug/spread checks we do have.
+        if f["rug_risk"] <= 2 and snap.spread_bps <= 25:
+            return _vote("long", 0.75, "rug/spread tight (dev unavailable)")
+        return _vote("pass", 0.10, "risk gate failed (dev unavailable)")
     if f["rug_risk"] <= 2 and snap.spread_bps <= 25 and f["dev_pct"] <= 15:
         return _vote("long", 0.75, "tight risk gate")
     return _vote("pass", 0.10, "risk gate failed")

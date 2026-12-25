@@ -19,6 +19,7 @@ if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
 
 import make_eval_dataset as ed  # noqa: E402
+
 import telemetry as te  # noqa: E402
 
 
