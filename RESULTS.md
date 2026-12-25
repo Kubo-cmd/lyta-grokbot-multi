@@ -17,6 +17,7 @@
 | Consensus gate demo | `python3 consensus_aggregator.py` | exit 0; qualified BUY only on scan #3 (`consent>=7` and `|score|>=0.35`), all others stand down with a logged reason |
 | Fair-value replay demo | `python3 paper_fair_value.py --demo --busy-ticks 2` | exit 0; `ticks=17 fills=4 edge_captured=2.7000 final_state=IDLE` |
 | Proof gates | `make proof-gates` | ledger + golden replay + safety-module coverage floor |
+| Repo-only checks | `make check-repo` | ruff clean; `tsc --noEmit` clean; `bun test` 5/5; guard 26/26 |
 | Secret pattern scan | high-confidence token/key patterns (see `.github/workflows/ci.yml`) | clean |
 
 ## What these results do and do not mean
