@@ -10,7 +10,7 @@
 | Check | Command | Result |
 |---|---|---|
 | Smoke suite | `make tests-smoke` | **18 passed** |
-| Full suite | `make tests` | **413 passed** (395 in `tests/` + 18 paper-desk adapter) |
+| Full suite | `make tests` | **543 passed** (525 in `tests/` + 18 paper-desk adapter) |
 | 11a key suite | `python3 -m pytest tests/test_guardian_journal.py tests/test_guardian_cli.py tests/test_juror_absorption_note_discoverability.py tests/test_phase3_trade_spec.py -q` | **46 passed** — the five production data-path fixes plus the note/trade-spec regressions |
 | Paper ledger | `python3 -m pytest tests/test_paper_ledger.py -q` | **8 passed** — OSTR/Fireball fixtures, counts/ratios, and negative validation |
 | Research matrix | `make research-x20` | **OK** — 20 rows, 10 sources, 0 warnings (`adapt=7, adopt=1, observe=6, reject=6`) |
@@ -37,7 +37,7 @@
 ```bash
 python3 -m pip install -r requirements-dev.txt
 make tests-smoke   # 18 passed
-make tests         # 413 passed
+make tests         # 543 passed
 make research-x20  # 20 rows / 10 sources / 0 warnings
 python3 consensus_aggregator.py
 ```
