@@ -108,21 +108,30 @@ class MemecoinFeed:
         if self.regime == "up":
             buys = rng.randint(10, 35)
             top10 = rng.uniform(8, 20)
-            dev = rng.uniform(2, 12)
-            analyst = rng.uniform(0.75, 0.98)
             rug = rng.uniform(0, 2)
         elif self.regime == "down":
             buys = rng.randint(0, 8)
             top10 = rng.uniform(30, 70)
-            dev = rng.uniform(18, 45)
-            analyst = rng.uniform(0.20, 0.55)
             rug = rng.uniform(3, 9)
         else:
             buys = rng.randint(4, 18)
             top10 = rng.uniform(15, 35)
-            dev = rng.uniform(8, 22)
-            analyst = rng.uniform(0.55, 0.80)
             rug = rng.uniform(1, 4)
+
+        # analyst_score is a deterministic function of the candidate's inputs,
+        # using the SAME desk scorer the live lane and lane.py use (no RNG draw).
+        from pumpfun_desk_simulator import _desk_analyst_score
+
+        analyst = _desk_analyst_score(
+            liquidity_usd=self.liquidity,
+            buys_5m=buys,
+            volume_24h=self.volume_24h,
+            top10_pct=top10,
+            rug_risk=rug,
+        )
+        # The synthetic feed has no creator-balance source, so dev_pct is honestly
+        # MISSING (None) rather than an RNG-fabricated number.
+        dev_pct = None
 
         volume_5m = self.volume_24h / 288.0 * rng.uniform(0.5, 2.0)
         features = {
@@ -131,13 +140,15 @@ class MemecoinFeed:
             "wallets": float(max(5, int(self.holders * rng.uniform(0.6, 1.8)))),
             "holders": float(self.holders),
             "top10_pct": top10,
-            "dev_pct": dev,
+            "dev_pct": dev_pct,
             "analyst_score": analyst,
             "rug_risk": rug,
             "liquidity_usd": self.liquidity,
             "volume_24h": self.volume_24h,
             "volume_5m": volume_5m,
-            "progress": self.progress,
+            # The synthetic feed has no on-chain progress source, so progress is
+            # honestly MISSING (None) rather than a simulated/RNG-fabricated value.
+            "progress": None,
             "pump_h1": (self.price / self.start_price - 1.0) * 100.0,
             "price_change_5m": (self.price / self.price_5m - 1.0 if self.price_5m else 0.0),
             "price_change_1h": (self.price / self.price_1h - 1.0 if self.price_1h else 0.0),

@@ -19,6 +19,7 @@ Ultra-conservative paper mode (now even stricter).
 """
 
 import asyncio
+import base64
 import functools
 import json
 import os
@@ -930,6 +931,145 @@ def _solana_rpc(method: str, params: list, timeout: int = 8, retries: int = 2):
     return None
 
 
+# --- pump.fun bonding-curve progress (real, key-free, read-only) ---
+_PUMP_PROGRAM = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
+_CURVE_DISCRIMINATOR = bytes([23, 183, 248, 55, 96, 216, 172, 96])
+# BondingCurve account layout (8-byte disc + five u64 LE @ 8/16/24/32/40), validated live:
+#   @8  virtual_token_reserves   @16 virtual_sol_reserves
+#   @24 real_token_reserves     @32 real_sol_reserves
+#   @40 token_total_supply      (== 1e15 for the standard 1B-supply curve)
+_OFFSET_VT, _OFFSET_VSOL, _OFFSET_RTR, _OFFSET_RSOL, _OFFSET_SUPPLY = 8, 16, 24, 32, 40
+_INITIAL_REAL_TOKEN_RESERVES_RAW = 793_100_000_000_000        # SOL-paired 1B curve @6dp
+_INITIAL_VIRTUAL_TOKEN_RESERVES_RAW = 1_073_000_000_000_000   # curve starts here (from create events)
+_CURVE_INVARIANT = _INITIAL_VIRTUAL_TOKEN_RESERVES_RAW - _INITIAL_REAL_TOKEN_RESERVES_RAW  # 279.9e12
+_TOKEN_SUPPLY_RAW = 1_000_000_000_000_000                     # 1B * 10^6
+
+
+def _decode_bonding_curve_progress(raw: bytes):
+    """Pure decode of a pump.fun BondingCurve account -> progress 0-100, or None.
+
+    Validated live 2026-12-24: discriminator @0, five u64 LE @8/16/24/32/40, token_total_supply@40==1e15,
+    and the SOL-paired invariant (virtual_token_reserves - real_token_reserves)==279.9e12 holds exactly.
+    Returns None on any layout/standard violation (mayhem, migrated, non-standard, garbage) so callers
+    record MISSING instead of guessing.
+    """
+    if len(raw) < 48 or raw[:8] != _CURVE_DISCRIMINATOR:
+        return None
+    def u64(off):
+        return int.from_bytes(raw[off:off + 8], "little")
+    vt = u64(_OFFSET_VT)
+    rtr = u64(_OFFSET_RTR)
+    supply = u64(_OFFSET_SUPPLY)
+    if supply != _TOKEN_SUPPLY_RAW:
+        return None
+    # standard SOL-paired curve invariant: vt - rtr == 279.9e12 (guards mayhem/non-standard/garbage)
+    if abs((vt - rtr) - _CURVE_INVARIANT) > 10_000_000_000:
+        return None
+    progress = 100.0 * (1.0 - rtr / _INITIAL_REAL_TOKEN_RESERVES_RAW)
+    return round(max(0.0, min(100.0, progress)), 4)
+
+
+def _bonding_curve_progress(mint: str, timeout: int = 5):
+    """Live on-chain bonding-curve progress (0-100) for a pump.fun token, or None (MISSING).
+
+    Key-free, read-only. Derives the curve PDA, reads the account, and decodes with the
+    validated layout. Mayhem/migrated/non-standard accounts return None (no fabrication).
+    """
+    try:
+        from solders.pubkey import Pubkey
+        pda, _ = Pubkey.find_program_address(
+            [b"bonding-curve", bytes(Pubkey.from_string(mint))],
+            Pubkey.from_string(_PUMP_PROGRAM),
+        )
+        curve = str(pda)
+    except Exception:
+        return None
+    res = _solana_rpc("getAccountInfo", [curve, {"encoding": "base64"}], timeout=timeout)
+    if not isinstance(res, dict):
+        return None
+    value = res.get("value")
+    if not isinstance(value, dict) or value.get("owner") != _PUMP_PROGRAM:
+        # The PDA may be empty/owned by another program after migration or a
+        # close; never decode an arbitrary account as a pump.fun bonding curve.
+        return None
+    data = value.get("data")
+    if isinstance(data, list):
+        data = data[0] if data else None
+    if not isinstance(data, str) or not data:
+        return None
+    try:
+        raw = base64.b64decode(data)
+    except Exception:
+        return None
+    return _decode_bonding_curve_progress(raw)
+
+
+def _mint_candidates(c):
+    """Yield plausible real mint strings for a candidate, in priority order.
+
+    The aggregator may tag pump.fun addresses with a trailing 'pump' (or carry a
+    separate 'mint'); strip/retry so the curve PDA resolves. Never fabricates —
+    callers still require the curve account to decode.
+    """
+    out = []
+
+    def add(v):
+        if v is None:
+            return
+        s = str(v)
+        if s and s not in out:
+            out.append(s)
+
+    for k in ("token_address", "mint"):
+        add(c.get(k))
+    ta = c.get("token_address") or c.get("mint")
+    if isinstance(ta, str) and ta.endswith("pump") and len(ta) > 4:
+        add(ta[:-4])
+    return out
+
+
+def _enrich_curve_progress(candidates, timeout: int = 5):
+    """Attach real on-chain bonding-curve progress to Solana pump.fun candidates in place.
+
+    Sets c['progress'] only when a valid curve account decodes; otherwise leaves MISSING (None).
+    Tries token_address / mint / 'pump'-stripped forms; skips non-Solana (0x)/invalid mints.
+    Never fabricates. Parallel + bounded. Best-effort: a failure for one token just leaves
+    it MISSING; it never raises into the caller.
+    """
+    if not isinstance(candidates, list):
+        return candidates
+    import re
+    from concurrent.futures import ThreadPoolExecutor
+    _B58 = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
+
+    def is_valid_mint(s):
+        return bool(_B58.match(s)) and not s.startswith("0x")
+
+    def work(c):
+        if not isinstance(c, dict):
+            return c, None
+        if isinstance(c.get("progress"), (int, float)):
+            return c, None  # already known — never overwrite
+        for m in _mint_candidates(c):
+            if not is_valid_mint(m):
+                continue
+            try:
+                p = _bonding_curve_progress(m, timeout=timeout)
+            except Exception:
+                p = None
+            if p is not None:
+                return c, p
+        return c, None
+
+    targets = [c for c in candidates if isinstance(c, dict)]
+    if targets:
+        with ThreadPoolExecutor(max_workers=min(8, len(targets))) as ex:
+            for c, prog in ex.map(work, targets):
+                if prog is not None:
+                    c["progress"] = prog
+    return candidates
+
+
 def _solana_mint_rug_risk(mint: str, timeout: int = 8):
     """Derive rug_risk from on-chain mint/freeze-authority revocation (real, key-free).
 
@@ -1100,6 +1240,40 @@ def _enrich_rugcheck(cand: dict) -> dict:
     # else: dev_pct stays absent (honest MISSING)
 
     return out
+
+
+def _enrich_analyst(candidates: list) -> int:
+    """Attach a REAL desk analyst_score where all five inputs are present.
+
+    Reuses the pure, deterministic _desk_analyst_score (the same scorer the
+    paper lane and the live probe use), so live/paper share one definition.
+    Required inputs (all must be numeric, else stays MISSING):
+        liquidity_usd, buys_5m, volume_h24 (or volume_24h), top10_pct, rug_risk
+    (volume_h24 is mapped to the scorer's volume_24h parameter).
+
+    Never overwrites a known analyst_score and never touches the network. On
+    any missing/non-numeric input the field stays absent (honest MISSING).
+    Returns the number of candidates enriched.
+    """
+    enriched = 0
+    for c in candidates:
+        if not isinstance(c, dict):
+            continue  # malformed row: no fabrication, just skip
+        if c.get("analyst_score") is not None:
+            continue  # keep a known value
+        try:
+            score = _desk_analyst_score(
+                float(c["liquidity_usd"]),
+                int(c["buys_5m"]),
+                float(c.get("volume_h24", c.get("volume_24h"))),
+                float(c["top10_pct"]),
+                float(c["rug_risk"]),
+            )
+        except (KeyError, TypeError, ValueError):
+            continue  # any input missing/non-numeric -> honest MISSING
+        c["analyst_score"] = float(score)
+        enriched += 1
+    return enriched
 
 
 class DexScreenerDataAdapter(DataAdapter):

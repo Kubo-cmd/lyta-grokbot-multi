@@ -42,6 +42,15 @@ const mockPapertrade: any = {
   },
   positions: {
     open: async (params: any): Promise<any> => {
+      // Model the real venue floor. If the desk ever lets a below-minimum order
+      // through, the mock must reject it instead of pretending the fill happened.
+      const margin = Number(params.margin);
+      const notional = margin * Number(params.leverage);
+      if (margin < 10 || notional < 10_000) {
+        throw new Error(
+          `Papertrade minimum order size: margin >= $10 and notional >= $10,000 (got $${margin.toFixed(2)} / $${notional.toFixed(2)})`
+        );
+      }
       console.log(`[SIMULATED OPEN] ${params.side} ${params.asset} | margin $${params.margin} @ ${params.leverage}x`);
       return { success: true, ...params };
     },
@@ -68,8 +77,6 @@ const mockAgent: any = {
 console.log("=== LOCAL SIMULATION: LYTA 12-agent desk on BTC/ETH ===");
 console.log("Paper trading mode — simulated markets, no real orders\n");
 console.log("Starting simulation...\n");
-
-await mockAgent.log("=== LYTA Trading Desk (12-agent desk) — PAPER TRADING mode on Paper Papertrade | Tiny $2-$6 capital | Survival + observation first ===");
 
 try {
   await run(mockAgent);

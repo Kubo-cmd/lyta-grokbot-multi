@@ -146,6 +146,13 @@ export const run = async (agent: any) => {
   const maxLev = Math.min((agent.settings?.max_leverage as number) ?? 5, 5);
   const consensusBar = (agent.settings?.consensus_bar as number) ?? 7;
 
+  // === REAL VENUE FLOOR ===
+  // Papertrade paper requires at least $10 margin and $10,000 notional per open.
+  // The desk's $0.20-$0.85 micro sizing is intentionally below this, so a tiny
+  // account must stand down instead of pretending to open a below-minimum order.
+  const VENUE_MIN_MARGIN = 10;
+  const VENUE_MIN_NOTIONAL = 10_000;
+
   await agent.log(`[MARKET] ${market.asset} | Price ~${market.price.toFixed(0)} | 24h: ${market.change24h.toFixed(1)}%`);
 
   // Run the 12-bot vote (paper trading style)
@@ -206,12 +213,20 @@ export const run = async (agent: any) => {
     `[CONSENSUS] ${side.toUpperCase()} | Conviction ${conviction.toFixed(2)} | ${lev}x | Margin $${margin.toFixed(2)} | Notional ~$${notional.toFixed(2)}`
   );
 
-  // Final safety gate for tiny capital
-  if (margin < 0.25 || collateral < 2.0) {
+  // Final safety gate for tiny capital. This is the real venue floor, not a
+  // simulator convention: below $10 margin / $10,000 notional, Papertrade will
+  // reject the order, so the desk must stand down instead of logging a fake open.
+  if (
+    margin < VENUE_MIN_MARGIN ||
+    notional < VENUE_MIN_NOTIONAL ||
+    collateral < 2.0
+  ) {
     await agent.log(`[STAND DOWN] Size below Papertrade minimums.`);
     await agent.log(`  Calculated: $${margin.toFixed(2)} margin / $${notional.toFixed(2)} notional`);
-    await agent.log(`  Required (typical): $10 margin / $500 notional`);
-    await agent.log("Reason: Below minimum size (expected with $6 in paper mode)");
+    await agent.log(`  Required (venue floor): $${VENUE_MIN_MARGIN} margin / $${VENUE_MIN_NOTIONAL} notional`);
+    await agent.log(
+      `  Reason: Below minimum size (expected with ${collateral.toFixed(2)} collateral and the desk's $0.20-$0.85 micro sizing)`
+    );
     return;
   }
 

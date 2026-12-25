@@ -27,13 +27,13 @@ class MemecoinLane(BaseLane):
             return "liquidity_below_50k"
         if f["top10_pct"] > 30:
             return "top10_above_30"
-        if f["dev_pct"] > 15:
+        if f["dev_pct"] is not None and f["dev_pct"] > 15:
             return "dev_above_15"
         if f["holders"] < 30:
             return "holders_below_30"
         if f["buys_5m"] < 4:
             return "buys_below_4"
-        if not (10 <= f["progress"] <= 72):
+        if f["progress"] is not None and not (10 <= f["progress"] <= 72):
             return "progress_outside_10_72"
         if f["rug_risk"] > 3:
             return "rug_risk_above_3"

@@ -26,7 +26,7 @@
 | External reference reviewed | [RitOnchain/pitcall](https://github.com/RitOnchain/pitcall) — MIT voice-first paper desk; no live/on-chain/pump.fun; see `docs/PITCALL_REFERENCE.md` |
 
 The GitHub default branch was switched to `phase2-paper` on 2026-12-17 so the
-public page shows the current 543-test pass. `main` remains the older
+public page shows the current 564-test pass. `main` remains the older
 snapshot; fast-forwarding it requires an explicit merge/go. The last push includes
 `e08383f`, `136fa1d`, and the docs update; the lane/docs pass is `0e9262a` +
 `249789f`, pushed to `origin/phase2-paper` at 2026-12-16T22:38:52-08:00.
@@ -45,7 +45,7 @@ the Phase 2 market. The About field was updated 2026-12-16 to this name.
 | 4-lane paper runner | `run_paper.py` + `lanes/*/lane.json` | 7/12 (spot 5/12), $6/lane, $0.20–$0.85, −20%/15%/10%/+8% |
 | Gate demo | `consensus_aggregator.py` | QUALIFIED BUY only on scan #3 |
 | Fair-value replay | `paper_fair_value.py` | Deterministic replay (`--demo`) |
-| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` → 543 passed (525 + 18) |
+| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` → 564 passed (546 + 18) |
 | CI | `.github/workflows/ci.yml` | tests + check-repo (TS/JS + guard) + guard + x20 + secret scan + proof-gates |
 | Research matrix | `research/x20/` | 20 rows / 10 sources, `make research-x20` |
 | Research notes | `research/notes/` | Claim checks (RGK, PMetaTrader, Athrix, Frogify/Stanford) |
