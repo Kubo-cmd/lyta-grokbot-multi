@@ -3,7 +3,7 @@
   "description": "paper.org agent",
   "main": "index.ts",
   "scripts": {
-    "check": "paper check"
+    "check": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",
