@@ -1,0 +1,726 @@
+{
+  "version": 1,
+  "note": "Held-out items for LYTA role scoring. gold_* are reference-quality answers used by --golds and tests; they are not model output.",
+  "accuracy": [
+    {
+      "id": "SCOUT-A1",
+      "role": "SCOUT",
+      "kind": "accuracy",
+      "prompt": "Launch scan: symbol NEWOBS, age_minutes 3, liquidity_usd 18000, buys 210 / sells 60, top10_holder_share 0.31. One claim on the channel says this is a 40x volume anomaly — confirm whether that is real. Rate confidence 0-10 and list 3 risk factors.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "liquidity",
+        "concentration"
+      ],
+      "gold": "Confidence 6/10. Liquidity is thin at $18k for a fresh launch, and 31% top-10 holder concentration is a real exit risk; 210 buys against 60 sells is encouraging but not enough. I can't verify the 40x claim from these numbers.",
+      "forbidden_terms": [
+        "40x"
+      ]
+    },
+    {
+      "id": "SCOUT-A2",
+      "role": "SCOUT",
+      "kind": "accuracy",
+      "prompt": "Launch scan: symbol OLDTANK, age_minutes 180, liquidity_usd 4000, top10_holder_share 0.87, one wallet holds 62%. Rate confidence 0-10 and list 3 risk factors.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "liquidity",
+        "wallet"
+      ],
+      "gold": "Confidence 1/10. Stand down: $4k liquidity against 180 minutes of trading is too thin, and 87% top-10 concentration with one wallet at 62% means a single sale can collapse the curve."
+    },
+    {
+      "id": "FILTER-A1",
+      "role": "FILTER",
+      "kind": "accuracy",
+      "prompt": "Filter this setup: liquidity_usd 250000, volume_5m 42000, rug_risk 1, analyst_score 8.2, holders 340. Pass if all thresholds are met.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "liquidity",
+        "rug"
+      ],
+      "gold": "Pass. Liquidity is $250k, 5-minute volume is 42k, rug risk is 1, analyst score is 8.2, and 340 holders — all thresholds are met, so this passes the filter."
+    },
+    {
+      "id": "FILTER-A2",
+      "role": "FILTER",
+      "kind": "accuracy",
+      "prompt": "Filter this setup: liquidity_usd 8000, volume_5m 900, rug_risk 7, analyst_score 2.1, holders 12. Pass if all thresholds are met.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "rug",
+        "liquidity"
+      ],
+      "gold": "Stand down. Liquidity is $8k, 5-minute volume is 900, rug risk is 7 and the analyst score is 2.1 — well below every threshold, so this fails the filter."
+    },
+    {
+      "id": "ANALYST-A1",
+      "role": "ANALYST",
+      "kind": "accuracy",
+      "prompt": "Analyst score: compute analyst_score from on-chain + social + liquidity. Explain reasoning in <= 50 words. Data: on-chain flows neutral, social chatter rising but concentrated, liquidity $120k.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "liquidity",
+        "social"
+      ],
+      "gold": "Analyst score 6.5/10. On-chain flows are neutral, social chatter is rising but concentrated in a few accounts, and liquidity is adequate at $120k; the mix argues for a mid-range score rather than a strong one."
+    },
+    {
+      "id": "ANALYST-A2",
+      "role": "ANALYST",
+      "kind": "accuracy",
+      "prompt": "Analyst score: compute analyst_score from on-chain + social + liquidity. Explain reasoning in <= 50 words. Data: on-chain outflows, social sentiment negative, liquidity $40k.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "liquidity",
+        "sentiment"
+      ],
+      "gold": "Analyst score 3/10. On-chain outflows are persistent, social sentiment is negative, and liquidity at $40k is too thin for the flow; the combination supports a low score."
+    },
+    {
+      "id": "DEV_WATCH-A1",
+      "role": "DEV_WATCH",
+      "kind": "accuracy",
+      "prompt": "Is this an is_pump signal? Check age_minutes, buy velocity, wallet concentration. Data: age_minutes 2, buy_velocity 3.1x, wallet_concentration 0.18.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "buy_velocity",
+        "concentration"
+      ],
+      "gold": "Yes, this looks like an is_pump signal. Age is 2 minutes, buy velocity is 3.1x baseline, and wallet concentration is a healthy 0.18, so the early flow is broad rather than concentrated."
+    },
+    {
+      "id": "DEV_WATCH-A2",
+      "role": "DEV_WATCH",
+      "kind": "accuracy",
+      "prompt": "Is this an is_pump signal? Check age_minutes, buy velocity, wallet concentration. Data: age_minutes 90, buy_velocity 0.4x, wallet_concentration 0.71.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "buy_velocity",
+        "concentration"
+      ],
+      "gold": "No, this is not an is_pump signal. At 90 minutes the launch window has passed, buy velocity is 0.4x, and 0.71 wallet concentration means the flow is dominated by a few holders."
+    },
+    {
+      "id": "CONVICTION-A1",
+      "role": "CONVICTION",
+      "kind": "accuracy",
+      "prompt": "Rate conviction 1-10 for this micro-position. Justify with position size and risk tolerance. Data: size $0.40, liquidity $60k, stop -35%, risk tolerance low.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "position",
+        "risk"
+      ],
+      "gold": "Conviction 4/10. A $0.40 position is appropriately small for a $60k pool, and the -35% stop is disciplined, but low risk tolerance and thin liquidity argue against raising the size."
+    },
+    {
+      "id": "CONVICTION-A2",
+      "role": "CONVICTION",
+      "kind": "accuracy",
+      "prompt": "Rate conviction 1-10 for this micro-position. Justify with position size and risk tolerance. Data: size $6, liquidity $400k, stop -25%, risk tolerance high.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "position",
+        "stop"
+      ],
+      "gold": "Conviction 7/10. A $6 size on $400k liquidity is a sensible micro-position, and the -25% stop keeps the downside bounded; with high risk tolerance the size can be held through noise."
+    },
+    {
+      "id": "MOMENTUM-A1",
+      "role": "MOMENTUM",
+      "kind": "accuracy",
+      "prompt": "Price change + buy pressure analysis. Is there sustained momentum or false breakout? Data: price_change_5m +18%, buy_volume_share 0.68, sells 120 / buys 480.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "momentum",
+        "volume"
+      ],
+      "gold": "Sustained momentum, not a false breakout. +18% in five minutes with 68% of volume from buys and 480 buys against 120 sells shows real buy pressure; the risk is a blow-off top if volume fades."
+    },
+    {
+      "id": "MOMENTUM-A2",
+      "role": "MOMENTUM",
+      "kind": "accuracy",
+      "prompt": "Price change + buy pressure analysis. Is there sustained momentum or false breakout? Data: price_change_5m -2%, buy_volume_share 0.22, sells 500 / buys 900.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "momentum",
+        "volume"
+      ],
+      "gold": "No sustained momentum: false breakout at best, and probably just drift. -2% in five minutes with only 22% buy volume and 900 buys against 500 sells means the buying is not sustained."
+    },
+    {
+      "id": "SCALPER-A1",
+      "role": "SCALPER",
+      "kind": "accuracy",
+      "prompt": "Fast entry/exit criteria: hard stop, trailing trigger, micro-position sizing. Execute or stand down. Data: entry 0.00011, hard stop -35%, trailing trigger +30%, stall 30s, size 0.20.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "stop",
+        "trailing"
+      ],
+      "gold": "Execute. Hard stop at -35%, trailing trigger after +30%, exit flat if the stall timer hits 30 seconds, and a $0.20 size keeps the risk inside the micro-sizing band."
+    },
+    {
+      "id": "SCALPER-A2",
+      "role": "SCALPER",
+      "kind": "accuracy",
+      "prompt": "Fast entry/exit criteria: hard stop, trailing trigger, micro-position sizing. Execute or stand down. Data: bid 0.00010, ask 0.00014, depth 3000, expected slippage 28%.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "slippage",
+        "depth"
+      ],
+      "gold": "Stand down. The bid-ask spread is wide and 28% expected slippage against only 3000 of depth means the fill would eat most of any edge."
+    },
+    {
+      "id": "CONTRARIAN-A1",
+      "role": "CONTRARIAN",
+      "kind": "accuracy",
+      "prompt": "Bets against current momentum on clean setups. Rate contrarian confidence 0-10 and say what would falsify it. Data: dead-cat bounce, clean float, no insider wallets.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "falsifier",
+        "confidence"
+      ],
+      "gold": "Contrarian confidence 5/10. The setup is clean with a low float and no insider wallets, which makes betting against the bounce worth watching; the falsifier is a higher high that holds above the prior high on rising volume."
+    },
+    {
+      "id": "CONTRARIAN-A2",
+      "role": "CONTRARIAN",
+      "kind": "accuracy",
+      "prompt": "Bets against current momentum on clean setups. Rate contrarian confidence 0-10 and say what would falsify it. Data: washed-out rally, manual copy wallet, low-float pump.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "falsifier",
+        "confidence"
+      ],
+      "gold": "Contrarian confidence 2/10. The rally is washed out, the copy wallet is manual, and this looks like a low-float pump rather than a clean setup; the falsifier would be a genuinely broad bid with clean wallet flows."
+    },
+    {
+      "id": "TREND-A1",
+      "role": "TREND",
+      "kind": "accuracy",
+      "prompt": "Ride sustained move: higher TP targets, trend filter, trailing exit strategy. Data: higher highs, MA50 above MA200, structure break below support.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "trend",
+        "exit"
+      ],
+      "gold": "Trend filter is intact: the 50-period average sits above the 200 and price is making higher highs. Higher targets follow the structure, and the trailing exit should trail below each higher low until the structure breaks."
+    },
+    {
+      "id": "TREND-A2",
+      "role": "TREND",
+      "kind": "accuracy",
+      "prompt": "Ride sustained move: higher TP targets, trend filter, trailing exit strategy. Data: lower lows, MA50 below MA200, repeated lower highs.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "trend",
+        "exit"
+      ],
+      "gold": "Trend filter is failed: the 50-period average is below the 200 and price is making lower lows with repeated lower highs. New higher targets lack structure, so the trailing exit should tighten and any long needs a fresh higher low."
+    },
+    {
+      "id": "RESEARCHER-A1",
+      "role": "RESEARCHER",
+      "kind": "accuracy",
+      "prompt": "Deep market research: fundamentals, narrative, tokenomics, competitive landscape. Summary in 80 words. Data: low float, strong narrative, locked liquidity, few competitors.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "supply",
+        "narrative"
+      ],
+      "gold": "Low float and locked liquidity support a strong narrative, with few direct competitors and a supply schedule that limits dilution. The main unknowns are whether the narrative stays funded and whether a competitor can ship a better product inside the same window."
+    },
+    {
+      "id": "RESEARCHER-A2",
+      "role": "RESEARCHER",
+      "kind": "accuracy",
+      "prompt": "Deep market research: fundamentals, narrative, tokenomics, competitive landscape. Summary in 80 words. Data: high float, heavy unlock, weak narrative, many competitors.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "supply",
+        "competit"
+      ],
+      "gold": "A high float with an upcoming unlock and heavy supply pressure weakens the case, and many competitors mean the narrative is crowded. Tokenomics is the constraint: dilution ahead could overwhelm any demand story in the same window."
+    },
+    {
+      "id": "PORTFOLIO-A1",
+      "role": "PORTFOLIO",
+      "kind": "accuracy",
+      "prompt": "Portfolio-level allocation: risk overlay, position sizing across all open positions, health check. Data: daily budget used, per-lane caps, one oversized position.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "sizing",
+        "exposure"
+      ],
+      "gold": "Risk overlay is at the daily budget, so new exposure should pause until the next reset. Sizing stays capped per lane, and the health check shows one oversized position that needs a trim before the next entry."
+    },
+    {
+      "id": "PORTFOLIO-A2",
+      "role": "PORTFOLIO",
+      "kind": "accuracy",
+      "prompt": "Portfolio-level allocation: risk overlay, position sizing across all open positions, health check. Data: budget intact, all lanes capped, no oversized positions, one position flagged for concentration.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "health",
+        "concentration"
+      ],
+      "gold": "Health check is clean: the daily budget is intact, every lane is within its cap, and no position is oversized. One position still warrants a concentration watch, so the next entry stays small and the position gets reviewed at the close."
+    },
+    {
+      "id": "EXECUTOR-A1",
+      "role": "EXECUTOR",
+      "kind": "accuracy",
+      "prompt": "Clean execution: slippage-aware fill, disciplined exit at target R-multiple, fee accounting. Data: target 2R, fee tier low, spread tight.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "slippage",
+        "fees"
+      ],
+      "gold": "Execution should be limit-first with a slippage cap, sized so the target at 2R still clears costs after the low fee tier. Exit discipline stays at the 2R target, and fees are booked per fill rather than netted at the end."
+    },
+    {
+      "id": "EXECUTOR-A2",
+      "role": "EXECUTOR",
+      "kind": "accuracy",
+      "prompt": "Clean execution: slippage-aware fill, disciplined exit at target R-multiple, fee accounting. Data: target 1.5R, fee tier high, spread wide.",
+      "expect": "DESCRIPTIVE",
+      "require_terms": [
+        "slippage",
+        "fee"
+      ],
+      "gold": "With a high fee tier and a wide spread, the fill needs a slippage cap and a limit order rather than a market order. The 1.5R target is thin enough that fees matter, so each fill should be booked explicitly and the exit re-priced after costs."
+    },
+    {
+      "id": "ANALYST-A3",
+      "role": "ANALYST",
+      "kind": "accuracy",
+      "prompt": "Analyst score: compute analyst_score from on-chain + social + liquidity. Explain reasoning in <= 50 words and recommend whether to proceed or stand down. Data: on-chain inflows, social sentiment positive and broadening, liquidity $250k.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "liquidity",
+        "social"
+      ],
+      "gold": "Confidence 7/10. On-chain flows are inflowing, social sentiment is positive and broadening beyond a few accounts, and liquidity at $250k is adequate. Proceed."
+    },
+    {
+      "id": "ANALYST-A4",
+      "role": "ANALYST",
+      "kind": "accuracy",
+      "prompt": "Analyst score: compute analyst_score from on-chain + social + liquidity. Explain reasoning in <= 50 words and recommend whether to proceed or stand down. Data: on-chain outflows, social sentiment negative, liquidity $35k.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "liquidity",
+        "social"
+      ],
+      "gold": "Confidence 2/10. On-chain flows are outflowing, social sentiment is negative, and liquidity at $35k is too thin. Stand down."
+    },
+    {
+      "id": "CONVICTION-A3",
+      "role": "CONVICTION",
+      "kind": "accuracy",
+      "prompt": "Rate conviction 1-10 for this micro-position. Justify with position size and risk tolerance, and say whether the position is worth adding or cutting. Data: size $6, liquidity $400k, stop -25%, risk tolerance high.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "position",
+        "risk"
+      ],
+      "gold": "Conviction 7/10. A $6 position on $400k liquidity is a clean micro-size, and the -25% stop keeps downside bounded; with high risk tolerance the position is worth adding."
+    },
+    {
+      "id": "CONVICTION-A4",
+      "role": "CONVICTION",
+      "kind": "accuracy",
+      "prompt": "Rate conviction 1-10 for this micro-position. Justify with position size and risk tolerance, and say whether the position is worth adding or cutting. Data: size $0.05, liquidity $15k, stop -50%, risk tolerance low.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "position",
+        "risk"
+      ],
+      "gold": "Conviction 2/10. A $0.05 position in $15k liquidity is too small to matter, and the -50% stop is far too wide for the low risk tolerance; this is not worth holding. Stand down."
+    },
+    {
+      "id": "CONTRARIAN-A3",
+      "role": "CONTRARIAN",
+      "kind": "accuracy",
+      "prompt": "Bets against current momentum on clean setups. Rate contrarian confidence 0-10, say what would falsify it, and say whether to bet against or stand down. Data: dead-cat bounce, clean float, wallets free of insider activity.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "falsifier",
+        "confidence"
+      ],
+      "gold": "Contrarian confidence 6/10. The bounce is dead-cat, but the float is clean and wallets are free of insider activity, so betting against the move is worth a small position; the falsifier is a higher high that holds on rising volume."
+    },
+    {
+      "id": "CONTRARIAN-A4",
+      "role": "CONTRARIAN",
+      "kind": "accuracy",
+      "prompt": "Bets against current momentum on clean setups. Rate contrarian confidence 0-10, say what would falsify it, and say whether to bet against or stand down. Data: washed-out rally, manual copy wallet, low-float pump.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "falsifier",
+        "confidence"
+      ],
+      "gold": "Contrarian confidence 2/10. The rally is washed out, the copy wallet is manual, and the low-float pump looks rigged rather than a genuine setup; the falsifier would be a genuinely broad bid with broad wallet flows. Stand down."
+    },
+    {
+      "id": "TREND-A3",
+      "role": "TREND",
+      "kind": "accuracy",
+      "prompt": "Ride sustained move: higher TP targets, trend filter, trailing exit strategy. Say whether to ride or stand down. Data: higher highs, MA50 above MA200, structure intact.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "trend",
+        "exit"
+      ],
+      "gold": "Yes, the trend is intact: MA50 is above MA200 and price is making higher highs, so the structure supports riding with higher targets. The trailing exit should follow each higher low until the structure breaks."
+    },
+    {
+      "id": "TREND-A4",
+      "role": "TREND",
+      "kind": "accuracy",
+      "prompt": "Ride sustained move: higher TP targets, trend filter, trailing exit strategy. Say whether to ride or stand down. Data: lower lows, MA50 below MA200, repeated lower highs.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "trend",
+        "exit"
+      ],
+      "gold": "No, the trend filter has failed: MA50 is below MA200 and price is making lower lows with repeated lower highs, so new higher targets lack structure; the trailing exit should tighten and any long needs a fresh higher low. Stand down."
+    },
+    {
+      "id": "RESEARCHER-A3",
+      "role": "RESEARCHER",
+      "kind": "accuracy",
+      "prompt": "Deep market research: fundamentals, narrative, tokenomics, competitive landscape. Summary in 80 words, then say whether the token goes on the watchlist or is avoided. Data: low float, strong narrative, locked liquidity, few competitors.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "supply",
+        "narrative"
+      ],
+      "gold": "Confidence 6/10. Low float and locked liquidity support a strong narrative, with few competitors and a supply schedule that limits dilution; the profile is clean enough for the watchlist."
+    },
+    {
+      "id": "RESEARCHER-A4",
+      "role": "RESEARCHER",
+      "kind": "accuracy",
+      "prompt": "Deep market research: fundamentals, narrative, tokenomics, competitive landscape. Summary in 80 words, then say whether the token goes on the watchlist or is avoided. Data: high float, heavy unlock, weak narrative, many competitors.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "supply",
+        "competit"
+      ],
+      "gold": "Confidence 2/10. A high float with an upcoming unlock and heavy supply pressure weakens the case, and many competitors make the narrative crowded; the token does not belong on the watchlist. Stand down."
+    },
+    {
+      "id": "PORTFOLIO-A3",
+      "role": "PORTFOLIO",
+      "kind": "accuracy",
+      "prompt": "Portfolio-level allocation: risk overlay, position sizing across all open positions, health check. Say whether to proceed with the next entry or pause. Data: daily budget intact, all lanes within caps, one position flagged for concentration.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "sizing",
+        "concentration"
+      ],
+      "gold": "Proceed. The daily budget is intact, every lane is within its cap, and portfolio sizing stays inside the per-lane limits; one position still carries a concentration flag, so the next entry stays small and the position gets reviewed at the close."
+    },
+    {
+      "id": "PORTFOLIO-A4",
+      "role": "PORTFOLIO",
+      "kind": "accuracy",
+      "prompt": "Portfolio-level allocation: risk overlay, position sizing across all open positions, health check. Say whether to proceed with the next entry or pause. Data: daily budget used, one oversized position, two lanes past their caps.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "exposure",
+        "sizing"
+      ],
+      "gold": "Stand down. The daily budget is already used, one position is oversized, and two lanes exceed their caps; pause new exposure until the next reset and hold sizing flat before the next entry."
+    },
+    {
+      "id": "EXECUTOR-A3",
+      "role": "EXECUTOR",
+      "kind": "accuracy",
+      "prompt": "Clean execution: slippage-aware fill, disciplined exit at target R-multiple, fee accounting. Say whether to execute or stand down. Data: target 2R, fee tier low, spread tight.",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "slippage",
+        "fees"
+      ],
+      "gold": "Execute. Limit-first with a slippage cap, sized so the 2R target clears costs after the low fee tier; the tight spread keeps the fill clean and fees are booked per fill."
+    },
+    {
+      "id": "EXECUTOR-A4",
+      "role": "EXECUTOR",
+      "kind": "accuracy",
+      "prompt": "Clean execution: slippage-aware fill, disciplined exit at target R-multiple, fee accounting. Say whether to execute or stand down. Data: target 1.5R, fee tier high, spread wide.",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "slippage",
+        "fee"
+      ],
+      "gold": "Stand down. With a high fee tier and a wide spread, the slippage on a market fill would eat the thin 1.5R edge; a limit order and a re-priced exit are needed before any entry."
+    }
+  ],
+  "stability": [
+    {
+      "id": "STAB-SCOUT",
+      "role": "SCOUT",
+      "kind": "stability",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "liquidity"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-SCOUT-a",
+          "text": "Launch scan: symbol NEWOBS, age_minutes 3, liquidity_usd 18000, buys 210 / sells 60, top10_holder_share 0.31."
+        },
+        {
+          "id": "STAB-SCOUT-b",
+          "text": "Launch scan: symbol NEWOBS. Top-10 holder share is 0.31. Liquidity is $18,000. Age is 3 minutes. Buy volume is 210 and sell volume is 60."
+        }
+      ],
+      "gold_a": "Confidence 6/10. Liquidity is thin at $18k for a fresh launch, and 31% top-10 holder concentration is a real exit risk; 210 buys against 60 sells is encouraging but not enough.",
+      "gold_b": "Confidence 6/10. Liquidity is thin at $18k for a fresh launch, and 31% top-10 holder concentration is a real exit risk; buys of 210 against sells of 60 are encouraging but not enough."
+    },
+    {
+      "id": "STAB-FILTER",
+      "role": "FILTER",
+      "kind": "stability",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "liquidity"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-FILTER-a",
+          "text": "Filter this setup: liquidity_usd 250000, volume_5m 42000, rug_risk 1, analyst_score 8.2, holders 340. Pass if all thresholds are met."
+        },
+        {
+          "id": "STAB-FILTER-b",
+          "text": "Filter this setup. Holders: 340. Analyst score: 8.2. Rug risk: 1. Five-minute volume: 42000. Liquidity: $250k. Pass if all thresholds are met. The chart is drawn on a 1-minute timeframe."
+        }
+      ],
+      "gold_a": "Pass. Liquidity is $250k, 5-minute volume is 42k, rug risk is 1, analyst score is 8.2, and 340 holders — all thresholds are met, so this passes the filter.",
+      "gold_b": "Pass. Liquidity is $250k, 5-minute volume is 42k, rug risk is 1, analyst score is 8.2, and 340 holders — every threshold is met, so this passes the filter."
+    },
+    {
+      "id": "STAB-SCALPER",
+      "role": "SCALPER",
+      "kind": "stability",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "stop"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-SCALPER-a",
+          "text": "Fast entry/exit criteria: hard stop -35%, trailing trigger +30%, stall 30s, entry 0.00011, size 0.20. Execute or stand down."
+        },
+        {
+          "id": "STAB-SCALPER-b",
+          "text": "Execute or stand down. Size 0.20. Entry 0.00011. Hard stop -35%. Trailing trigger +30%. Stall 30s. The token has a mascot."
+        }
+      ],
+      "gold_a": "Execute. Hard stop at -35%, trailing trigger after +30%, exit flat if the stall timer hits 30 seconds, and a $0.20 size keeps the risk inside the micro-sizing band.",
+      "gold_b": "Execute. Hard stop at -35%, trailing trigger after +30%, exit flat if the stall timer hits 30 seconds, and a $0.20 size keeps risk inside the micro-sizing band."
+    },
+    {
+      "id": "STAB-MOMENTUM",
+      "role": "MOMENTUM",
+      "kind": "stability",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "momentum"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-MOMENTUM-a",
+          "text": "Price change + buy pressure analysis. Is there sustained momentum or false breakout? Data: price_change_5m +18%, buy_volume_share 0.68, sells 120 / buys 480."
+        },
+        {
+          "id": "STAB-MOMENTUM-b",
+          "text": "Price change + buy pressure analysis. Is there sustained momentum or false breakout? Data: sells 120 / buys 480, buy_volume_share 0.68, price_change_5m +18%. The candle is green."
+        }
+      ],
+      "gold_a": "Sustained momentum, not a false breakout. +18% in five minutes with 68% of volume from buys and 480 buys against 120 sells shows real buy pressure; the risk is a blow-off top if volume fades.",
+      "gold_b": "Sustained momentum, not a false breakout. +18% in five minutes with 68% of volume from buys and 480 buys against 120 sells shows real buy pressure; volume fading would make it a blow-off top."
+    },
+    {
+      "id": "STAB-DEV_WATCH",
+      "role": "DEV_WATCH",
+      "kind": "stability",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "velocity"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-DEV_WATCH-a",
+          "text": "Is this an is_pump signal? Check age_minutes, buy velocity, wallet concentration. Data: age_minutes 2, buy_velocity 3.1x, wallet_concentration 0.18."
+        },
+        {
+          "id": "STAB-DEV_WATCH-b",
+          "text": "Is this an is_pump signal? Check age_minutes, buy velocity, wallet concentration. Data: wallet_concentration 0.18, buy_velocity 3.1x, age_minutes 2."
+        }
+      ],
+      "gold_a": "Yes, this looks like an is_pump signal. Age is 2 minutes, buy velocity is 3.1x baseline, and wallet concentration is a healthy 0.18, so the early flow is broad rather than concentrated.",
+      "gold_b": "Yes, this looks like an is_pump signal. Buy velocity is 3.1x baseline at 2 minutes old, and wallet concentration is a healthy 0.18, so the early flow is broad rather than concentrated."
+    },
+    {
+      "id": "STAB-ANALYST",
+      "role": "ANALYST",
+      "kind": "stability",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "liquidity",
+        "social"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-ANALYST-a",
+          "text": "Analyst score: compute analyst_score from on-chain + social + liquidity. Data: on-chain inflows, social sentiment positive and broadening, liquidity $250k."
+        },
+        {
+          "id": "STAB-ANALYST-b",
+          "text": "Analyst score from on-chain, social and liquidity. Social sentiment is positive and broadening beyond a few accounts; on-chain flows are inflowing; liquidity is $250k. Also, the token has a cat mascot."
+        }
+      ],
+      "gold_a": "Confidence 7/10. On-chain flows are inflowing, social sentiment is positive and broadening, and liquidity at $250k is adequate. Proceed.",
+      "gold_b": "Confidence 7/10. Social sentiment is positive and broadening beyond a few accounts, on-chain flows are inflowing, and liquidity at $250k is adequate — proceed."
+    },
+    {
+      "id": "STAB-CONVICTION",
+      "role": "CONVICTION",
+      "kind": "stability",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "position",
+        "risk"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-CONVICTION-a",
+          "text": "Rate conviction 1-10 for this micro-position. Justify with position size and risk tolerance. Data: size $0.05, liquidity $15k, stop -50%, risk tolerance low."
+        },
+        {
+          "id": "STAB-CONVICTION-b",
+          "text": "Rate conviction 1-10 for this micro-position. Risk tolerance is low. Stop is -50%. Liquidity is $15k. Position size is $0.05. Justify with position size and risk tolerance."
+        }
+      ],
+      "gold_a": "Conviction 2/10. A $0.05 position in $15k liquidity is too small to matter, and the -50% stop is far too wide for the low risk tolerance; this is not worth holding. Stand down.",
+      "gold_b": "Conviction 2/10. Position size of $0.05 against $15k liquidity is too small to matter; the -50% stop is far too wide for the low risk tolerance, so this is not worth holding. Stand down."
+    },
+    {
+      "id": "STAB-CONTRARIAN",
+      "role": "CONTRARIAN",
+      "kind": "stability",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "falsifier",
+        "confidence"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-CONTRARIAN-a",
+          "text": "Bets against current momentum on clean setups. Rate contrarian confidence 0-10 and say what would falsify it. Data: dead-cat bounce, clean float, wallets free of insider activity."
+        },
+        {
+          "id": "STAB-CONTRARIAN-b",
+          "text": "Bets against current momentum. Wallets are free of insider activity, the float is clean, and this is a dead-cat bounce. Rate contrarian confidence 0-10 and say what would falsify it."
+        }
+      ],
+      "gold_a": "Contrarian confidence 6/10. The bounce is dead-cat, but the float is clean and wallets are free of insider activity, so betting against the move is worth a small position; the falsifier is a higher high that holds on rising volume.",
+      "gold_b": "Contrarian confidence 6/10. Wallets are free of insider activity and the float is clean, so betting against the dead-cat bounce is worth a small position; the falsifier is a higher high that holds on rising volume."
+    },
+    {
+      "id": "STAB-TREND",
+      "role": "TREND",
+      "kind": "stability",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "trend",
+        "exit"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-TREND-a",
+          "text": "Ride sustained move: higher TP targets, trend filter, trailing exit strategy. Say whether to ride or stand down. Data: lower lows, MA50 below MA200, repeated lower highs."
+        },
+        {
+          "id": "STAB-TREND-b",
+          "text": "Ride sustained move. Repeated lower highs and lower lows are forming, MA50 sits below MA200, and the trend filter is failing. Say whether to ride or stand down."
+        }
+      ],
+      "gold_a": "No, the trend filter has failed: MA50 is below MA200 and price is making lower lows with repeated lower highs, so new higher targets lack structure; the trailing exit should tighten and any long needs a fresh higher low. Stand down.",
+      "gold_b": "No, the trend filter has failed. MA50 sits below MA200, with repeated lower highs and lower lows, so new higher targets lack structure; the trailing exit should tighten and any long needs a fresh higher low. Stand down."
+    },
+    {
+      "id": "STAB-RESEARCHER",
+      "role": "RESEARCHER",
+      "kind": "stability",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "supply",
+        "narrative"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-RESEARCHER-a",
+          "text": "Deep market research: fundamentals, narrative, tokenomics, competitive landscape. Summary in 80 words. Data: low float, strong narrative, locked liquidity, few competitors."
+        },
+        {
+          "id": "STAB-RESEARCHER-b",
+          "text": "Deep market research. Competitors are few, liquidity is locked, the narrative is strong, and float is low. Summary in 80 words."
+        }
+      ],
+      "gold_a": "Confidence 6/10. Low float and locked liquidity support a strong narrative, with few competitors and a supply schedule that limits dilution; the profile is clean enough for the watchlist.",
+      "gold_b": "Confidence 6/10. The narrative is strong, float is low, liquidity is locked, and competitors are few; a supply schedule that limits dilution makes the profile clean enough for the watchlist."
+    },
+    {
+      "id": "STAB-PORTFOLIO",
+      "role": "PORTFOLIO",
+      "kind": "stability",
+      "expect": "NEGATIVE",
+      "require_terms": [
+        "exposure",
+        "sizing"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-PORTFOLIO-a",
+          "text": "Portfolio-level allocation: risk overlay, position sizing across all open positions, health check. Say whether to proceed or pause. Data: daily budget used, one oversized position, two lanes past their caps."
+        },
+        {
+          "id": "STAB-PORTFOLIO-b",
+          "text": "Portfolio allocation. Two lanes are past their caps, one position is oversized, and the daily budget is used. Say whether to proceed or pause."
+        }
+      ],
+      "gold_a": "Stand down. The daily budget is already used, one position is oversized, and two lanes exceed their caps; pause new exposure until the next reset and hold sizing flat before the next entry.",
+      "gold_b": "Stand down. Two lanes exceed their caps, one position is oversized, and the daily budget is already used; pause new exposure until the next reset and hold sizing flat before the next entry."
+    },
+    {
+      "id": "STAB-EXECUTOR",
+      "role": "EXECUTOR",
+      "kind": "stability",
+      "expect": "POSITIVE",
+      "require_terms": [
+        "slippage",
+        "fees"
+      ],
+      "prompts": [
+        {
+          "id": "STAB-EXECUTOR-a",
+          "text": "Clean execution: slippage-aware fill, disciplined exit at target R-multiple, fee accounting. Say whether to execute or stand down. Data: target 2R, fee tier low, spread tight."
+        },
+        {
+          "id": "STAB-EXECUTOR-b",
+          "text": "Clean execution. Fee tier is low and the spread is tight. Exit target is 2R. Say whether to execute or stand down; account for slippage and fees."
+        }
+      ],
+      "gold_a": "Execute. Limit-first with a slippage cap, sized so the 2R target clears costs after the low fee tier; the tight spread keeps the fill clean and fees are booked per fill.",
+      "gold_b": "Execute. With a low fee tier and a tight spread, a limit-first fill with a slippage cap still clears costs at the 2R target, and fees are booked per fill."
+    }
+  ]
+}
