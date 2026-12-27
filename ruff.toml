@@ -30,6 +30,10 @@ ignore = [
   "RUF003",
 ]
 
+[lint.isort]
+# These are local tool modules imported after inserting tools/ into sys.path.
+known-first-party = ["telemetry", "make_eval_dataset"]
+
 [lint.per-file-ignores]
 # Probe scripts are throwaway experiment harnesses, not shipped modules.
 "tools/probes/*" = ["E402"]
