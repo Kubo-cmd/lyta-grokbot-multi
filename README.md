@@ -8,6 +8,7 @@
 ---
 ## 📋 Contents
 - [Trading Desk Parameters](#trading-desk-parameters)
+- [Model Optimization Lab (component)](#-model-optimization-lab-component-not-the-project)
 - [Platform Comparison (Yes/No)](#platform-comparison-yesno)
 - [Paper-Only Guard Gates (Verbatim)](#paper-only-guard-gates-verbatim)
 - [Trailing Exit Logic](#trailing-exit-logic)
@@ -22,6 +23,15 @@
 ## 🎯 What This Is
 
 A **12-agent spot trading desk** on **OpenBot** (local, localhost:5173), with Grok Bot (cloud) as the control-plane router. The desk operates in **paper-only mode** — no real trades, no wallet import, no signing, no order execution.
+
+### 🧪 Model Optimization Lab (component, not the project)
+
+Model-role mapping and an evaluation harness for the free OpenRouter models behind the desk's 12 bots. It is a **tooling component**, not the project's identity.
+
+- `llm_optimization_config.json` — 12 role → model assignments plus fallback chain
+- `llm_model_optimization.py` — harness; **no completed run** (`llm_optimization_results.json` does not exist)
+
+Status: the harness fires live model calls, so it is not run by default in zero-burn mode. Until it gets a `--dry-run` mode scored against local fixtures, treat the role map as a proposal, not a measurement.
 
 ## ✅ Start here — verify it yourself in 5 minutes (paper-only)
 
