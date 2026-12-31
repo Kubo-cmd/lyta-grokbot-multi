@@ -37,8 +37,11 @@ When invoked individually, each of the 12 voting agents reports its own vote
 from the existing rules in `index.ts`. Previously, several seats ran the same
 generic handler. Those generic handlers remain available through the legacy
 plugin IDs. The combined `lyta-grok-desk` agent still runs the 12-agent
-consensus. The OpenBot plugin supplies a fixed demo market; the separate
-`paper_run.py --live-data` runner reads DexScreener data. That Python runner uses
+consensus. The OpenBot plugin reads live Solana DexScreener quotes through
+`scripts/openbot_desk_bridge.py` (with a labeled synthetic fallback when
+offline), tallies the 12-agent vote (7/12 consensus), and books paper-only
+mark-to-market positions through `paper_book.py`. The standalone
+`paper_run.py --live-data` runner remains available as a fallback. That Python runner uses
 its own voting rules and stores the stable vote codes listed above.
 
 ## Voices
