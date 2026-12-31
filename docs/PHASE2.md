@@ -58,4 +58,4 @@ constants/CLI. `lyta-grok-desk/paper.toml` is the OpenBot gate table (7/12,
   (`−20% / +8%`) or the v10 simulator exits (`−18% / 15% trailing`).
 - The 7/12 bar is the current lane/simulator default; the legacy `paper_run.py`
   is 5/12.
-- Test count: `make tests` → 508 passed, 3 failed; `make tests-smoke` → 18 passed.
+- Test count: `make tests` runs the full suite; `make tests-smoke` runs the simulator health check.

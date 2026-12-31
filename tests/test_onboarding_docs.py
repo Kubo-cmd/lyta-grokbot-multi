@@ -29,6 +29,20 @@ def test_readme_phase2_uses_active_simulator():
     assert "pumpfun_desk_simulator.py --paper-only --capital 100" not in doc
 
 
+def test_readme_dashboard_quick_start_is_one_command():
+    """A fresh clone must be able to start the dashboard and paper session together."""
+    doc = _read("README.md")
+    assert "python3 web_dashboard.py --port 8080" in doc
+    assert "The dashboard launches the paper runner itself" in doc
+    gitignore = _read(".gitignore")
+    assert "web_dashboard.py" not in gitignore.splitlines()
+    dashboard = _read("web_dashboard.py")
+    assert "function countVotes(data)" in dashboard
+    assert "open_browser=not args.no_open" in dashboard
+    assert "DASHBOARD_HTML.encode('utf-8')" in dashboard
+    assert "--attach" in doc
+
+
 def test_pumpfun_prompt_quick_start_is_valid():
     """The ready-to-paste prompt must not use the legacy 100/600-SOL adapter."""
     prompt = _read("pumpfun_prompt.txt")

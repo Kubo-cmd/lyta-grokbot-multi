@@ -16,10 +16,9 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-import time
 import webbrowser
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 
 def find_paper_run() -> str | None:
@@ -459,6 +458,8 @@ window.TELEGRAM_ALERTS = false;
         const level = (typeof a === 'string') ? 'info' : (a.level || 'info');
         return `<div class="alert ${level}">${msg}</div>`;
       }).join('');
+    } else if (data.session_running) {
+      alertLog.innerHTML = '<div class="alert info">Paper session running. No real orders.</div>';
     }
 
     // Clock
@@ -671,8 +672,8 @@ class TradingDeskServer:
     def _serve(self):
         try:
             # Simple HTTP server
-            from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
             import threading
+            from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
             class Handler(BaseHTTPRequestHandler):
                 # Close idle browser preconnections instead of holding a worker.
@@ -733,7 +734,7 @@ class TradingDeskServer:
             self._server = server
 
             print(f"  Server running at http://localhost:{self.port}")
-            print(f"  Open in your browser to see the live trading desk.")
+            print("  Open in your browser to see the live trading desk.")
             print()
             if self.open_browser:
                 # Open after serve_forever starts so the browser never blocks listening.

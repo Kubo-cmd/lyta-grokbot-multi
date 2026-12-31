@@ -78,16 +78,23 @@ Run it with `python3 pumpfun_phase3_calibrated_run.py` — it prints the per-pai
 
 ## 🚀 Quick start — how this repo is run (one canonical stack)
 
-```bash
-# Terminal A  — trading desk UI + state API (canonical port 8080)
-python3 web_dashboard.py --port 8080 --no-open
+From a fresh clone, create the Python 3.12 environment, then start the dashboard.
+The dashboard launches the paper runner itself, so one command is enough:
 
-# Terminal B  — paper bot feeding the desk (60 min, 10 s ticks)
-python3 paper_run.py --minutes 60 --interval 10
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements-dev.txt
+python3 web_dashboard.py --port 8080
 ```
+
+On macOS, leave that terminal open and record `http://localhost:8080/`.
+The dashboard opens the browser unless you pass `--no-open`.
+Stop with Ctrl+C.
 
 - **UI:** http://localhost:8080/ → live trading desk (also served at `/trading_desk.html`)
 - **State API:** http://localhost:8080/api/state → JSON, rewritten every tick by `paper_run.py`
+- **One paper tick:** `python3 paper_run.py --once`
 
 The continuous runner starts with **$100 of virtual funds**. It keeps the shared
 engine's $25 minimum-equity guard. To show a separately started continuous session:
@@ -477,7 +484,7 @@ lyta-grokbot-multi/
 
 | Step | Command / Action |
 |------|------------------|
-| 1. Paper run (spot, OpenBot) | `python3 paper_run.py --minutes 30` |
+| 1. Live dashboard + paper session | `python3 web_dashboard.py --port 8080` |
 | 2. One-shot check | `python3 paper_run.py --once` |
 | 3. Memecoin paper pass | `python3 run_paper.py --iterations 160 --verbose` |
 | 4. Agent workspace | Install `lyta-grok-desk/` into OpenBot 0.6.x; see the OpenBot install section |

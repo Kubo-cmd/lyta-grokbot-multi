@@ -23,7 +23,8 @@ Anything that could publish, schedule, sign, or move capital requires explicit
 user approval first. Paper-sim runs do not.
 
 ## Verify before trusting
-`make tests` → **508 passed**, 3 failed, 2 skipped. The pre-existing tight-lock slots in
-`tests/test_tightened_gates.py` are passing; do not strip settings to force green.
-`make tests-smoke` is the 18-test green
-health check; `make research-x20` validates the 20-row / 10-source matrix.
+`make tests` runs the full suite. Integration tests that need solders or a live
+Solana RPC skip when those dependencies are unavailable. The tight-lock slots in
+`tests/test_tightened_gates.py` stay in place; do not strip settings to force green.
+`make tests-smoke` is the simulator health check; `make research-x20` validates
+the 20-row / 10-source matrix.

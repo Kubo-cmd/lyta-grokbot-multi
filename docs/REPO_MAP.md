@@ -44,7 +44,7 @@ the Phase 2 market. The About field was updated 2026-12-16 to this name.
 | Active paper desk | `paper_desk_simulator.py` | Frozen 7/12, 0.05 SOL Phase 2 desk; −18% trigger / 15% trailing; tightened gates 35%/50 |
 | Memecoin paper runner | `run_paper.py` + `lanes/memecoins/lane.json` | 7/12, $6, $0.20–$0.85, −10%/2%/2%/+20% |
 | Gate demo | `consensus_aggregator.py` | QUALIFIED BUY only on scan #3 |
-| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` → 508 passed, 3 failed |
+| Test suite | `tests/`, `test_paper_desk_simulator.py` | `make tests` runs the full suite |
 | CI | `.github/workflows/ci.yml` | tests + check-repo (TS/JS + guard) + guard + x20 + secret scan + proof-gates |
 | Research matrix | `research/x20/` | 20 rows / 10 sources, `make research-x20` |
 | Research notes | `research/notes/` | Claim checks (RGK, Frogify/Stanford, juror/absorption, Lumix, OLeksa) |
