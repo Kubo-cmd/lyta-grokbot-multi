@@ -175,7 +175,7 @@
     "bot": "",
     "emoji": "📋",
     "color": "#4338CA",
-    "description": "Oversees the 12 voting agents, ranks their daily paper performance, and flags pruning conditions without trading.",
+    "description": "Oversees the 12 voting agents, ranks them by closed paper trades, and never deletes or trades.",
     "persona": "Speaks fairly and directly, citing each agent's score and the rule behind every decision.",
     "avatar": "assets/agents/performance-manager.png"
   }

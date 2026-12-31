@@ -366,73 +366,85 @@ OpenBot runs on your own infrastructure (GitHub `de1lymoon` stack), so you bypas
 
 ## How It Works
 
-Each agent is scored daily based on its trading performance. Agents that earn the highest scores are retained; agents that fall below the pruning threshold are **deleted from the agent store** and their configuration is removed.
+The Performance Manager ranks the 12 paper-voting agents from closed trades in
+the OpenBot paper book (`run-logs/openbot_book_state.json`). It is read-only:
+it never deletes agents, never places trades, and writes no files.
 
-### Design Principles
-
-1. **Reward the percentage, not the absolute** — a +10% paper return on $6.00 is harder than +10% on $100, but the trade-off is that running fees and volatility differ. The agent's score is based on risk-adjusted percentage return.
-2. **Loss aversion** — losing costs 1.5× more than gaining is worth. A −5% day removes more points than a +5% day adds.
-3. **Prune aggressively** — if an agent fails (win rate < 35% for 3 weeks, or cumulative drawdown > 50%), delete it. The 12-bot consensus means weaker agents drop out automatically.
-4. **Score persistence** — daily scores are written to `performance_log.csv` and survive restarts.
+Only closed trades with `data_source == "dexscreener"` count. Synthetic and
+missing-data trades are ignored, and open positions are ignored. Each stored
+voter of a trade receives the trade's full realized `pnl_usd` (not split), and
+a duplicate voter counts once. `pnl_usd` is already net of entry and exit fees
+and slippage, so costs are not subtracted again. The book stores entry voters
+for the executed side; exit votes are irrelevant because exits are automatic. For
+each long paper trade, only agents that voted buy at entry are scored. Agents
+that voted sell, short, or pass receive neither credit nor penalty from that
+trade.
 
 ## Scoring Formula
 
+For each agent:
+
 ```text
-daily_score = +100 if win else −100      # binary
-profit_score = pnl_pct * 2.0               # scale with PnL
-volatility_penalty = −drawdown_pct * 0.5   # penalize drawdowns
-total_score = daily_score + profit_score + volatility_penalty
+score = sum(win PnL) + loss_aversion * sum(loss PnL)
 ```
 
-### Example
+- A win is a closed trade with `pnl_usd > 0`; a loss is `pnl_usd < 0`.
+- `loss_aversion` defaults to `2.0`, so losing PnL counts twice as much as
+  winning PnL of the same size.
+- A zero-PnL trade adds 0 but still counts as a trade.
 
-Agent A has a winning day (+3%) and a draw of 5%:
-- `daily_score = +100`
-- `profit_score = 3 * 2 = +6`
-- `volatility_penalty = −5 * 0.5 = −2.5`
-- **total_score = +103.5**
+Example: nine losses of -1.00 USD and one win of +10.00 USD score
+`10.00 + 2.0 * (-9.00) = -8.00`.
 
-Agent B loses −4% with a drawdown of 8%:
-- `daily_score = −100`
-- `profit_score = −4 * 2 = −8`
-- `volatility_penalty = −8 * 0.5 = −4`
-- **total_score = −112**
+## Ranking and the 10-Trade Cutoff
 
-## Pruning Policy
+An agent is ranked only with at least `min_trades` qualifying closed trades
+(default 10). Otherwise it is printed as `unranked (n/10)` and placed last
+without a rank number. All 12 voting agents are included, even those with zero
+trades. Ranked agents sort by score descending; ties break deterministically by
+agent id.
 
-| Condition | Action |
-|---|---|
-| 5 consecutive losing days | Delete agent immediately |
-| 3 consecutive losing weeks | Delete agent immediately |
-| 3 consecutive losing months | Delete agent immediately |
-| Cumulative drawdown > 50% | Delete agent immediately |
-| 3-week win rate < 35% | Delete agent |
+## Configuration
 
-## Performance Log
+`ScoringConfig` in `lyta_manager.py` reads two optional environment variables:
 
-All agent performance is logged to `performance_log.csv` with columns:
-`agent_id, date, pnl_pct, win, drawdown_pct, total_score, status`
+| Setting | Environment variable | Default | Valid range |
+|---|---|---|---|
+| `loss_aversion` | `LYTA_LOSS_AVERSION` | `2.0` | finite and `> 1` |
+| `min_trades` | `LYTA_MIN_TRADES` | `10` | whole number and `>= 1` |
 
-## Parameters (paper.toml)
+Non-numeric, non-finite, or out-of-range values fail the run with a clear error
+instead of being silently defaulted.
+
+## Performance Manager (OpenBot)
+
+Invoke the manager in OpenBot, or run:
+
+```bash
+python3 lyta_manager.py --book run-logs/openbot_book_state.json
+python3 lyta_manager.py --book run-logs/openbot_book_state.json --json
+python3 lyta_manager.py --book run-logs/openbot_book_state.json --dry-run
+```
+
+`--dry-run` is accepted for compatibility; the manager never writes anything.
+
+The default book path is `$LYTA_REPO_ROOT/run-logs/openbot_book_state.json`
+when that variable is set, otherwise the `run-logs/openbot_book_state.json`
+next to `lyta_manager.py`. A missing book reports every agent as
+`unranked (0/10)`; malformed JSON fails with a clear error.
+
+The old daily ±100 scoring and pruning recommendations are removed. There is
+no performance log, and the manager does not delete agents or place trades.
+
+## Parameters
 
 | Setting | Default | Description |
 |---|---|---|
-| `reward_learning_rate` | 0.05 | How quickly the agent adapts to new market conditions |
-| `prune_win_rate_min` | 0.35 | Minimum 3-week win rate before pruning |
-| `prune_drawdown_max` | 0.50 | Maximum cumulative drawdown before pruning |
-| `loss_aversion` | 1.5 | How much more losing costs than gaining rewards |
+| `loss_aversion` | `2.0` | Losing-PnL weight; read from `LYTA_LOSS_AVERSION` |
+| `min_trades` | `10` | Qualifying closed trades required to rank; read from `LYTA_MIN_TRADES` |
 
-> **Note:** The reward system is entirely paper-based. No real capital is ever risked when pruning.
-
----
-
-### Performance Manager
-
-The OpenBot **Performance Manager** (`lyta-grok-desk-manager`) scores the 12
-voting agents with `lyta_manager.py`. It uses the formula above and saves
-`performance_log.csv`. When a pruning condition is met, it flags the agent for
-the owner instead of deleting it. The manager places no trades. See
-[the agent catalog](lyta-grok-desk/AGENTS.md) for names, avatars, and input instructions.
+> **Note:** The reward system is entirely paper-based. No real capital is ever
+> risked, and the manager does not delete agents or place trades.
 
 ## 📁 Repository Layout
 

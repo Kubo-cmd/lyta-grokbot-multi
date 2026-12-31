@@ -316,6 +316,18 @@ async function grokBotRunner(
   await routerRun(agent);
 }
 
+function bookPath(): string | null {
+  const roots = [process.env.LYTA_REPO_ROOT];
+  const bridge = bridgePath();
+  if (bridge) roots.push(dirname(dirname(bridge)));
+  for (const root of roots) {
+    if (!root) continue;
+    const candidate = join(root, "run-logs", "openbot_book_state.json");
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
 function managerRun(agent: any): Promise<void> {
   const dir = typeof agent.settings?.manager_dir === "string"
     ? agent.settings.manager_dir
@@ -323,13 +335,9 @@ function managerRun(agent: any): Promise<void> {
   const python = typeof agent.settings?.manager_python === "string"
     ? agent.settings.manager_python
     : "python3";
-  const args = [
-    join(dir, "lyta_manager.py"),
-    "--input",
-    join(dir, "daily_input.csv"),
-    "--log",
-    join(dir, "performance_log.csv"),
-  ];
+  const args = [join(dir, "lyta_manager.py")];
+  const book = bookPath();
+  if (book) args.push("--book", book);
   return new Promise<void>((resolve, reject) => {
     execFile(python, args, { timeout: 30000, maxBuffer: 1024 * 1024 }, (error, stdout, stderr) => {
       if (error) reject(new Error(String(stderr || error.message).trim()));

@@ -32,7 +32,7 @@ This workspace runs **paper-only** simulations:
 - No wallet import, no signing, no order execution
 - `paper_desk_simulator.py` writes only `*.csv` (regeneratable) and
   human-readable logs
-- `grok_signals_for_real_bot.json`, `performance_log.csv`, and
+- `grok_signals_for_real_bot.json`, `run-logs/openbot_book_state.json`, and
   `paper_trades_autonomous_grok.csv` are simulation artifacts, not live
   trading data
 

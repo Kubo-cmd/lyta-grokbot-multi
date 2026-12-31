@@ -26,7 +26,7 @@ This table lists handler files in this workspace, including the grok-bot router.
 | 12 | Small Exposure Voter | `lyta-grok-desk-portfolio` | Votes in the market direction when rug score is below 0.35 and liquidity exceeds 1800 USD, with the smallest position multiplier at 0.55. |
 | 13 | Strict Entry Voter | `lyta-grok-desk-executor` | Votes in the market direction only when rug score is below 0.22, liquidity exceeds 1800 USD, and the 24h move exceeds 1%. |
 | 14 | Task Router | `grok-bot` | Optional router that reads the task queue and forwards tasks to the paper desk agents. |
-| 15 | Performance Manager | `lyta-grok-desk-manager` | Oversees the 12 voting agents, ranks their daily paper performance, and flags pruning conditions without trading. |
+| 15 | Performance Manager | `lyta-grok-desk-manager` | Oversees the 12 voting agents, ranks them by closed paper trades, and never deletes or trades. |
 
 Each OpenBot voter reports its own vote from `index.ts`.
 
@@ -35,8 +35,8 @@ Each OpenBot voter reports its own vote from `index.ts`.
 The 12 voting agents each report their own vote from `index.ts`.
 Consensus Desk (`lyta-grok-desk`) tallies all 12 votes using the existing rules.
 The optional Task Router (`grok-bot`) forwards queued tasks.
-Performance Manager (`lyta-grok-desk-manager`) scores daily per-agent paper results
-and reports pruning recommendations. It does not vote or trade.
+Performance Manager (`lyta-grok-desk-manager`) ranks the 12 voting agents by
+closed paper trades and never deletes or trades.
 
 ## paper.toml
 
@@ -66,7 +66,11 @@ and reports pruning recommendations. It does not vote or trade.
 | `reward_learning_rate` | 0.05 | 0.001–1 |
 | `prune_win_rate_min` | 0.35 | 0–1 |
 | `prune_drawdown_max` | 0.50 | 0–1 |
-| `loss_aversion` | 1.5 | 1–5 |
+| `loss_aversion` | 2.0 | >1 (manager default, read from `LYTA_LOSS_AVERSION`) |
+
+The manager reads only `loss_aversion` and `min_trades`; the pruning thresholds
+above are platform settings and are not applied by the manager, which never
+deletes agents or places trades.
 
 ## Execution model
 

@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import csv
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
-from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -15,7 +14,6 @@ import pytest
 import lyta_manager as manager
 
 ROOT = Path(__file__).resolve().parents[1]
-AS_OF = date(2026, 12, 31)
 SCOUT = "lyta-grok-desk-scout"
 
 
@@ -29,153 +27,120 @@ def installer():
     return module
 
 
-def write_input(path: Path, rows: list[tuple]) -> None:
-    with path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow(["agent_id", "date", "pnl_pct", "drawdown_pct"])
-        writer.writerows(rows)
-
-
-def read_log(path: Path) -> list[dict]:
-    with path.open(newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        assert reader.fieldnames == manager.LOG_COLUMNS
-        return list(reader)
-
-
-def run_review(tmp_path: Path, rows: list[tuple], as_of: date = AS_OF):
-    source = tmp_path / "daily.csv"
-    log = tmp_path / "performance_log.csv"
-    write_input(source, rows)
-    report = manager.review(source, log, as_of)
-    return read_log(log), report
-
-
-def test_readme_examples_are_reproduced(tmp_path):
-    log, _ = run_review(
-        tmp_path,
-        [
-            (SCOUT, "2026-12-30", 3, 5),
-            ("FILTER", "2026-12-30", -4, 8),
-        ],
+def write_book(path: Path, closed: list[dict], positions: dict | None = None) -> Path:
+    book = {"closed": closed}
+    if positions is not None:
+        book["positions"] = positions
+    path.write_text(
+        json.dumps({"version": 1, "counters": {}, "book": book}),
+        encoding="utf-8",
     )
-    by_id = {r["agent_id"]: r for r in log}
-    assert float(by_id[SCOUT]["total_score"]) == pytest.approx(103.5)
-    assert float(by_id["lyta-grok-desk-filter"]["total_score"]) == pytest.approx(-112)
-    assert by_id[SCOUT]["win"] == "true"
-    assert by_id["lyta-grok-desk-filter"]["win"] == "false"
+    return path
 
 
-@pytest.mark.parametrize(
-    ("rows", "as_of", "reason"),
-    [
-        (
-            [(SCOUT, f"2026-12-{d:02d}", -1, 1) for d in range(1, 6)],
-            AS_OF,
-            "5 consecutive losing days",
-        ),
-        (
-            [(SCOUT, d, -1, 1) for d in ("2026-12-05", "2026-12-12", "2026-12-19")],
-            date(2026, 12, 25),
-            "3 consecutive losing weeks",
-        ),
-        (
-            [(SCOUT, d, -1, 1) for d in ("2026-09-20", "2026-10-20", "2026-11-20")],
-            date(2026, 12, 20),
-            "3 consecutive losing months",
-        ),
-        (
-            [(SCOUT, "2026-12-29", -30, 30), (SCOUT, "2026-12-30", -30, 30)],
-            AS_OF,
-            "cumulative drawdown > 50%",
-        ),
-        (
-            [
-                (
-                    SCOUT,
-                    (date(2026, 12, 1) + timedelta(days=d)).isoformat(),
-                    2 if d % 2 == 0 else -1,
-                    1,
-                )
-                for d in range(21)
-            ],
-            AS_OF,
-            None,
-        ),
-    ],
-)
-def test_pruning_conditions(tmp_path, rows, as_of, reason):
-    log, report = run_review(tmp_path, rows, as_of)
-    if reason is None:
-        assert log[-1]["status"] == "retain"
-    else:
-        assert log[-1]["status"] == "prune"
-        assert reason in report
+def run_manager(book: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    env = os.environ.copy()
+    env.pop("LYTA_LOSS_AVERSION", None)
+    env.pop("LYTA_MIN_TRADES", None)
+    return subprocess.run(
+        [sys.executable, str(ROOT / "lyta_manager.py"), "--book", str(book), *args],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
 
 
-def test_three_week_win_rate(tmp_path):
-    rows = []
-    for d in range(21):
-        # Two losses, one win, then two wins or alternating to avoid longer streaks.
-        pnl = -1 if d % 3 != 2 else 3
-        rows.append((SCOUT, (date(2026, 12, 1) + timedelta(days=d)).isoformat(), pnl, 1))
-    log, report = run_review(tmp_path, rows)
-    assert log[19]["status"] in ("retain", "prune")
-    assert "3-week win rate < 35%" in report
-    assert log[-1]["status"] == "prune"
-
-
-def test_drawdown_boundary_and_broken_streak(tmp_path):
-    rows = [
-        (SCOUT, "2026-12-01", -1, 50),
-        (SCOUT, "2026-12-02", -1, 1),
-        (SCOUT, "2026-12-03", 1, 1),
-        (SCOUT, "2026-12-04", -1, 1),
-        (SCOUT, "2026-12-05", -1, 1),
-        (SCOUT, "2026-12-06", -1, 1),
-        (SCOUT, "2026-12-07", -1, 1),
+def test_closed_trade_scoring_excludes_synthetic_and_weights_losses(tmp_path):
+    closed = [
+        {
+            "id": f"scout-loss-{index}",
+            "side": "LONG",
+            "voters": ["SCOUT"],
+            "data_source": "dexscreener",
+            "pnl_usd": -1.0,
+        }
+        for index in range(9)
     ]
-    log, _ = run_review(tmp_path, rows)
-    assert all(r["status"] == "retain" for r in log)
+    closed.append(
+        {
+            "id": "scout-win",
+            "side": "LONG",
+            "voters": ["SCOUT"],
+            "data_source": "dexscreener",
+            "pnl_usd": 10.0,
+        }
+    )
+    # Synthetic and missing data sources must never count.
+    closed.append(
+        {
+            "id": "scout-synthetic",
+            "side": "LONG",
+            "voters": ["SCOUT"],
+            "data_source": "synthetic",
+            "pnl_usd": 1000.0,
+        }
+    )
+    closed.append(
+        {
+            "id": "scout-no-source",
+            "side": "LONG",
+            "voters": ["SCOUT"],
+            "pnl_usd": 1000.0,
+        }
+    )
+    # A trade SCOUT did not vote on must not credit SCOUT.
+    closed.append(
+        {
+            "id": "filter-only",
+            "side": "LONG",
+            "voters": ["FILTER"],
+            "data_source": "dexscreener",
+            "pnl_usd": 500.0,
+        }
+    )
+    # Nine losses leave CONTRARIAN below the 10-trade cutoff.
+    closed.extend(
+        {
+            "id": f"contrarian-loss-{index}",
+            "side": "LONG",
+            "voters": ["CONTRARIAN"],
+            "data_source": "dexscreener",
+            "pnl_usd": -1.0,
+        }
+        for index in range(9)
+    )
+    book = write_book(
+        tmp_path / "book.json",
+        closed,
+        positions={"open-1": {"voters": ["SCOUT"], "pnl_usd": 5000.0}},
+    )
 
+    json_result = run_manager(book, "--json")
+    assert json_result.returncode == 0, json_result.stderr
+    data = json.loads(json_result.stdout)
+    agents = {agent["agent_id"]: agent for agent in data["ranked"] + data["unranked"]}
+    assert len(agents) == 12
 
-def test_persistence_idempotence_and_no_fabricated_scores(tmp_path):
-    source = tmp_path / "daily.csv"
-    log = tmp_path / "performance_log.csv"
-    report = manager.review(source, log, AS_OF)
-    assert "No scores calculated" in report
-    assert not log.exists()
+    scout = agents[SCOUT]
+    assert scout["ranked"] is True
+    assert scout["trades"] == 10
+    assert scout["wins"] == 1
+    assert scout["losses"] == 9
+    assert scout["flats"] == 0
+    # 10.00 + 2.0 * (-9.00); synthetic/missing/open trades did not count.
+    assert scout["score"] == pytest.approx(-8.0)
 
-    write_input(source, [(SCOUT, "2026-12-29", 2, 1)])
-    manager.review(source, log, AS_OF, dry_run=True)
-    assert not log.exists()
-    manager.review(source, log, AS_OF)
-    first = log.read_bytes()
-    manager.review(source, log, AS_OF)
-    assert log.read_bytes() == first
+    contrarian = agents["lyta-grok-desk-contrarian"]
+    assert contrarian["ranked"] is False
+    assert contrarian["trades"] == 9
+    assert contrarian["score"] == pytest.approx(-18.0)
 
-    write_input(source, [(SCOUT, "2026-12-30", 1, 1)])
-    manager.review(source, log, AS_OF)
-    assert len(read_log(log)) == 2
-
-
-@pytest.mark.parametrize(
-    "row",
-    [
-        ("unknown", "2026-12-30", 1, 1),
-        (SCOUT, "2026-12-30", "nan", 1),
-        (SCOUT, "2026-12-30", 1, -1),
-        (SCOUT, "2027-01-01", 1, 1),
-        ("lyta-grok-desk-manager", "2026-12-30", 1, 1),
-    ],
-)
-def test_invalid_input_does_not_replace_log(tmp_path, row):
-    run_review(tmp_path, [(SCOUT, "2026-12-29", 1, 1)])
-    log = tmp_path / "performance_log.csv"
-    before = log.read_bytes()
-    with pytest.raises(ValueError):
-        run_review(tmp_path, [row])
-    assert log.read_bytes() == before
+    text_result = run_manager(book)
+    assert text_result.returncode == 0, text_result.stderr
+    assert "unranked (9/10)" in text_result.stdout
+    assert "unranked (1/10)" in text_result.stdout  # FILTER: one trade.
+    assert "score -8.0000" in text_result.stdout
 
 
 def test_identities_are_unique_and_documented():
@@ -229,12 +194,39 @@ def test_reinstall_edits_in_place_and_preserves_data(fake_install):
     assert 'name: "Swing Scout"' in scout
     assert "reports_to: lyta-grok-desk-manager" in scout
     manager_dir = home / "agents" / m.MANAGER_ID
+
+    book = root / "book.json"
+    book.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "counters": {},
+                "book": {
+                    "closed": [
+                        {
+                            "id": "t1",
+                            "side": "LONG",
+                            "voters": ["SCOUT"],
+                            "data_source": "dexscreener",
+                            "pnl_usd": 5.0,
+                        }
+                    ]
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
     daily = manager_dir / "daily_input.csv"
-    write_input(daily, [(SCOUT, "2020-01-01", 3, 5)])
+    daily.write_text(
+        "agent_id,date,pnl_pct,drawdown_pct\nlyta-grok-desk-scout,2026-12-30,9999,1\n",
+        encoding="utf-8",
+    )
     result = subprocess.run(
         [
             sys.executable,
             str(manager_dir / "lyta_manager.py"),
+            "--book",
+            str(book),
             "--input",
             str(daily),
             "--log",
@@ -244,7 +236,9 @@ def test_reinstall_edits_in_place_and_preserves_data(fake_install):
         capture_output=True,
         text=True,
     )
-    assert "103.50" in result.stdout
+    assert "unranked (1/10)" in result.stdout
+    assert "9999" not in result.stdout
+    assert not (manager_dir / "performance_log.csv").exists()
 
     avatar = root / m.PROFILES[SCOUT]["avatar"]
     avatar.parent.mkdir(parents=True)
@@ -256,8 +250,6 @@ def test_reinstall_edits_in_place_and_preserves_data(fake_install):
     assert "data:image/png;base64," in (old / "AGENT.md").read_text(encoding="utf-8")
     assert sorted(p.name for p in (home / "agents").iterdir()) == first
     assert (other / "AGENT.md").read_text(encoding="utf-8") == "untouched"
-    assert len(read_log(manager_dir / "performance_log.csv")) == 1
-    assert "2020-01-01" in daily.read_text(encoding="utf-8")
     for p in m.PROFILES.values():
         text = (home / "agents" / p["id"] / "AGENT.md").read_text(encoding="utf-8")
         assert "paper-only" in text
@@ -287,9 +279,7 @@ const ids = JSON.parse(process.argv[2]);
   }
   process.stdout.write(JSON.stringify(out));
 })();
-"""
-    # Pass installed manager configuration as OpenBot does.
-    script = script.replace(
+""".replace(
         "plugin.factory({agentId: id})({",
         "plugin.factory({agentId: id, config: {manager_dir: process.argv[3], manager_python: process.argv[4]}})({",
     )
@@ -316,4 +306,7 @@ const ids = JSON.parse(process.argv[2]);
         assert "failed" not in text.lower(), text
         if p["bot"]:
             assert f"({p['bot']}) →" in text
-    assert "No scores calculated" in "".join(output[m.MANAGER_ID])
+    manager_output = "".join(output[m.MANAGER_ID])
+    assert "[MANAGER] Paper performance ranking" in manager_output
+    assert "unranked (" in manager_output
+    assert "No scores calculated" not in manager_output

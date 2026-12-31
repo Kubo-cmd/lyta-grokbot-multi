@@ -105,13 +105,11 @@ def agent_md(
                 "You oversee these 12 voting agents:",
                 *[f"- {q['name']} ({q['id']})" for q in PROFILES.values() if q["bot"]],
                 "",
-                "Score each agent daily using the Agent Performance Reward System in README.md.",
-                "total_score = (+100 if win else -100) + pnl_pct * 2.0 - drawdown_pct * 0.5.",
-                "A win is a day with pnl_pct greater than zero. Percentages are entered as points.",
-                "Rank agents by cumulative score and save daily results to performance_log.csv.",
-                "Flag an agent for pruning after 5 consecutive losing days, 3 consecutive losing weeks,",
-                "3 consecutive losing months, cumulative drawdown above 50%, or a 3-week win rate below 35%.",
-                "Report pruning recommendations to the owner. Do not delete agents automatically.",
+                "Score each agent from closed trades in the OpenBot paper book.",
+                "score = sum(win PnL) + 2.0 * sum(loss PnL); only dexscreener closed trades count.",
+                "Rank agents with at least 10 qualifying closed trades; others are unranked (n/10).",
+                "The manager is read-only: never delete agents, never place trades, and never use",
+                "daily CSV scores. Report the ranking from lyta_manager.py.",
                 "Do not invent missing performance data or change frozen constants or trading gates.",
                 "Do not vote or place paper or real trades.",
             ]
@@ -174,9 +172,6 @@ def install(base_dir: Path) -> None:
     manager_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / "lyta_manager.py", manager_dir / "lyta_manager.py")
     shutil.copy2(PROFILE_FILE, manager_dir / "agent_profiles.json")
-    daily_input = manager_dir / "daily_input.csv"
-    if not daily_input.exists():
-        daily_input.write_text("agent_id,date,pnl_pct,drawdown_pct\n", encoding="utf-8")
 
     for agent_id, name, description in AGENTS:
         folder = agents_dir / agent_id

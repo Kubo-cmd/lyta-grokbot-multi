@@ -83,7 +83,7 @@ The trading desk uses a **dual-platform separation**:
 | Small Exposure Voter | `lyta-grok-desk-portfolio` | Votes in the market direction when rug score is below 0.35 and liquidity exceeds 1800 USD, with the smallest position multiplier at 0.55. | Installed |
 | Strict Entry Voter | `lyta-grok-desk-executor` | Votes in the market direction only when rug score is below 0.22, liquidity exceeds 1800 USD, and the 24h move exceeds 1%. | Installed |
 | Task Router | `grok-bot` | Optional router that reads the task queue and forwards tasks to the paper desk agents. | Installed |
-| Performance Manager | `lyta-grok-desk-manager` | Oversees the 12 voting agents, ranks their daily paper performance, and flags pruning conditions without trading. | Installed |
+| Performance Manager | `lyta-grok-desk-manager` | Oversees the 12 voting agents, ranks them by closed paper trades, and never deletes or trades. | Installed |
 
 All listed agents except Performance Manager report to Performance Manager.
 
