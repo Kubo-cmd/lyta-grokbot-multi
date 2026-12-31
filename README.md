@@ -51,7 +51,7 @@ What was actually verified, and what it does **not** claim, is recorded in [`RES
 | Component | Platform | Role | Always-On? |
 |---|---|---|---|
 | **Grok Bot (Server)** | Managed cloud VM (xAI) | Task routing, coordination, persistent state | ✅ Yes — cloud stays up when laptop closes |
-| **OpenBot (Agents)** | Local OpenBot 0.6.x workspace | 12-agent memecoin paper desk (scout through executor) plus optional grok-bot router | Runs on local machine |
+| **OpenBot (Agents)** | Local OpenBot 0.6.x workspace | 12-agent memecoin paper desk supervised by a Performance Manager, plus optional Task Router | Runs on local machine |
 | **Grok CLI** | Grok Bot | Token analysis pipeline | Paper-only |
 
 ## Two ways in this repo
@@ -426,6 +426,14 @@ All agent performance is logged to `performance_log.csv` with columns:
 
 ---
 
+### Performance Manager
+
+The OpenBot **Performance Manager** (`lyta-grok-desk-manager`) scores the 12
+voting agents with `lyta_manager.py`. It uses the formula above and saves
+`performance_log.csv`. When a pruning condition is met, it flags the agent for
+the owner instead of deleting it. The manager places no trades. See
+[the agent catalog](lyta-grok-desk/AGENTS.md) for names, avatars, and input instructions.
+
 ## 📁 Repository Layout
 
 ```text
@@ -505,7 +513,7 @@ cd lyta-grok-desk && bun install && bunx tsc
 python3 scripts/install_openbot_desk.py
 ```
 
-Restart OpenBot after install. Then send a message to `lyta-grok-desk` or any of the 12 desk agents. The install writes paper-only `AGENT.md` files and copies the compiled `lyta-desk` plugin. No wallet import, no signing, and no real trades.
+Restart OpenBot after install. Then send a message to `lyta-grok-desk` or any of the 12 desk agents. The install updates paper-only `AGENT.md` files in place, adds the Performance Manager, and copies the compiled `lyta-desk` plugin. No wallet import, no signing, and no real trades.
 
 ## 🚀 Phase 2 — Pump.fun Memecoin Trading (SION PINNED)
 

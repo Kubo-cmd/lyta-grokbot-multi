@@ -19,7 +19,7 @@ lyta-grokbot-multi/
 
 1. Put the rule in `paper_desk_simulator.py`.
 2. If the rule is agent-facing, add a trigger to `lyta-grok-desk/paper.toml`.
-3. Register the agent in the 12-agent table in `lyta-grok-desk/AGENTS.md`.
+3. Register the agent in `lyta-grok-desk/agent_profiles.json` and in the 12-agent table in `lyta-grok-desk/AGENTS.md`.
 4. Document the rule in `README.md` (Trading Desk Parameters).
 
 ## Submitting Changes

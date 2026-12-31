@@ -1,3 +1,4 @@
+import profiles from "./agent_profiles.json";
 import type { RunFunction, AgentContext } from "paper:sdk";
 import { tallyVotes, type Vote } from "./consensus";
 
@@ -135,6 +136,22 @@ function decideAction(bot: BotProfile, market: MarketState): { shouldOpen: boole
     side,
     sizeMult: bot.positionMult,
   };
+}
+
+// Read-only report of one agent's existing consensus vote. Never opens positions.
+export async function runVote(agent: any, botName: BotName): Promise<void> {
+  const bot = BOTS.find((candidate) => candidate.name === botName);
+  if (!bot) throw new Error("Unknown desk voter: " + botName);
+  const market = await getMarketStateProxy(agent);
+  const action = decideAction(bot, market);
+  await agent.log(
+    `[MARKET] ${market.asset} | 24h: ${market.change24h.toFixed(1)}% | volume ${market.volume} | liquidity ${market.liq} | rug score ${market.rugScore}${market.synthetic ? " | SYNTHETIC" : ""}`
+  );
+  const profile = profiles.find((candidate) => candidate.bot === botName);
+  await agent.log(
+    `[VOTE] ${profile ? profile.name : bot.name} (${bot.name}) → ${action ? action.side.toUpperCase() : "PASS"}`
+  );
+  await agent.log("[VOTE] Paper-only vote report. No position opened.");
 }
 
 export const run = async (agent: any) => {
