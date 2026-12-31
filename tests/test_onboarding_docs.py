@@ -37,7 +37,7 @@ def test_readme_dashboard_quick_start_is_one_command():
     gitignore = _read(".gitignore")
     assert "web_dashboard.py" not in gitignore.splitlines()
     dashboard = _read("web_dashboard.py")
-    assert "function countVotes(data)" in dashboard
+    assert "function renderVotes(data, agents)" in dashboard
     assert "open_browser=not args.no_open" in dashboard
     assert "DASHBOARD_HTML.encode('utf-8')" in dashboard
     assert "--attach" in doc

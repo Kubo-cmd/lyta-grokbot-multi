@@ -57,7 +57,9 @@ def test_dashboard_serves_complete_page_with_idle_browser_connection(dashboard):
         assert headers["Cache-Control"] == "no-store"
         status, _, body = get(desk, "/api/state")
         assert status == 200
-        assert json.loads(body) == state
+        served = json.loads(body)
+        assert {key: served[key] for key in state} == state
+        assert served["dashboard_view"]["capital"] == state["capital"]
         assert not hasattr(desk, "_proc")
     finally:
         idle.close()
