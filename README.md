@@ -22,7 +22,7 @@
 
 ## 🎯 What This Is
 
-LYTA Trading Desk simulates spot trading with 12 agents on OpenBot, with Grok Bot as an optional control-plane router. It uses virtual funds and does not place real trades, import wallets, or sign transactions. Some runs use synthetic data or fall back to synthetic data when an input is missing. Its results do not show that a token is safe or that a strategy is profitable.
+LYTA Trading Desk is a 12-agent memecoin paper trader for Solana and pump.fun tokens, built on OpenBot with Grok Bot as an optional control-plane router. It simulates spot trades on real DEX data with virtual funds and does not place real trades, import wallets, or sign transactions. Some runs use synthetic data or fall back to it when an input is missing. Its results do not show that a token is safe or that a strategy is profitable.
 
 ### 🧪 Model Optimization Lab (component, not the project)
 
