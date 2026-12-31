@@ -21,8 +21,8 @@ function makeAgent(opts: { collateral: string; change24h: number; liq: number; r
       markets: {
         list: async () => [
           {
-            asset: "BTC",
-            price: 62_000,
+            asset: "MEME",
+            price: 0.002,
             change24h: opts.change24h,
             volume: 200_000,
             liq: opts.liq,
@@ -85,7 +85,7 @@ describe("venue-floor stand-down", () => {
 
     await expect(
       agent.papertrade.positions.open({
-        asset: "BTC",
+        asset: "MEME",
         side: "long",
         margin: "9.99",
         leverage: 5,

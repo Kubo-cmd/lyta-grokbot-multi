@@ -12,18 +12,18 @@ interface Scenario {
 }
 
 const scenarios: Scenario[] = [
-  { label: "BTC +8.5%", change24h: 8.5, liq: 8_000, rugScore: 0.05, volume: 200_000 },
-  { label: "BTC -8.5%", change24h: -8.5, liq: 8_000, rugScore: 0.05, volume: 200_000 },
-  { label: "BTC +3.5%", change24h: 3.5, liq: 6_000, rugScore: 0.08, volume: 150_000 },
-  { label: "BTC -3.5%", change24h: -3.5, liq: 6_000, rugScore: 0.08, volume: 150_000 },
-  { label: "BTC +1.5%", change24h: 1.5, liq: 4_000, rugScore: 0.12, volume: 100_000 },
-  { label: "BTC +0.5%", change24h: 0.5, liq: 4_000, rugScore: 0.12, volume: 100_000 },
-  { label: "BTC +2.0%", change24h: 2.0, liq: 4_000, rugScore: 0.12, volume: 100_000 },
-  { label: "BTC +2.6%", change24h: 2.6, liq: 4_000, rugScore: 0.12, volume: 100_000 },
-  { label: "BTC -2.6%", change24h: -2.6, liq: 4_000, rugScore: 0.12, volume: 100_000 },
-  { label: "BTC +6.2%", change24h: 6.2, liq: 8_000, rugScore: 0.05, volume: 200_000 },
-  { label: "BTC -6.2%", change24h: -6.2, liq: 8_000, rugScore: 0.05, volume: 200_000 },
-  { label: "BTC +7.5%", change24h: 7.5, liq: 9_000, rugScore: 0.04, volume: 220_000 },
+  { label: "MEME +8.5%", change24h: 8.5, liq: 8_000, rugScore: 0.05, volume: 200_000 },
+  { label: "MEME -8.5%", change24h: -8.5, liq: 8_000, rugScore: 0.05, volume: 200_000 },
+  { label: "MEME +3.5%", change24h: 3.5, liq: 6_000, rugScore: 0.08, volume: 150_000 },
+  { label: "MEME -3.5%", change24h: -3.5, liq: 6_000, rugScore: 0.08, volume: 150_000 },
+  { label: "MEME +1.5%", change24h: 1.5, liq: 4_000, rugScore: 0.12, volume: 100_000 },
+  { label: "MEME +0.5%", change24h: 0.5, liq: 4_000, rugScore: 0.12, volume: 100_000 },
+  { label: "MEME +2.0%", change24h: 2.0, liq: 4_000, rugScore: 0.12, volume: 100_000 },
+  { label: "MEME +2.6%", change24h: 2.6, liq: 4_000, rugScore: 0.12, volume: 100_000 },
+  { label: "MEME -2.6%", change24h: -2.6, liq: 4_000, rugScore: 0.12, volume: 100_000 },
+  { label: "MEME +6.2%", change24h: 6.2, liq: 8_000, rugScore: 0.05, volume: 200_000 },
+  { label: "MEME -6.2%", change24h: -6.2, liq: 8_000, rugScore: 0.05, volume: 200_000 },
+  { label: "MEME +7.5%", change24h: 7.5, liq: 9_000, rugScore: 0.04, volume: 220_000 },
 ];
 
 function makeAgent(scenario: Scenario, collateral: string) {
@@ -46,8 +46,8 @@ function makeAgent(scenario: Scenario, collateral: string) {
       markets: {
         list: async () => [
           {
-            asset: "BTC",
-            price: 62_000,
+            asset: "MEME",
+            price: 0.002,
             change24h: scenario.change24h,
             volume: scenario.volume,
             liq: scenario.liq,

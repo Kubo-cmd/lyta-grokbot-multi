@@ -1,6 +1,6 @@
 # Zero-burn desk health targets. All modes are paper-only / read-only by default.
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
-.PHONY: run-nice check check-repo lint tests tests-smoke simulator guard research-x20 research-x20-report proof-gates
+.PHONY: run-nice check check-repo lint tests tests-smoke simulator guard research-x20 research-x20-report proof-gates desk-build
 
 run-nice: lint check tests-smoke guard research-x20 simulator
 	@echo "═══ LYTA desk health: ALL STEPS OK ═══"
@@ -16,8 +16,11 @@ check:
 check-repo:
 	@$(PYTHON) -m ruff check .
 	cd lyta-grok-desk && bunx tsc --noEmit
-	cd lyta-grok-desk && bun test
+	cd lyta-grok-desk && bun test consensus.test.ts venue_standdown.test.ts
 	$(PYTHON) -m pytest tests/test_guard.py tests/test_guard_wiring.py -q
+
+desk-build:
+	cd lyta-grok-desk && bunx tsc
 
 lint:
 	@$(PYTHON) -m ruff check .

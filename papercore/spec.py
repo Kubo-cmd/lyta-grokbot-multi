@@ -1,8 +1,7 @@
 """Typed lane specifications for the LYTA paper desk.
 
-A lane is one focus area (memecoins, perps, prediction markets, or spot
-crypto).  Every lane is paper-only by construction: the spec refuses to load
-if ``paper_only`` is false or ``live_execution`` is true.
+A lane is the memecoin paper focus.  Every lane is paper-only by construction:
+the spec refuses to load if ``paper_only`` is false or ``live_execution`` is true.
 """
 
 from __future__ import annotations
@@ -12,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-ALLOWED_FOCUSES = frozenset({"memecoins", "perps", "prediction", "spot"})
+ALLOWED_FOCUSES = frozenset({"memecoins"})
 
 
 @dataclass(frozen=True)

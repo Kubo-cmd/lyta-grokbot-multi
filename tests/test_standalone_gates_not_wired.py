@@ -23,7 +23,7 @@ RUNNERS = (
     "consensus_aggregator.py",
     "lyta-grok-desk/index.ts",
     "lyta-grok-desk/_trader_agent.ts",
-    "lyta-grok-desk/_paper_agent.ts",
+    "lyta-grok-desk/_signal_agent.ts",
     "lyta-grok-desk/_risk_agent.ts",
     "lyta-grok-desk/_scout_agent.ts",
     "lyta-grok-desk/_trencher_agent.ts",

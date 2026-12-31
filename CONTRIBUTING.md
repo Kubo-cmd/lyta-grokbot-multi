@@ -6,7 +6,6 @@
 lyta-grokbot-multi/
 ├── README.md                   # Overview, platform split, trading rules
 ├── ARCHITECTURE.md             # Dual-platform separation (Grok Bot server / OpenBot agents)
-├── STRATEGY_FINALIZE.md        # Strategy decisions
 ├── paper_desk_simulator.py     # Paper trading simulator (frozen Phase 1)
 ├── paper_desk_adapter.py       # paper trading data adapter (future)
 ├── scripts/                    # Auxiliary scripts (runners, monitors, plotters)

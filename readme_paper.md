@@ -8,22 +8,19 @@ OpenBot layer + 1 coordination router** atop Paper's Papertrade SDK
 ## Workspace seats
 
 The canonical 12-agent strategy roster lives in `lyta-grok-desk/AGENTS.md`.
-This table lists Paper handler files in this workspace, including the extra
-paper and grok-bot seats.
+This table lists handler files in this workspace, including the grok-bot router.
 
 | # | Agent | File | Role |
 |---|-------|------|------|
-| 1 | `lyta-grok-desk-paper` | `_paper_agent.ts` | Phase 1 paper desk — Paper Papertrade BTC/ETH paper-only trading |
-| 2 | `lyta-grok-desk-signal` | `_signal_agent.ts` | Scans market launches + trending + momentum → distributes opportunities |
-| 3 | `lyta-grok-desk-analyst` | `_analyst_agent.ts` | Rug/liquidity/safety evaluation → pass/fail score |
-| 4 | `lyta-grok-desk-trader` | `_trader_agent.ts` | Micro-sizing execution engine — $0.20–$0.85 paper orders |
-| 5 | `lyta-grok-desk-risk` | `_risk_agent.ts` | 6-point stand-down monitor — commands desk to stand down on instability |
-| 6 | `lyta-grok-desk-paper` | `index.ts` | Paper paper spot trading agent (Phase 1, paper-only) |
-| 7 | `lyta-grok-desk-scout` | `_scout_agent.ts` | Narrative/rug signal check — GMGN + wallet analysis |
-| 8 | `lyta-grok-desk-devwatch` | `_devwatch_agent.ts` | On-chain wallet monitoring (Hrundel75 rules) |
-| 9 | `lyta-grok-desk-trencher` | `_trencher_agent.ts` | TrenchesAI deployment monitor + integration |
-| 10 | `lyta-grok-desk-pumpfun` | `_pumpfun_agent.ts` | 12-bot pump.fun paper desk (12-bot consensus on pump.fun) |
-| 11 | `grok-bot` | `_grok_router.ts` | Server-side task router — receives tasks from Grok Bot server (xAI managed cloud VM), dispatches to correct agent |
+| 1 | `lyta-grok-desk` | `index.ts` | 12-agent memecoin paper desk runner |
+| 2 | `lyta-grok-desk-signal` | `_signal_agent.ts` | Scans market launches + trending + momentum, then distributes opportunities |
+| 3 | `lyta-grok-desk-analyst` | `_analyst_agent.ts` | Rug/liquidity/safety evaluation, pass/fail score |
+| 4 | `lyta-grok-desk-trader` | `_trader_agent.ts` | Micro-sizing execution engine, $0.20-$0.85 paper orders |
+| 5 | `lyta-grok-desk-risk` | `_risk_agent.ts` | 6-point stand-down monitor |
+| 6 | `lyta-grok-desk-scout` | `_scout_agent.ts` | Narrative/rug signal check |
+| 7 | `lyta-grok-desk-devwatch` | `_devwatch_agent.ts` | On-chain wallet monitoring (Hrundel75 rules) |
+| 8 | `lyta-grok-desk-trencher` | `_trencher_agent.ts` | TrenchesAI deployment monitor |
+| 9 | `grok-bot` | `_grok_router.ts` | Optional server-side task router |
 
 ## Agent data flow
 
@@ -34,8 +31,8 @@ paper and grok-bot seats.
 [grok-bot _grok_router.ts] ──► [signal _signal_agent.ts] ──► [analyst _analyst_agent.ts]
         │  (dispatch)         │  (scan market + trending) │  (rug/liq/safety)
         │                     ▼                           ▼
-        └────► [paper _paper_agent.ts] ◄────► [trader _trader_agent.ts] ◄─┘
-                (paper desk)      (micro-sizing)        (only calls positions.open)
+        └────► [desk index.ts] ◄────► [trader _trader_agent.ts] ◄─┘
+                (memecoin desk)      (micro-sizing)        (paper-only)
 ```
 
 ## paper.toml

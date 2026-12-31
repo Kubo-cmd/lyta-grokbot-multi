@@ -1,8 +1,8 @@
 # Paper Trading Parameters — LYTA Trading Desk
 
-> **Historical Phase 1 / A2 doc (2026-11-02).** The current 4-lane runner
-> (`run_paper.py` + `lanes/*/lane.json`) is 7/12 except spot 5/12, $6.00 per
-> lane, $0.20–$0.85, with −20% stop / 15% trailing / 10% trail trigger / +8% TP.
+> **Historical Phase 1 / A2 doc (2026-11-02).** The current memecoin runner
+> (`run_paper.py` + `lanes/memecoins/lane.json`) is 7/12, $6.00,
+> $0.20–$0.85, with −10% stop / 2% trailing / 2% trail trigger / +20% TP.
 > The active v10 simulator is 7/12, 0.05 SOL, $6 default, −18% trigger /
 > 15% trailing; the tightened OpenBot gate table is −35% / +50%. Do not use the
 > historical `CONSENSUS_MIN=5` / $100 pool table for current Phase 2.
@@ -18,7 +18,7 @@ Verified against the final paper session: **60 minutes, 10-second ticks, Tick 1�
 | File | What it holds |
 |---|---|
 || `paper_run.py` | Legacy Phase 1 signal weights, trend staleness, consensus min (5), move thresholds, state writer |
-| `run_paper.py` | Current 4-lane paper runner; reads `lanes/*/lane.json` (7/12; spot 5/12) |
+| `run_paper.py` | Current memecoin paper runner; reads `lanes/memecoins/lane.json` (7/12) |
 | `paper_desk_simulator.py` | Active v10 7/12 paper observer; 0.05 SOL buys; −18% trigger / 15% trailing |
 | `lyta-grok-desk/trading_desk.py` | P&L metrics (win-rate, expectancy, drawdown) |
 | `web_dashboard.py` | Dashboard render + `/api/state` (also serves `/trading_desk.html`) |
@@ -72,11 +72,11 @@ Verified against the final paper session: **60 minutes, 10-second ticks, Tick 1�
   stop loss −35%, take profit +50%, paper-only.
 - The pump.fun perimeters do **not** transfer to Trencher AI or Paper AI — they are
   Phase 2-specific and gated.
-- Paper pool $100 (OpenBot `_paper_agent.ts`); Telegram alerts OFF;
+- Paper pool on the OpenBot memecoin desk; Telegram alerts OFF;
   **no wallet import**; **no signing**; no live trades until explicit user go.
-- Current 4-lane runner (`run_paper.py` + `lanes/*/lane.json`): $6.00 per lane,
-  $0.20–$0.85 per trade, 7/12 (spot 5/12), −20% stop / 15% trailing /
-  10% trail trigger / +8% TP, 160 ticks, 100 bps entry/exit + $0.001 flat, 3% risk.
+- Current memecoin runner (`run_paper.py` + `lanes/memecoins/lane.json`): $6.00,
+  $0.20–$0.85 per trade, 7/12, −10% stop / 2% trailing /
+  2% trail trigger / +20% TP, 160 ticks, 100 bps entry/exit + $0.001 flat, 3% risk.
 - Active v10 simulator (`paper_desk_simulator.py`): 0.05 SOL buys, $6 default,
   −18% stop trigger / 15% trailing; tightened gates also require −35% / +50%.
 

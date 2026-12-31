@@ -44,60 +44,75 @@ const BOTS: BotProfile[] = [
   { name: "EXECUTOR", conviction: 0.72, hardStop: -0.04, positionMult: 0.85, bias: (m) => m.liq > 1800 && m.rugScore < 0.22 && Math.abs(m.change24h) > 1 },
 ];
 
+const MAJOR_ASSETS = new Set(["BTC", "ETH", "SOL", "USDC", "USDT"]);
+
+function isMemecoinAsset(asset: unknown): boolean {
+  const name = String(asset ?? "").toUpperCase();
+  return Boolean(name) && !MAJOR_ASSETS.has(name);
+}
+
+function formatPrice(price: number): string {
+  return price >= 1 ? price.toFixed(2) : price.toFixed(6);
+}
+
 async function getMarketStateProxy(agent: any): Promise<MarketState> {
   // Try to get real data from Papertrade first
   try {
     const markets = await (agent as any).papertrade?.markets?.list?.();
     if (markets && Array.isArray(markets) && markets.length > 0) {
-      // Prefer BTC or ETH for stability with tiny capital
-      const target = markets.find((m: any) => ["BTC", "ETH"].includes(m.asset)) || markets[0];
-      const asset = target.asset || "BTC";
+      // Prefer a Solana / pump.fun memecoin over majors.
+      const target = markets.find((m: any) => isMemecoinAsset(m.asset)) || null;
+      if (!target) {
+        await agent.log("[MARKET] No memecoin market listed; using SYNTHETIC memecoin fallback.");
+      } else {
+        const asset = target.asset || "MEME";
 
-      // Try to get a realistic price (fall back to market price or approximate)
-      let price = target.price ?? 62000;
-      try {
-        const acct = await (agent as any).papertrade?.account?.retrieve?.();
-        if (acct?.positions) {
-          const pos = acct.positions.find((p: any) => p.asset === asset);
-          if (pos?.priceUsd) price = parseFloat(pos.priceUsd);
+        // Try to get a realistic price (fall back to market price or approximate)
+        let price = target.price ?? 0.001;
+        try {
+          const acct = await (agent as any).papertrade?.account?.retrieve?.();
+          if (acct?.positions) {
+            const pos = acct.positions.find((p: any) => p.asset === asset);
+            if (pos?.priceUsd) price = parseFloat(pos.priceUsd);
+          }
+        } catch (_) {
+          await agent.log("[MARKET] INCOMPLETE: could not read account price.");
         }
-      } catch (_) {
-        await agent.log("[MARKET] INCOMPLETE: could not read account price.");
-      }
 
-      // Use real market data when available; synthesize only missing fields
-      const synthesized = typeof target.change24h !== "number"
-        || typeof target.volume !== "number"
-        || typeof target.liq !== "number"
-        || typeof target.rugScore !== "number";
-      const change = typeof target.change24h === "number" ? target.change24h : (Math.random() - 0.48) * 14;
-      const volume = typeof target.volume === "number" ? target.volume : 45000 + Math.random() * 180000;
-      const liq = typeof target.liq === "number" ? target.liq : 1200 + Math.random() * 2200;
-      const rugScore = typeof target.rugScore === "number" ? target.rugScore : Math.random() * 0.7;
-      if (synthesized) {
-        await agent.log("[SYNTHETIC] missing market fields were generated; this is not a live market result.");
-      }
+        // Use real market data when available; synthesize only missing fields
+        const synthesized = typeof target.change24h !== "number"
+          || typeof target.volume !== "number"
+          || typeof target.liq !== "number"
+          || typeof target.rugScore !== "number";
+        const change = typeof target.change24h === "number" ? target.change24h : (Math.random() - 0.48) * 14;
+        const volume = typeof target.volume === "number" ? target.volume : 45000 + Math.random() * 180000;
+        const liq = typeof target.liq === "number" ? target.liq : 1200 + Math.random() * 2200;
+        const rugScore = typeof target.rugScore === "number" ? target.rugScore : Math.random() * 0.7;
+        if (synthesized) {
+          await agent.log("[SYNTHETIC] missing market fields were generated; this is not a live market result.");
+        }
 
-      return {
-        asset,
-        price,
-        change24h: change,
-        volume,
-        liq,
-        rugScore,
-        synthetic: synthesized,
-      };
+        return {
+          asset,
+          price,
+          change24h: change,
+          volume,
+          liq,
+          rugScore,
+          synthetic: synthesized,
+        };
+      }
     }
   } catch (e) {
     await agent.log(`[MARKET] INCOMPLETE: market list failed (${String(e)}); using SYNTHETIC fallback.`);
   }
 
-  // Fallback synthetic data (used in --simulated or when API not ready)
-  const basePrice = 62000 + Math.random() * 1800;
+  // Fallback synthetic memecoin data (used in --simulated or when API not ready)
+  const basePrice = 0.001 + Math.random() * 0.004;
   const change = (Math.random() - 0.48) * 14;
   await agent.log("[SYNTHETIC] market fallback is generated; this is not a live market result.");
   return {
-    asset: "BTC",
+    asset: "MEME",
     price: basePrice,
     change24h: change,
     volume: 45000 + Math.random() * 180000,
@@ -168,7 +183,7 @@ export const run = async (agent: any) => {
   const VENUE_MIN_MARGIN = 10;
   const VENUE_MIN_NOTIONAL = 10_000;
 
-  await agent.log(`[MARKET] ${market.asset} | Price ~${market.price.toFixed(0)} | 24h: ${market.change24h.toFixed(1)}%${market.synthetic ? " | SYNTHETIC" : ""}`);
+  await agent.log(`[MARKET] ${market.asset} | Price ~${formatPrice(market.price)} | 24h: ${market.change24h.toFixed(1)}%${market.synthetic ? " | SYNTHETIC" : ""}`);
 
   // Run the 12-bot vote (paper trading style)
   const votes: Vote[] = [];

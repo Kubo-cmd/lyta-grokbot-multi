@@ -25,7 +25,6 @@
     "ignoreDeprecations": "6.0"
   },
   "include": [
-    "_paper_agent.ts",
     "_signal_agent.ts",
     "_analyst_agent.ts",
     "_trader_agent.ts",
@@ -40,7 +39,8 @@
     "consensus.ts",
     "consensus.test.ts",
     "kill_switch_probe.ts",
-    "index.ts"
+    "index.ts",
+    "openbot/plugin.ts"
   ],
   "exclude": [
     "node_modules",

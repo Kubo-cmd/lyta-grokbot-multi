@@ -69,8 +69,7 @@ The trading desk uses a **dual-platform separation**:
 **What OpenBot agents do:**
 | Agent | Role | Status |
 |-------|------|--------|
-| `lyta-grok-desk-paper` | Paper BTC/ETH papertrade (Phase 1) | Active |
-| `lyta-grok-desk-spot` | Paper Papertrade spot trading (paper-only, 12-bot consensus) | Active |
+| `lyta-grok-desk` | 12-agent memecoin paper desk runner | Active |
 | `lyta-grok-desk-signal` | Scanner — market signal aggregation | Active |
 | `lyta-grok-desk-analyst` | Rug risk, liquidity, score evaluation | Active |
 | `lyta-grok-desk-trader` | Micro-sizing execution ($0.20–$0.85) | Active |
@@ -259,10 +258,9 @@ instant signal/entry/exit visibility.
 
 ### Paper-Only Guarantees
 
-- **No real capital** — $100 paper balance hardcoded in `_paper_agent.ts` and
-  `trading_desk.py` (`capital=100.0`); `paper.toml` is a trigger/settings config
-  and does not carry a capital amount. The lane runner uses $6.00 per lane; the
-  v10 simulator uses $6.00 default / 0.05 SOL buys.
+- **No real capital** — paper balances only. `paper.toml` is a trigger/settings
+  config and does not carry a capital amount. The memecoin lane runner uses
+  $6.00; the v10 simulator uses $6.00 default / 0.05 SOL buys.
 - **No wallet import** — `no_wallet_import` guard blocks `import solana`,
   `sellers`, `web3`, `eth_account`
 - **No signing/order execution** — `no_signing_or_order_execution` guard blocks
@@ -271,7 +269,7 @@ instant signal/entry/exit visibility.
   labels
 - **Shared state** — all simulation state includes `paper_only: true`
 
-### Agent Roles (12 bots + paper BTC/ETH agent)
+### Agent Roles (12 bots)
 
 | Agent | Role |
 |-------|------|
@@ -286,8 +284,7 @@ instant signal/entry/exit visibility.
 | TREND | Trend follower (>5% 24h + >$50k volume) |
 | RESEARCHER | On-chain research agent (liq >$50k + rugScore <0.28) |
 | PORTFOLIO | Position sizing manager (3% risk, 5x max) |
-| EXECUTOR | Final micro-sizing executor ($0.20–$0.85 in the Circuit prompt memory; lanes use $0.20–$0.85, v10 simulator uses 0.05 SOL under 7/12 — see ADR-001) |
-| PAPER | Paper trading agent (Paper BTC/ETH) |
+| EXECUTOR | Final micro-sizing executor ($0.20–$0.85 in the Circuit prompt memory; the memecoin lane uses $0.20–$0.85, v10 simulator uses 0.05 SOL under 7/12; see ADR-001) |
 
 ### Trading Rules (Phase 2)
 

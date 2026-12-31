@@ -10,13 +10,12 @@
 | Check | Command | Result |
 |---|---|---|
 | Smoke suite | `make tests-smoke` | **18 passed** |
-| Full suite | `make tests` | **564 passed** (546 in `tests/` + 18 paper-desk adapter) |
+| Full suite | `make tests` | **508 passed**, 3 failed, 2 skipped (same remaining base failures after removed-code tests dropped) |
 | 11a key suite | `python3 -m pytest tests/test_guardian_journal.py tests/test_guardian_cli.py tests/test_juror_absorption_note_discoverability.py tests/test_phase3_trade_spec.py -q` | **46 passed** — the five production data-path fixes plus the note/trade-spec regressions |
 | Paper ledger | `python3 -m pytest tests/test_paper_ledger.py -q` | **8 passed** — OSTR/Fireball fixtures, counts/ratios, and negative validation |
 | New tests (2026-12-25) | `tests/test_bonding_curve_progress.py` (8), `tests/test_analyst_score_enrichment.py` (8), `tests/test_paper_feeds_honest.py` (5) | **21 passed** — real bonding-curve fixture + pump.fun owner check, real desk scorer enrichment, honest MISSING for absent sources |
 | Research matrix | `make research-x20` | **OK** — 20 rows, 10 sources, 0 warnings (`adapt=7, adopt=1, observe=6, reject=6`) |
 | Consensus gate demo | `python3 consensus_aggregator.py` | exit 0; qualified BUY only on scan #3 (`consent>=7` and `|score|>=0.35`), all others stand down with a logged reason |
-| Fair-value replay demo | `python3 paper_fair_value.py --demo --busy-ticks 2` | exit 0; `ticks=17 fills=4 edge_captured=2.7000 final_state=IDLE` |
 | Proof gates | `make proof-gates` | ledger + golden replay + safety-module coverage floor |
 | Repo-only checks | `make check-repo` | ruff clean; `tsc --noEmit` clean; `bun test` 7/7; guard 26/26 |
 | Secret pattern scan | high-confidence token/key patterns (see `.github/workflows/ci.yml`) | no matches for the searched patterns in the current tree |
@@ -39,7 +38,7 @@
 ```bash
 python3 -m pip install -r requirements-dev.txt
 make tests-smoke   # 18 passed
-make tests         # 564 passed
+make tests         # 508 passed, 3 failed
 make research-x20  # 20 rows / 10 sources / 0 warnings
 python3 consensus_aggregator.py
 ```

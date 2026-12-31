@@ -13,10 +13,35 @@ export const run: RunFunction = async (agent: any) => {
   const signals: { type: string; name: string; confidence: number; detail: string }[] = [];
   let scanIncomplete = false;
 
-  // 1. New market signals (paper-only first)
+  // 1. New launch scan (ported from the generated JS copy)
   try {
-    // placeholder — spot disabled; paper-only signals from paper terminal
-    // (launches is not available in papertrade mode)
+    const launches =
+      (await (agent as any).launches?.list?.()) ??
+      (agent as any).launches ??
+      [];
+    if (launches && Array.isArray(launches) && launches.length > 0) {
+      for (const l of launches.slice(0, 5)) {
+        const age = l.ageSeconds ?? l.age ?? 120;
+        const vol = l.volume ?? 0;
+        const holders = l.holders ?? 0;
+        const isNew = age < 300;
+        const rising = vol > 1000;
+        if (isNew && rising && holders > 40) {
+          signals.push({
+            type: "signal:alternate",
+            name: `${l.name ?? "MEME"}-${l.symbol ?? ""}`.slice(0, 20),
+            confidence: 0.85, detail: `age=${age}s vol=${vol} holders=${holders}`,
+          });
+        }
+      }
+    }
+  } catch (_) {
+    scanIncomplete = true;
+    await agent.log("[SIGNAL] INCOMPLETE: launch scan failed.");
+  }
+
+  // 2. New market signals (paper-only first)
+  try {
     const markets = await (agent as any).papertrade?.markets?.list?.();
     if (markets && Array.isArray(markets)) {
       for (const m of markets) {
@@ -24,7 +49,7 @@ export const run: RunFunction = async (agent: any) => {
         if (chg > 8 && m.volume > 100000) {
           signals.push({
             type: "papertrade:momentum",
-            name: m.asset ?? "BTC",
+            name: m.asset ?? "MEME",
             confidence: 0.72, detail: `24h=${m.change24h.toFixed(1)}% vol=${m.volume.toFixed(0)}`,
           });
         }
@@ -35,7 +60,7 @@ export const run: RunFunction = async (agent: any) => {
     await agent.log("[SIGNAL] INCOMPLETE: market signal scan failed.");
   }
 
-  // 2. Social lookup (trending on GMGN/dexscreener)
+  // 3. Social lookup (trending on GMGN/dexscreener)
   try {
     const trending = await (agent as any).social?.getTrending?.();
     if (trending?.length) {

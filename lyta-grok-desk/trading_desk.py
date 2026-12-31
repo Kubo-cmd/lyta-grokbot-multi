@@ -26,9 +26,9 @@ from datetime import datetime
 # Trading costs: 0.02% fees, 0.05% slippage, fixed gas per trade
 # 12 bots: SCOUT, FILTER, ANALYST, DEV_WATCH, CONVICTION, MOMENTUM,
 #          SCALPER, CONTRARIAN, TREND, RESEARCHER, PORTFOLIO, EXECUTOR
-# Paper pool: $100 (enforced in _paper_agent.ts)
+# Paper pool: $6.00 on the memecoin paper desk
 
-# Bot roster (12 trading bots; PAPER is the paper BTC/ETH agent, not one of the 12)
+# Bot roster (12 trading bots)
 # ---------------------------------------------------------------------------
 BOT_ROSTER = [
     "SCOUT",

@@ -39,8 +39,6 @@ known-first-party = ["telemetry", "make_eval_dataset"]
 "tools/probes/*" = ["E402"]
 # CLI entry points intentionally insert the repo root into sys.path before
 # importing local modules; the import order is required, not an error.
-"_probe_random.py" = ["E402"]
-"_verify_final.py" = ["E402"]
 "grokbot_multi.py" = ["E402"]
 "lyta-grok-desk/trading_desk_cli.py" = ["E402"]
 "paper_run.py" = ["E402"]
