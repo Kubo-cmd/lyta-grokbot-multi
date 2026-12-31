@@ -269,6 +269,44 @@ window.TELEGRAM_ALERTS = false;
   @media (max-width: 1000px) {
     .page.with-positions .trades-card, .positions-card { grid-column: 1; grid-row: auto; }
   }
+  .agents-head { min-height: 28px; }
+  .agents-head h2 { white-space: nowrap; }
+  .agents-head-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .manager { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; white-space: nowrap; }
+  .manager-avatar {
+    width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #21262d; border: 1px solid var(--border); color: var(--fg); font-size: 11px;
+  }
+  .manager-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  #activity-feed { height: 203px; margin-top: 5px; overflow: hidden; }
+  .activity-row {
+    display: flex; align-items: center; gap: 14px; height: 33px;
+    border-bottom: 1px solid rgba(48,54,61,.65); font-size: 13px; min-width: 0;
+  }
+  .activity-row:last-child { border-bottom: 0; }
+  .activity-time { flex: 0 0 72px; color: var(--muted); font-size: 12px; }
+  .activity-kind { flex: 0 0 86px; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .activity-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .activity-row.buy-event .activity-kind { color: var(--green); }
+  .activity-row.sell-event .activity-kind { color: var(--red); }
+  .activity-row.hold-event .activity-kind { color: var(--amber); }
+  #activity-head { display: none; }
+  .trades-card.activity-only .trade-wrap { display: none; }
+  .trades-card.has-closed #activity-panel { border-top: 1px solid var(--border); margin-top: 3px; padding-top: 5px; }
+  .trades-card.has-closed #activity-head { display: flex; min-height: 16px; }
+  .trades-card.has-closed #activity-feed { height: 46px; margin-top: 2px; }
+  .trades-card.has-closed .activity-row { height: 23px; font-size: 12px; border-bottom: 0; }
+  .trades-card.has-closed #trade-table th { height: 23px; }
+  .trades-card.has-closed #trade-table td { height: 23px; }
+  .trades-card.has-closed #trade-table tbody tr:nth-child(n+5) { display: none; }
+  @media (min-height: 1060px) {
+    #activity-feed { height: 227px; }
+    .activity-row { height: 37px; }
+    .trades-card.has-closed #trade-table td { height: 26px; }
+    .trades-card.has-closed #activity-feed { height: 50px; }
+    .trades-card.has-closed .activity-row { height: 25px; }
+  }
 </style>
 </head>
 <body>
@@ -291,7 +329,7 @@ window.TELEGRAM_ALERTS = false;
         <div class="stat"><div class="label">Asset</div><div class="stat-value num" id="asset"></div></div>
         <div class="stat"><div class="label">Ticks</div><div class="stat-value num" id="ticks"></div></div>
         <div class="stat"><div class="label">Open Positions</div><div class="stat-value num" id="positions"></div></div>
-        <div class="stat"><div class="label">Paper Trades</div><div class="stat-value num" id="trade-count"></div></div>
+        <div class="stat"><div class="label">Closed Trades</div><div class="stat-value num" id="trade-count"></div></div>
         <div class="stat"><div class="label">Total Votes</div><div class="stat-value num" id="total-votes"></div></div>
         <div class="stat" id="drawdown-stat" hidden><div class="label">Drawdown</div><div class="stat-value num" id="drawdown"></div></div>
         <div class="stat" id="max-drawdown-stat" hidden><div class="label">Max Drawdown</div><div class="stat-value num" id="max-drawdown"></div></div>
@@ -303,7 +341,7 @@ window.TELEGRAM_ALERTS = false;
     <div class="card chart-card">
       <div class="card-head">
         <h2>Paper equity over time</h2>
-        <div class="legend">
+        <div class="legend" id="chart-legend" hidden>
           <span><i class="bg-buy"></i>Winning trade</span>
           <span><i class="bg-sell"></i>Losing trade</span>
         </div>
@@ -323,7 +361,15 @@ window.TELEGRAM_ALERTS = false;
       <div id="last-decision"></div>
     </div>
     <div class="card agents-card">
-      <div class="card-head"><h2>Trading agents</h2><span class="label" id="agent-count"></span></div>
+      <div class="card-head agents-head"><h2>Trading agents</h2>
+        <div class="agents-head-right">
+          <div class="manager" id="manager">
+            <span class="manager-avatar"><span id="manager-initials">PM</span><img id="manager-avatar" alt="" hidden></span>
+            <span id="manager-name">Performance Manager</span><span class="label">Lead</span>
+          </div>
+          <span class="label" id="agent-count"></span>
+        </div>
+      </div>
       <div id="agent-grid"></div>
     </div>
   </aside>
@@ -344,7 +390,11 @@ window.TELEGRAM_ALERTS = false;
         </tr></thead>
         <tbody></tbody>
       </table>
-      <div id="trade-empty" hidden>No paper trades yet</div>
+      <div id="trade-empty" hidden>No closed trades</div>
+    </div>
+    <div id="activity-panel">
+      <div class="card-head" id="activity-head"><span class="label">Live activity</span></div>
+      <div id="activity-feed" role="log" aria-live="off"></div>
     </div>
   </section>
 
@@ -679,6 +729,243 @@ window.TELEGRAM_ALERTS = false;
     setText($('positions-summary'), positions.length > 6 ? 'Showing 6 of ' + positions.length : String(positions.length));
   }
 
+  let activityEvents = [];
+  let previousActivity = null;
+  let activitySequence = 0;
+  const activityNodes = new Map();
+  const activityEmpty = Array.from({length: 6}, () => {
+    const row = document.createElement('div');
+    row.className = 'activity-row';
+    return row;
+  });
+
+  function activitySnapshot(data) {
+    const trades = Array.isArray(data.trades) ? data.trades : [];
+    return {
+      tick: finite(data.tick_count) ?? finite(data.ticks) ?? 0,
+      time: data.last_update || '',
+      asset: data.asset || '',
+      decision: String(data.last_decision || ''),
+      count: finite(data.trade_count) ?? trades.length,
+      trades,
+      positions: Array.isArray(data.dashboard_positions) ? data.dashboard_positions : [],
+      agents: getAgents(data)
+    };
+  }
+
+  function addActivity(list, snap, kind, text, time, toneClass) {
+    list.push({
+      id: 'local-' + Date.now() + '-' + (++activitySequence),
+      time: time || snap.time, kind, text, tone: toneClass || '', tick: snap.tick
+    });
+  }
+
+  function activityDecision(list, snap) {
+    if (!snap.decision) return;
+    const decision = plainDecision(snap.decision);
+    if (/skip|paused|error/i.test(decision)) {
+      const reason = decision.replace(/^skipped\s*[:,]\s*/i, '');
+      addActivity(list, snap, /paused/i.test(decision) ? 'Paused' : 'Skipped',
+        (snap.asset ? ticker(snap.asset) + ': ' : '') + reason);
+    }
+  }
+
+  function voteTone(vote) {
+    return vote === 'buy' ? 'buy-event' : vote === 'sell' ? 'sell-event' : vote === 'hold' ? 'hold-event' : '';
+  }
+
+  function voteActivity(list, snap, agents) {
+    const groups = new Map();
+    for (const a of agents) {
+      if (!a.vote) continue;
+      if (!groups.has(a.vote)) groups.set(a.vote, []);
+      groups.get(a.vote).push(a);
+    }
+    const ordered = [...groups.entries()];
+    ordered.sort((a, b) => {
+      const score = k => k === 'buy' || k === 'sell' ? 0 : 1;
+      return score(a[0]) - score(b[0]) || b[1].length - a[1].length;
+    });
+    // Keep some rows free for position and skipped-signal events.
+    for (const [vote, group] of ordered.slice(0, 3)) {
+      const first = group[snap.tick % group.length];
+      const others = group.length - 1;
+      const who = others === 0 ? first.name : first.name + ' and ' + others + (others === 1 ? ' other' : ' others');
+      addActivity(list, snap, 'Vote', who + ': ' + (VOTE_LABELS[vote] || vote) +
+        (snap.asset ? ' ' + ticker(snap.asset) : ''), snap.time, voteTone(vote));
+    }
+  }
+
+  function openedText(p) {
+    return 'Opened ' + ticker(p.symbol) + (finite(p.entry) !== null ? ' at ' + priceText(p.entry) : '') +
+      (finite(p.size) !== null ? ' with ' + money(Number(p.size)) : '');
+  }
+
+  function closedText(t) {
+    const exit = finite(t.exit_price) ?? finite(t.price);
+    const pnl = finite(t.pnl_usd);
+    return 'Closed ' + ticker(t.symbol) + (exit !== null ? ' at ' + priceText(exit) : '') +
+      (pnl !== null ? ' for ' + money(pnl, true) : '') +
+      (t.exit_reason ? ' (' + t.exit_reason + ')' : '');
+  }
+
+  function suppliedActivity(data) {
+    const source = Array.isArray(data.events) ? data.events : data.activity;
+    if (!Array.isArray(source)) return null;
+    const events = source.map(e => {
+      if (typeof e === 'string') return {id: 'event:' + e, time: '', kind: 'Activity', text: e, tone: ''};
+      if (!e || typeof e !== 'object') return null;
+      const text = e.text || e.message || e.description || '';
+      if (!text) return null;
+      const kind = String(e.kind || e.type || 'Activity').replace(/_/g, ' ');
+      let time = String(e.time || e.timestamp || '');
+      if (time.includes('T')) time = time.split('T')[1].slice(0, 8);
+      const id = e.id != null ? 'event:' + e.id : 'event:' + JSON.stringify([e.tick, time, kind, text]);
+      return {id, time, kind, text: String(text), tone: voteTone(normalizeVote(e.vote || e.side || ''))};
+    }).filter(Boolean);
+    // Runner event lists are chronological, like trades and ticks.
+    if (data.events_order === 'newest_first' || data.events_newest_first) return events.slice(0, 6);
+    return events.slice(-6).reverse();
+  }
+
+  function positionKey(snap) {
+    return snap.positions.map(p => p.id).join('|');
+  }
+
+  function renderActivity(data, reset) {
+    const snap = activitySnapshot(data);
+    if (reset) {
+      activityEvents = [];
+      previousActivity = null;
+      activityNodes.clear();
+    }
+    if (!previousActivity && !reset) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('lyta-dashboard-activity') || 'null');
+        if (saved && saved.previous && saved.previous.tick <= snap.tick &&
+            snap.tick - saved.previous.tick <= 120 && saved.previous.count <= snap.count &&
+            saved.start === data.starting_capital && positionKey(saved.previous) === positionKey(snap)) {
+          previousActivity = saved.previous;
+          activityEvents = Array.isArray(saved.events) ? saved.events : [];
+        }
+      } catch (_) { /* optional storage */ }
+    }
+
+    const added = [];
+    const prev = previousActivity;
+    if (!prev) {
+      voteActivity(added, snap, snap.agents);
+      const positions = snap.positions.slice().sort((a, b) =>
+        (finite(a.entry_tick) ?? 0) - (finite(b.entry_tick) ?? 0));
+      for (const position of positions) addActivity(added, snap, 'Opened', openedText(position), position.time);
+      activityDecision(added, snap);
+    } else if (snap.tick !== prev.tick || snap.count !== prev.count ||
+               snap.decision !== prev.decision || positionKey(snap) !== positionKey(prev)) {
+      const beforeVotes = new Map((prev.agents || []).map(a => [a.id, a.vote]));
+      const changed = snap.agents.filter(a => beforeVotes.has(a.id) && a.vote && beforeVotes.get(a.id) !== a.vote);
+      voteActivity(added, snap, changed);
+      const before = new Map(prev.positions.map(p => [String(p.id), p]));
+      const after = new Map(snap.positions.map(p => [String(p.id), p]));
+      for (const [id, position] of after) {
+        if (!before.has(id)) addActivity(added, snap, 'Opened', openedText(position), position.time);
+      }
+      const closedCount = Math.max(0, snap.count - prev.count);
+      const closed = closedCount ? snap.trades.slice(-closedCount) : [];
+      for (const t of closed) {
+        addActivity(added, snap, 'Closed', closedText(t), t.time,
+          Number(t.pnl_usd) > 0 ? 'buy-event' : Number(t.pnl_usd) < 0 ? 'sell-event' : '');
+      }
+      if (!closedCount) {
+        for (const [id, position] of before) {
+          if (!after.has(id)) addActivity(added, snap, 'Closed', 'Closed position in ' + ticker(position.symbol));
+        }
+      }
+      activityDecision(added, snap);
+    }
+    if (!prev) {
+      // Initial data can mix older positions with current votes; show known times in order.
+      added.sort((a, b) => String(a.time).localeCompare(String(b.time)));
+    }
+    if (added.length) activityEvents = added.reverse().concat(activityEvents).slice(0, 30);
+    const changedTick = !prev || prev.tick !== snap.tick;
+    previousActivity = snap;
+    if (changedTick || added.length || reset) {
+      try {
+        localStorage.setItem('lyta-dashboard-activity', JSON.stringify({
+          start: data.starting_capital, events: activityEvents,
+          previous: {...snap, trades: []}
+        }));
+      } catch (_) { /* optional storage */ }
+    }
+
+    const hasClosed = snap.count > 0 || snap.trades.length > 0;
+    const card = document.querySelector('.trades-card');
+    card.classList.toggle('activity-only', !hasClosed);
+    card.classList.toggle('has-closed', hasClosed);
+    setText($('trades-title'), hasClosed ? 'Closed paper trades' : 'Live activity');
+
+    const slots = hasClosed ? 2 : 6;
+    const supplied = suppliedActivity(data);
+    const visible = (supplied && supplied.length ? supplied : activityEvents).slice(0, slots);
+    const feed = $('activity-feed');
+    const desired = [];
+    const keep = new Set(visible.map(e => e.id));
+    for (const [id, node] of activityNodes) {
+      if (!keep.has(id)) { node.remove(); activityNodes.delete(id); }
+    }
+    for (const event of visible) {
+      let row = activityNodes.get(event.id);
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'activity-row ' + (event.tone || '');
+        for (const cls of ['activity-time num', 'activity-kind', 'activity-text']) {
+          const span = document.createElement('span');
+          span.className = cls;
+          row.appendChild(span);
+        }
+        activityNodes.set(event.id, row);
+        if (initialized && !reset) {
+          row.classList.add('trade-new');
+          const current = row;
+          setTimeout(() => current.classList.remove('trade-new'), 1050);
+        }
+      }
+      setText(row.children[0], event.time);
+      setText(row.children[1], event.kind);
+      setText(row.children[2], event.text);
+      row.children[2].title = event.text;
+      desired.push(row);
+    }
+    while (desired.length < slots) desired.push(activityEmpty[desired.length]);
+    desired.forEach((row, i) => {
+      if (feed.children[i] !== row) feed.insertBefore(row, feed.children[i] || null);
+    });
+    while (feed.children.length > desired.length) feed.lastElementChild.remove();
+  }
+
+  const managerImage = $('manager-avatar');
+  managerImage.addEventListener('load', () => {
+    managerImage.hidden = false;
+    $('manager-initials').hidden = true;
+  });
+  managerImage.addEventListener('error', () => {
+    managerImage.hidden = true;
+    $('manager-initials').hidden = false;
+  });
+  function renderManager(data) {
+    const manager = data.dashboard_manager;
+    $('manager').hidden = !manager;
+    if (!manager) return;
+    setText($('manager-name'), manager.name || 'Performance Manager');
+    const avatar = manager.avatar || '';
+    if (avatar && managerImage.getAttribute('src') !== avatar) managerImage.setAttribute('src', avatar);
+    if (!avatar) {
+      managerImage.removeAttribute('src');
+      managerImage.hidden = true;
+      $('manager-initials').hidden = false;
+    }
+  }
+
   function renderTrades(data, reset) {
     const trades = Array.isArray(data.trades) ? data.trades : [];
     const count = finite(data.trade_count) ?? trades.length;
@@ -743,6 +1030,8 @@ window.TELEGRAM_ALERTS = false;
       if (row.children[1].classList.contains('legacy-tick') !== marked) row.children[1].classList.toggle('legacy-tick', marked);
     });
     $('trade-empty').hidden = trades.length > 0;
+    renderActivity(data, reset);
+    renderManager(data);
   }
 
   function svgEl(tag, attrs = {}, text = '') {
@@ -789,12 +1078,12 @@ window.TELEGRAM_ALERTS = false;
       };
     }
     const values = chartState.points.map(p => p.capital).concat(start);
-    let low = Math.min(...values), high = Math.max(...values);
-    const range = Math.max(high - low, start * .02, 1);
-    if (high === low) high = low + range;
-    const padding = (high - low) * .10;
-    low -= padding; high += padding;
-    if (low < 0 && Math.min(...values) >= 0) low = 0;
+    const minValue = Math.min(...values), maxValue = Math.max(...values);
+    let low = start * .98, high = start * 1.02;
+    const padding = start * .002;
+    if (minValue < low) low = minValue - padding;
+    if (maxValue > high) high = maxValue + padding;
+    if (low < 0 && minValue >= 0) low = 0;
     const firstTick = chartState.points[0].tick;
     const endTick = Math.max(firstTick + 1, chartState.points[chartState.points.length - 1].tick);
     const x = t => left + (t - firstTick) / (endTick - firstTick) * (right - left);
@@ -844,6 +1133,7 @@ window.TELEGRAM_ALERTS = false;
     const visibleTrades = chartState.trades.filter(t => finite(t.pnl_usd) !== null && byTick.has(Number(t.tick)));
     const dotsWanted = visibleTrades.slice(-600);
     while (dotsLayer.children.length > dotsWanted.length) dotsLayer.lastElementChild.remove();
+    $('chart-legend').hidden = dotsWanted.length === 0;
     dotsWanted.forEach((t, i) => {
       let dot = dotsLayer.children[i];
       if (!dot) {
@@ -1202,8 +1492,21 @@ def normalize_dashboard_data(data: dict) -> dict:
                 "unrealized_pnl_pct": pct, "side": side,
                 "take_profit": _number(_pick(item, "take_profit", "tp", "tp_price")),
                 "stop_loss": _number(_pick(item, "stop_loss", "sl", "sl_price")),
+                "time": _display_time(_pick(item, "entry_time", "opened_at", "time")),
+                "entry_tick": _number(item.get("entry_tick")),
             })
         view["positions"] = len(normalized_positions)
+    entry_times = {}
+    series_data = data.get("equity_series")
+    if isinstance(series_data, list):
+        for point in series_data:
+            if isinstance(point, dict) and point.get("time"):
+                point_tick = _number(point.get("tick"))
+                if point_tick is not None:
+                    entry_times[point_tick] = _display_time(point["time"])
+    for position in normalized_positions:
+        if not position["time"] and position["entry_tick"] is not None:
+            position["time"] = entry_times.get(position["entry_tick"], "")
     view["dashboard_positions"] = normalized_positions
     view["show_positions"] = positions is not None or marked
 
@@ -2019,6 +2322,25 @@ class TradingDeskServer:
             agents, files = self._agents.resolve(view)
             self._avatar_files = files
             view["dashboard_agents"] = agents
+            manager = {"name": "Performance Manager", "avatar": ""}
+            root = self._agents.root
+            profiles = _read_json(root / "lyta-grok-desk" / "agent_profiles.json")
+            manager_path = root / "assets" / "agents" / "performance-manager.png"
+            if isinstance(profiles, list):
+                for profile in profiles:
+                    if isinstance(profile, dict) and profile.get("slug") == "performance-manager":
+                        manager["name"] = str(profile.get("name") or manager["name"])
+                        if isinstance(profile.get("avatar"), str) and profile["avatar"]:
+                            candidate = (root / profile["avatar"]).resolve()
+                            if candidate.is_relative_to(root.resolve()):
+                                manager_path = candidate
+                        break
+            manager_path = manager_path.resolve()
+            if (manager_path.is_relative_to(root.resolve()) and manager_path.is_file()
+                    and manager_path.suffix.lower() in IMAGE_TYPES):
+                files["performance-manager"] = manager_path
+                manager["avatar"] = f"/avatars/performance-manager?v={manager_path.stat().st_mtime_ns}"
+            view["dashboard_manager"] = manager
             if not view["mark_to_market"]:
                 data.update(history)
             data["dashboard_agents"] = agents
