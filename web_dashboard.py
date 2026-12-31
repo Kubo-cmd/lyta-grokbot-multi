@@ -125,6 +125,7 @@ window.TELEGRAM_ALERTS = false;
 </head>
 <body>
 <div class="container">
+  <div id="data-banner" style="padding:12px 16px;margin-bottom:16px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-weight:600;">PAPER TRADING | Waiting for data...</div>
   <header>
     <h1><span class="live-dot"></span>LYTA Trading Desk</h1>
     <div>
@@ -148,8 +149,16 @@ window.TELEGRAM_ALERTS = false;
         <div class="metric-value" id="ticks">0</div>
       </div>
       <div class="metric">
-        <div class="metric-label">Positions</div>
+        <div class="metric-label">Open Positions</div>
         <div class="metric-value" id="positions">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Paper Trades</div>
+        <div class="metric-value" id="trade-count">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Paper PnL</div>
+        <div class="metric-value" id="net-pnl">—</div>
       </div>
       <div class="metric">
         <div class="metric-label">Total Votes</div>
@@ -218,6 +227,19 @@ window.TELEGRAM_ALERTS = false;
   </div>
 
   <div class="card">
+    <h2 style="font-size:0.9rem; font-weight:600; margin-bottom:8px;">Recent Paper Trades</h2>
+    <div id="last-decision" style="color:var(--muted);font-size:0.8rem;margin-bottom:8px;"></div>
+    <div class="bot-table">
+      <table id="trade-table">
+        <thead>
+          <tr><th>Time</th><th>Tick</th><th>Asset</th><th>Side</th><th>Price (USD)</th><th>Paper PnL</th><th>Data</th></tr>
+        </thead>
+        <tbody><tr><td colspan="7" style="text-align:center;">No paper trades yet</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
     <h2 style="font-size:0.9rem; font-weight:600; margin-bottom:8px;">ABSOLUTE Bot Votes</h2>
     <div class="bot-table">
       <table id="bot-table">
@@ -262,27 +284,58 @@ window.TELEGRAM_ALERTS = false;
   </div>
 
   <div class="footer">
-    LIVE | Updated: <span id="sys-time">--:--:--</span> | Paper trading only — no real orders executed
+    <span id="footer-status">LIVE</span> | Updated: <span id="sys-time">--:--:--</span> | Paper trading only — no real orders executed
   </div>
 </div>
 
 <script>
-  // Auto-refresh every 5 seconds
-  setInterval(() => {
-    fetch('/api/state')
-      .then(r => {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
-      .then(data => {
-        updateDashboard(data);
-        if (document.title.endsWith(' [STALE DATA]')) document.title = document.title.slice(0, -13);
-      })
-      .catch(err => {
-        console.error('Dashboard refresh failed', err);
-        if (!document.title.endsWith(' [STALE DATA]')) document.title += ' [STALE DATA]';
-      });
-  }, 5000);
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
+  }
+
+  // Poll without overlapping requests, and abort a request that stalls.
+  async function refreshDashboard() {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
+    try {
+      const r = await fetch('/api/state', {cache: 'no-store', signal: controller.signal});
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      if (!data || data.error) throw new Error((data && data.error) || 'Empty state');
+      updateDashboard(data);
+      if (document.title.endsWith(' [STALE DATA]')) document.title = document.title.slice(0, -13);
+      document.getElementById('footer-status').textContent = 'LIVE';
+    } catch (err) {
+      console.error('Dashboard refresh failed', err);
+      if (!document.title.endsWith(' [STALE DATA]')) document.title += ' [STALE DATA]';
+      document.getElementById('footer-status').textContent = 'DISCONNECTED - retrying';
+    } finally {
+      clearTimeout(timeout);
+      setTimeout(refreshDashboard, 2000);
+    }
+  }
+
+  function countVotes(data) {
+    const counts = {buy: 0, sell: 0, pass: 0, hold: 0, stand_down: 0};
+    const has = key => typeof key === 'string' && Object.prototype.hasOwnProperty.call(counts, key);
+    if (Array.isArray(data.bots) && data.bots.length > 0) {
+      for (const bot of data.bots) {
+        if (has(bot.side)) counts[bot.side]++;
+      }
+      return counts;
+    }
+    for (const [key, value] of Object.entries(data.votes || {})) {
+      if (typeof value === 'number' && has(key)) {
+        counts[key] += value;
+      } else {
+        const side = value && typeof value === 'object' ? value.side : value;
+        if (has(side)) counts[side]++;
+      }
+    }
+    return counts;
+  }
 
   function updateDashboard(data) {
     if (!data || data.error) { return; }
@@ -290,12 +343,45 @@ window.TELEGRAM_ALERTS = false;
     document.getElementById('capital').textContent = '$' + (data.capital || 0).toFixed(2);
     document.getElementById('asset').textContent = data.asset || '—';
     document.getElementById('ticks').textContent = data.tick_count || (typeof data.ticks === 'number' ? data.ticks : 0);
-    document.getElementById('positions').textContent = data.positions || 0;
+    document.getElementById('positions').textContent = Array.isArray(data.positions) ? data.positions.length : (data.positions || 0);
+    document.getElementById('trade-count').textContent = data.trade_count || 0;
+    const pnlEl = document.getElementById('net-pnl');
+    if (typeof data.net_pnl === 'number') {
+      const sign = data.net_pnl < 0 ? '-' : '+';
+      pnlEl.textContent = sign + '$' + Math.abs(data.net_pnl).toFixed(2) + ' (' + sign + Math.abs(Number(data.net_pnl_pct || 0)).toFixed(2) + '%)';
+      pnlEl.style.color = data.net_pnl < 0 ? 'var(--red)' : 'var(--green)';
+    }
+    const banner = document.getElementById('data-banner');
+    if (data.data_source === 'dexscreener') {
+      banner.textContent = 'PAPER TRADING | REAL DEX DATA from DexScreener (Solana). Risk scores are estimates; trades and PnL are simulated with model returns.';
+      banner.style.borderColor = 'var(--green)';
+    } else if (data.data_source === 'synthetic') {
+      banner.textContent = 'PAPER TRADING | SYNTHETIC MARKET DATA' + (data.data_fallback_reason ? ' | Live DEX data unavailable, using fallback.' : '.') + ' Trades and PnL are simulated.';
+      banner.style.borderColor = 'var(--yellow)';
+    } else {
+      banner.textContent = 'PAPER TRADING | ' + ((data.ticks || 0) ? 'Data source not reported.' : 'Waiting for data...');
+      banner.style.borderColor = 'var(--border)';
+    }
+    const trades = Array.isArray(data.trades) ? data.trades : [];
+    document.getElementById('last-decision').textContent = data.last_decision ? 'Last decision: ' + data.last_decision : '';
+    document.querySelector('#trade-table tbody').innerHTML = trades.length ? trades.slice(-10).reverse().map(t => {
+      const price = Number(t.price);
+      const tradePnl = Number(t.pnl_usd || 0);
+      return '<tr>' +
+        '<td>' + escapeHtml(t.time) + '</td>' +
+        '<td>' + escapeHtml(t.tick) + '</td>' +
+        '<td>' + escapeHtml(t.symbol) + '</td>' +
+        '<td>' + escapeHtml(t.side) + '</td>' +
+        '<td>' + (Number.isFinite(price) && price > 0 ? '$' + price.toPrecision(4) : '—') + '</td>' +
+        '<td class="' + (tradePnl < 0 ? 'sell' : 'buy') + '">' + (tradePnl < 0 ? '-' : '+') + '$' + Math.abs(tradePnl).toFixed(2) + '</td>' +
+        '<td>' + (t.data_source === 'dexscreener' ? 'Real DEX' : 'Synthetic') + '</td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="7" style="text-align:center;">No paper trades yet</td></tr>';
     document.getElementById('total-votes').textContent = data.total_votes || 0;
     document.getElementById('last-update').textContent = data.last_update || '—';
 
     // Net signal
-    const votes = data.votes || {};
+    const votes = countVotes(data);
     const buy = votes.buy || 0;
     const sell = votes.sell || 0;
     const pass = votes.pass || 0;
@@ -317,7 +403,7 @@ window.TELEGRAM_ALERTS = false;
         const liq = Number(bot.liquidity);
         const chg = Number(bot.change24h);
         return `<tr>
-          <td>${bot.bot || ''}</td>
+          <td>${escapeHtml(bot.bot || '')}</td>
           <td class="${cls}">${bot.side || ''}</td>
           <td>${Number.isFinite(liq) ? liq.toFixed(2) : ''}</td>
           <td>${bot.score ?? ''}</td>
@@ -340,8 +426,8 @@ window.TELEGRAM_ALERTS = false;
         const sig = Number(t.signal);
         return `<tr>
           <td style="color:var(--muted);font-size:0.75rem;">${t.tick || ''}</td>
-          <td>${t.asset || t.symbol || ''}</td>
-          <td>${t.trend || ''}</td>
+          <td>${escapeHtml(t.asset || t.symbol || '')}</td>
+          <td>${escapeHtml(t.trend || '')}</td>
           <td>${Number.isFinite(chg) ? chg.toFixed(1) + '%' : ''}</td>
           <td>${t.score ?? ''}</td>
           <td>${t.rug_risk ?? ''}</td>
@@ -381,8 +467,11 @@ window.TELEGRAM_ALERTS = false;
 
     // Session status
     const status = document.getElementById('session-status');
-    status.textContent = data.session_running ? 'Session ACTIVE' : 'Session STOPPED';
-    status.className = 'status-badge ' + (data.session_running ? 'green' : 'red');
+    const updated = Date.parse(data.updated_at || '');
+    const maxAge = Math.max(60, Number(data.interval || 10) * 3 + 30) * 1000;
+    const stale = data.session_running && Number.isFinite(updated) && Date.now() - updated > maxAge;
+    status.textContent = stale ? 'Session STALE' : (data.session_running ? 'Session ACTIVE' : 'Session STOPPED');
+    status.className = 'status-badge ' + (data.session_running && !stale ? 'green' : 'red');
   }
 
   // Open in new tab
@@ -391,13 +480,7 @@ window.TELEGRAM_ALERTS = false;
   }
 
   // Initial load
-  fetch('/api/state')
-    .then(r => r.json())
-    .then(data => updateDashboard(data))
-    .catch(() => {
-      document.getElementById('alert-log').innerHTML +=
-        '<div class="alert error">⚠️ Cannot connect to dashboard server. Make sure paper_run.py is running.</div>';
-    });
+  refreshDashboard();
 </script>
 </body>
 </html>
@@ -461,7 +544,17 @@ def check_spawn(command: list[str], *, policy: str | Path | None = None):
 
 
 class TradingDeskServer:
-    def __init__(self, port: int = 8080, paper_run: str | None = None):
+    def __init__(
+        self,
+        port: int = 8080,
+        paper_run: str | None = None,
+        attach: bool = False,
+        open_browser: bool = True,
+        live_data: bool = False,
+    ):
+        self.attach = attach
+        self.open_browser = open_browser
+        self.live_data = live_data
         self.port = port
         self.paper_run = paper_run or find_paper_run()
         self.trading_desk = find_trading_desk()
@@ -479,9 +572,18 @@ class TradingDeskServer:
         if self.state_file.exists():
             try:
                 import json
-                return json.loads(self.state_file.read_text())
+                data = json.loads(self.state_file.read_text())
+                if isinstance(data, dict):
+                    self._state = data
+                    data = dict(data)
+                    proc = getattr(self, "_proc", None)
+                    if proc is not None and proc.poll() is not None:
+                        data["session_running"] = False
+                    return data
             except (OSError, UnicodeDecodeError, ValueError):
                 pass
+            # Keep the last complete snapshot if a write is incomplete.
+            return dict(self._state)
         return {
             "capital": 100.0, "asset": "GOBLIN", "ticks": 0,
             "positions": 0, "total_votes": 0, "last_update": "",
@@ -519,10 +621,12 @@ class TradingDeskServer:
         print()
 
         # Launch the paper runner in a background thread if found
-        if self.paper_run:
+        if self.paper_run or self.attach:
             import subprocess
 
-            command = _paper_run_command(self.paper_run)
+            command = _paper_run_command(self.paper_run or str(Path(__file__).with_name("paper_run.py")))
+            if self.live_data:
+                command.append("--live-data")
             allowed, decision = check_spawn(command)
             if not allowed:
                 print("  → ⛔ Blocked by the paper-only guard. Runner not started.")
@@ -536,6 +640,10 @@ class TradingDeskServer:
                 f"  → Guard approved: "
                 f"{', '.join(decision.matched_rules) if decision else 'allow'}"
             )
+            if self.attach:
+                print("  → Attached to an existing paper runner.")
+                self._serve()
+                return
             print(f"  → Launching paper runner: {' '.join(command)}")
             print()
             # Use Popen with new session so Ctrl+C doesn't propagate
@@ -549,65 +657,72 @@ class TradingDeskServer:
             )
             # Stream output to console
             import threading
+
             def stream_output():
                 for line in proc.stdout:
                     print(line, end="")
                     sys.stdout.flush()
+
             threading.Thread(target=stream_output, daemon=True).start()
             self._proc = proc
 
+        self._serve()
+
+    def _serve(self):
         try:
             # Simple HTTP server
-            from http.server import HTTPServer, BaseHTTPRequestHandler
+            from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
             import threading
 
             class Handler(BaseHTTPRequestHandler):
+                # Close idle browser preconnections instead of holding a worker.
+                timeout = 5
+
                 def do_GET(self):
                     path = self.path.split('?')[0]
+                    try:
+                        if path == '/':
+                            self.serve_dashboard()
+                        elif path == '/trading_desk.html':
+                            self.send_file('trading_desk.html')
+                        elif path == '/api/state':
+                            self.send_json(self.server.desk.get_state())
+                        else:
+                            self.send_error(404)
+                    except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                        self.close_connection = True
 
-                    if path == '/':
-                        self.serve_dashboard()
-                    elif path == '/trading_desk.html':
-                        self.send_file('trading_desk.html')
-                    elif path == '/api/state':
-                        self.send_json(self.server.desk.get_state())
-                    else:
-                        self.send_error(404)
+                def send_body(self, body: bytes, content_type: str):
+                    self.send_response(200)
+                    self.send_header('Content-Type', content_type)
+                    self.send_header('Content-Length', str(len(body)))
+                    self.send_header('Cache-Control', 'no-store')
+                    self.end_headers()
+                    self.wfile.write(body)
 
                 def serve_dashboard(self):
-                    html = DASHBOARD_HTML
-                    self.send_response(200)
-                    self.send_header('Content-Type', 'text/html; charset=utf-8')
-                    self.send_header('Content-Length', str(len(html)))
-                    self.end_headers()
-                    self.wfile.write(html.encode())
+                    self.send_body(DASHBOARD_HTML.encode('utf-8'), 'text/html; charset=utf-8')
 
                 def send_file(self, filename):
-                    path = Path(filename)
-                    if path.exists():
-                        content = path.read_bytes()
-                        self.send_response(200)
-                        self.send_header('Content-Type', 'text/html; charset=utf-8')
-                        self.send_header('Content-Length', str(len(content)))
-                        self.end_headers()
-                        self.wfile.write(content)
-                    else:
+                    try:
+                        content = Path(filename).read_bytes()
+                    except FileNotFoundError:
                         self.send_error(404)
+                        return
+                    self.send_body(content, 'text/html; charset=utf-8')
 
                 def send_json(self, data):
                     import json
-                    body = json.dumps(data).encode()
-                    self.send_response(200)
-                    self.send_header('Content-Type', 'application/json')
-                    self.send_header('Content-Length', str(len(body)))
-                    self.end_headers()
-                    self.wfile.write(body)
+                    self.send_body(json.dumps(data).encode('utf-8'), 'application/json')
 
                 def log_message(self, fmt, *args):
                     pass  # Suppress logs
 
             # Attach server to desk for access from handler
-            class Server(HTTPServer):
+            class Server(ThreadingHTTPServer):
+                daemon_threads = True
+                allow_reuse_address = True
+
                 def __init__(self, *args, **kwargs):
                     super().__init__(*args, **kwargs)
                     self.desk = self.__dict__.get('desk', self)
@@ -620,7 +735,13 @@ class TradingDeskServer:
             print(f"  Server running at http://localhost:{self.port}")
             print(f"  Open in your browser to see the live trading desk.")
             print()
-            webbrowser.open(f"http://localhost:{self.port}")
+            if self.open_browser:
+                # Open after serve_forever starts so the browser never blocks listening.
+                timer = threading.Timer(
+                    0.2, webbrowser.open, args=(f"http://localhost:{self.port}",)
+                )
+                timer.daemon = True
+                timer.start()
 
             # Run
             try:
@@ -629,7 +750,7 @@ class TradingDeskServer:
                 print("\n\nShutting down...")
                 if hasattr(server, 'desk') and hasattr(server.desk, '_proc'):
                     server.desk._proc.terminate()
-                server.shutdown()
+                server.server_close()
         except Exception as e:
             print(f"❌ Error: {e}")
             import traceback
@@ -642,7 +763,20 @@ if __name__ == "__main__":
     parser.add_argument("--port", "-P", type=int, default=8080, help="Port to listen on")
     parser.add_argument("--paper-run", "-p", type=str, help="Path to paper_run.py")
     parser.add_argument("--no-open", action="store_true", help="Do not open browser")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--attach", action="store_true", help="Display a separately started paper runner"
+    )
+    mode.add_argument(
+        "--live-data", action="store_true", help="Start the paper runner with public DexScreener data"
+    )
     args = parser.parse_args()
 
-    server = TradingDeskServer(port=args.port, paper_run=args.paper_run)
+    server = TradingDeskServer(
+        port=args.port,
+        paper_run=args.paper_run,
+        attach=args.attach,
+        open_browser=not args.no_open,
+        live_data=args.live_data,
+    )
     server.start()

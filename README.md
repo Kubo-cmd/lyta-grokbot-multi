@@ -89,6 +89,22 @@ python3 paper_run.py --minutes 60 --interval 10
 - **UI:** http://localhost:8080/ → live trading desk (also served at `/trading_desk.html`)
 - **State API:** http://localhost:8080/api/state → JSON, rewritten every tick by `paper_run.py`
 
+The continuous runner starts with **$100 of virtual funds**. It keeps the shared
+engine's $25 minimum-equity guard. To show a separately started continuous session:
+
+```bash
+# Terminal A: 12-agent paper runner using read-only DexScreener data
+.venv/bin/python -u paper_run.py --continuous --interval 5 --live-data
+
+# Terminal B: serve the dashboard for that session without starting a second runner
+.venv/bin/python -u web_dashboard.py --port 8080 --attach --no-open
+```
+
+Omit `--live-data` to use synthetic data. If DexScreener is unreachable, the runner
+falls back to synthetic data. The dashboard banner states which data it shows.
+`python3 web_dashboard.py --live-data` starts the dashboard together with a live-data runner.
+
+
 ## 🤖 Multi-Bot A3b Consensus Aggregator (paper-only)
 
 Replaces the single-source `signal_from_volume()` in `real_trade_feed.py` with a transparent multi-source consensus gate, applied to real DEX spot data (DexScreener + PumpDev). Fully paper-only — no live trades, no signing, no real capital.
