@@ -281,18 +281,23 @@ class GrokBot:
 
 
 def load_survivors(limit: int = 12) -> list:
-    """Load survivors (real file or strong realistic fallback)."""
+    """Load survivors from monitor_log.csv, or a labeled SYNTHETIC fallback."""
+    monitor_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "monitor_log.csv")
     try:
-        with open("monitor_log.csv", newline="") as f:
+        with open(monitor_path, newline="") as f:
             r = csv.DictReader(f)
             rows = list(r)
         passed = [
             row
             for row in rows
-            if str(row.get("filter_passed", "True")).lower() in ("true", "1", "yes")
+            if str(row.get("filter_passed", "")).lower() in ("true", "1", "yes")
         ]
         if not passed:
-            passed = rows
+            print(
+                "[WARN] monitor_log.csv has no filter_passed rows; not treating unfiltered rows as survivors",
+                file=sys.stderr,
+            )
+            return []
         recent = passed[-limit:]
         out = []
         for r in recent:
@@ -307,11 +312,17 @@ def load_survivors(limit: int = 12) -> list:
                     "rug_risk": float(r.get("rug_risk", 0.18)),
                     "volume_5m": float(r.get("volume_5m", 800)),
                     "price": float(r.get("price", 0.00001)),
+                    "synthetic": False,
+                    "source": "monitor_log.csv",
                 }
             )
         return out
-    except Exception:
-        # Strong fallback so the multi-bot sim always runs standalone
+    except Exception as exc:
+        print(
+            f"[SYNTHETIC] Cannot load monitor_log.csv ({type(exc).__name__}: {exc}); "
+            "using generated candidates. These are not live market results.",
+            file=sys.stderr,
+        )
         symbols = ["PUMP1", "LOOT", "SPERM", "RUGGY", "BLOSSOM", "FRESH", "SCS", "NEKO"]
         fallback = []
         for _i in range(min(limit, 10)):
@@ -327,6 +338,8 @@ def load_survivors(limit: int = 12) -> list:
                     "rug_risk": round(random.uniform(0.12, 0.42), 3),
                     "volume_5m": round(random.uniform(250, 1800), 0),
                     "price": round(random.uniform(0.000005, 0.0008), 8),
+                    "synthetic": True,
+                    "source": "SYNTHETIC",
                 }
             )
         return fallback
@@ -339,7 +352,8 @@ def load_survivors(limit: int = 12) -> list:
 # `GROK_BOT_TOKEN=<your_key> python3 grokbot_multi.py` engages the live network.
 try:
     import grokbot_scorer as _grokbot
-except Exception:  # pragma: no cover - only if the scorer module is missing
+except Exception as exc:
+    print(f"[WARN] grokbot_scorer unavailable: {type(exc).__name__}", file=sys.stderr)
     _grokbot = None
 
 
@@ -655,7 +669,16 @@ def run_autonomous_grok_bots(steps: int = 80):
         # One market pair per tick: every bot votes on the SAME token and every
         # buy executes on that same token. Sampling a fresh survivor per bot
         # would make "consensus" a vote across different coins.
-        current_pair = survivors[0] if survivors else {"symbol": "GOBLIN"}
+        current_pair = survivors[0] if survivors else {
+            "symbol": "GOBLIN",
+            "synthetic": True,
+            "source": "SYNTHETIC",
+        }
+        if current_pair.get("synthetic"):
+            print(
+                f"  [SYNTHETIC] step {step + 1} is using generated candidate "
+                f"{current_pair.get('symbol', 'UNK')}; this is not a live market result"
+            )
         votes = build_votes(bots, current_pair)
 
         # Shared engine: BOTH desks call the SAME PaperDesk.run_tick. Only the

@@ -98,8 +98,19 @@ jobs:
       - uses: actions/checkout@v7
       - name: Scan for high-confidence secret patterns
         run: |
-          if grep -RInE '(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xai-[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv .; then
-            echo "::error::High-confidence secret pattern found. Remove it and rotate any exposed credential."
-            exit 1
-          fi
-          echo "Secret scan clean."
+          status=0
+          grep -RIlE '(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xai-[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv . >/dev/null || status=$?
+          case "$status" in
+            0)
+              echo "::error::High-confidence secret pattern found. Remove it and rotate any exposed credential."
+              echo "Matching file names and secret values were omitted from this log."
+              exit 1
+              ;;
+            1)
+              echo "No high-confidence secret patterns found in the current tree. History and other credential types were not checked."
+              ;;
+            *)
+              echo "::error::Secret scan failed with grep exit code $status."
+              exit "$status"
+              ;;
+          esac

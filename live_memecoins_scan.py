@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 import time
 from collections import Counter
 
@@ -171,8 +172,11 @@ def build_lane_features(c: dict) -> tuple[dict, set, set]:
                 ts = datetime.fromisoformat(str(pca).replace("Z", "+00:00")).timestamp()
                 age = max(0.0, time.time() - ts)
             put("age_min", round(age, 2))
-        except Exception:
-            pass
+        except Exception as exc:
+            print(
+                f"[WARN] age_min unavailable for {c.get('asset', '?')}: {type(exc).__name__}",
+                file=sys.stderr,
+            )
 
     # Absent from the adapter (would be MISSING in the lane).
     missing_extra = set(MISSING_FROM_ADAPTER) - present
@@ -311,26 +315,30 @@ def scan(limit: int = 30, json_out: str | None = None, verbose: bool = True) -> 
     # Best-effort: attach REAL on-chain pump.fun bonding-curve progress to Solana
     # candidates (never fabricates; failures leave MISSING). Wrapped so an RPC
     # hiccup can't break the scan. EVM/invalid/mayhem mints are skipped by the helper.
+    enrichment_errors = []
     try:
         from pumpfun_desk_simulator import _enrich_curve_progress
         _enrich_curve_progress(candidates, timeout=5)
-    except Exception:
-        pass
+    except Exception as exc:
+        enrichment_errors.append("curve_progress")
+        print(f"[WARN] curve progress unavailable: {type(exc).__name__}", file=sys.stderr)
     # Best-effort: attach a REAL desk analyst_score (pure, no network) when all
     # five inputs are present; otherwise it stays absent so the lane reports a
     # data gap instead of a fabricated pass. Wrapped so it can't break the scan.
     try:
         from pumpfun_desk_simulator import _enrich_analyst
         _enrich_analyst(candidates)
-    except Exception:
-        pass
+    except Exception as exc:
+        enrichment_errors.append("analyst_score")
+        print(f"[WARN] analyst score unavailable: {type(exc).__name__}", file=sys.stderr)
     scratch = os.environ.get("TMPDIR") or "/tmp"
     state = os.path.join(scratch, "lyta_live_scan_state.json")
     pipe = CandidatePipeline(state_path=state)
 
     records = [run_candidate(pipe, c) for c in candidates]
     summary = aggregate(records)
-    summary["source"] = "live"
+    summary["source"] = "live_incomplete" if enrichment_errors else "live"
+    summary["enrichment_errors"] = enrichment_errors
     summary["limit_requested"] = limit
     summary["n_actual"] = len(records)
 
@@ -376,7 +384,14 @@ def main(argv=None) -> int:
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
 
-    scan(limit=args.limit, json_out=args.json_out, verbose=not args.quiet)
+    result = scan(limit=args.limit, json_out=args.json_out, verbose=not args.quiet)
+    if result["summary"].get("enrichment_errors"):
+        print(
+            "[INCOMPLETE] live scan finished with enrichment errors: "
+            + ", ".join(result["summary"]["enrichment_errors"]),
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 

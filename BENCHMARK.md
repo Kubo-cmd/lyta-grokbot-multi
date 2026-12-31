@@ -35,7 +35,7 @@ Design rules baked in:
 ## Commands
 
 ```bash
-cd /Users/test/projects/lyta-grokbot-multi
+# Run the following commands from the repository root.
 
 # planted grader checks: correct/wrong answers, trap vs. quoted denial, stability flip
 .venv/bin/python lyta_benchmark.py --selftest

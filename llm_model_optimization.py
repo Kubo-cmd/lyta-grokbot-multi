@@ -21,6 +21,9 @@ import json
 import os
 import re
 import time
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent
 
 # ── Verified models from earlier probe (key-free, zero-burn) ─────────────────
 VERIFIED_MODELS = [
@@ -199,7 +202,7 @@ def dry_run(fixtures_dir):
         for model, scores in sorted(per_model.items()):
             print(f"  {len(scores):2d} checks  mean={sum(scores)/len(scores):5.1f}  {model}")
 
-    out_path = "/Users/test/projects/lyta-grokbot-multi/llm_optimization_results.json"
+    out_path = str(REPO_ROOT / "llm_optimization_results.json")
     payload = {
         "project": "LYTA Trading Desk",
         "component": "LYTA Model Optimization Lab",
@@ -242,12 +245,10 @@ def decision_score(response):
 def _run_live(model, prompt, timeout=45):
     """Live evaluation: runs a real `hermes` call. NOT used by --dry-run."""
     import subprocess
-    cmd = (
-        "HERMES_HOME=/Users/test/.hermes/profiles/experimental hermes "
-        f"--provider openrouter --model {model} -z {json.dumps(prompt)} 2>&1"
-    )
+    cmd = ["hermes", "--provider", "openrouter", "--model", model, "-z", prompt]
+    env = os.environ.copy()
     try:
-        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
         output = r.stdout.strip()
         return output, r.returncode
     except Exception as e:
@@ -273,7 +274,7 @@ def evaluate_model(model, prompt, timeout=45):
 
 def main():
     if "--dry-run" in __import__("sys").argv:
-        return dry_run("/Users/test/projects/lyta-grokbot-multi/tests/fixtures/model_optimization")
+        return dry_run(str(REPO_ROOT / "tests" / "fixtures" / "model_optimization"))
     print("=== LYTA Model Optimization Harness (LIVE — needs credentials, not zero-burn) ===\n")
     print(f"Testing {len(VERIFIED_MODELS)} verified models against {len(ROLE_PROMPTS)} role prompts\n")
 
@@ -332,20 +333,29 @@ def main():
         print(f"  {role:12s} → {top_model}")
 
     # Save full results for governance audit
-    output_path = "/Users/test/projects/lyta-grokbot-multi/llm_optimization_results.json"
+    output_path = str(REPO_ROOT / "llm_optimization_results.json")
     with open(output_path, "w") as f:
         json.dump({"results": results, "recommendations": recommendations}, f, indent=2)
     print(f"\nFull results written to: {output_path}")
 
     # Governance check: all models key-free (Step 2 NeMo guard)
     print("\n=== Governance NeMo Guard Check ===")
-    all_keyfree = all(
-        "openrouter" not in open("/Users/test/.hermes/profiles/experimental/.env").read().lower()
-        and "api_key" not in open("/Users/test/.hermes/profiles/experimental/.env").read().lower()
-        if __import__("os").path.exists("/Users/test/.hermes/profiles/experimental/.env")
-        else True
-    )
-    print(f"Key-free operation: {'PASS' if all_keyfree else 'REVIEW'}")
+    hermes_home = os.environ.get("HERMES_HOME")
+    env_file = Path(hermes_home).expanduser() / ".env" if hermes_home else REPO_ROOT / ".env"
+    env_keys = ("OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GROK_BOT_TOKEN")
+    present_env = [key for key in env_keys if os.environ.get(key)]
+    if present_env:
+        key_status = "REVIEW (" + ", ".join(present_env) + " is set)"
+    elif env_file.is_file():
+        content = env_file.read_text().lower()
+        key_status = (
+            "REVIEW"
+            if ("openrouter" in content or "api_key" in content)
+            else "NO MATCHES IN CHECKED FILE"
+        )
+    else:
+        key_status = "UNKNOWN (no env file checked)"
+    print(f"Credential check: {key_status}")
     print("PATTERN PERSISTS")
 
 

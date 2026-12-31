@@ -71,7 +71,9 @@ export const run: RunFunction = async (agent: any) => {
   // Feed score to desk: store in shared memory / agent settings
   try {
     await (agent as any).memory?.set?.("analyst_score", avgScore, "dashboard");
-  } catch (_) {}
+  } catch (_) {
+    await agent.log("[ANALYST] INCOMPLETE: failed to store analyst_score.");
+  }
 
   if (pass) {
     await agent.log(`[ANALYST] Consensus ✓ — desk may proceed`);

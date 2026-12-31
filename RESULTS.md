@@ -19,7 +19,7 @@
 | Fair-value replay demo | `python3 paper_fair_value.py --demo --busy-ticks 2` | exit 0; `ticks=17 fills=4 edge_captured=2.7000 final_state=IDLE` |
 | Proof gates | `make proof-gates` | ledger + golden replay + safety-module coverage floor |
 | Repo-only checks | `make check-repo` | ruff clean; `tsc --noEmit` clean; `bun test` 7/7; guard 26/26 |
-| Secret pattern scan | high-confidence token/key patterns (see `.github/workflows/ci.yml`) | clean |
+| Secret pattern scan | high-confidence token/key patterns (see `.github/workflows/ci.yml`) | no matches for the searched patterns in the current tree |
 
 ## What these results do and do not mean
 

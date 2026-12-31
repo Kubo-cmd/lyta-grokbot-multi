@@ -270,9 +270,18 @@ window.TELEGRAM_ALERTS = false;
   // Auto-refresh every 5 seconds
   setInterval(() => {
     fetch('/api/state')
-      .then(r => r.json())
-      .then(data => updateDashboard(data))
-      .catch(() => {});
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(data => {
+        updateDashboard(data);
+        if (document.title.endsWith(' [STALE DATA]')) document.title = document.title.slice(0, -13);
+      })
+      .catch(err => {
+        console.error('Dashboard refresh failed', err);
+        if (!document.title.endsWith(' [STALE DATA]')) document.title += ' [STALE DATA]';
+      });
   }, 5000);
 
   function updateDashboard(data) {
@@ -625,6 +634,7 @@ class TradingDeskServer:
             print(f"❌ Error: {e}")
             import traceback
             traceback.print_exc()
+            raise SystemExit(1) from e
 
 
 if __name__ == "__main__":

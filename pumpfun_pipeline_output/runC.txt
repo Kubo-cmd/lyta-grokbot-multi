@@ -63,4 +63,4 @@
   win rate     : 40% (simulated pool)
   (zero-burn: no real trades executed, no capital moved)
 
-  verbose log written: /Users/test/projects/lyta-grokbot-multi/ROUTE_C_20261127_141138.log
+  verbose log written: ROUTE_C_20261127_141138.log

@@ -30,6 +30,7 @@ interface MarketState {
   volume: number;
   liq: number;
   rugScore: number;
+  synthetic?: boolean;
 }
 
 const BOTS: BotProfile[] = [
@@ -72,20 +73,27 @@ async function getMarketState(agent: AgentContext): Promise<MarketState> {
           const pos = acct.positions.find((p: any) => p.asset === asset);
           if (pos?.priceUsd) price = parseFloat(pos.priceUsd);
         }
-      } catch (_) {}
+      } catch (_) {
+        await (agent as any).log("[PAPER] INCOMPLETE: could not read account price; using a generated price.");
+      }
       const change = (Math.random() - 0.5) * 12;
+      await (agent as any).log("[SYNTHETIC] paper market fields were generated; this is not a live market result.");
       return {
         asset, price: price + (Math.random() - 0.5) * 800,
         change24h: change, volume: 80000 + Math.random() * 150000,
         liq: 1800 + Math.random() * 1800, rugScore: Math.random() * 0.65,
+        synthetic: true,
       };
     }
-  } catch (e) {}
+  } catch (e) {
+    await (agent as any).log(`[PAPER] INCOMPLETE: market list failed (${String(e)}); using SYNTHETIC fallback.`);
+  }
   const basePrice = 62000 + Math.random() * 1800;
   const change = (Math.random() - 0.48) * 14;
+  await (agent as any).log("[SYNTHETIC] paper market fallback is generated; this is not a live market result.");
   return { asset: "BTC", price: basePrice, change24h: change,
     volume: 45000 + Math.random() * 180000,
-    liq: 1200 + Math.random() * 2200, rugScore: Math.random() * 0.7 };
+    liq: 1200 + Math.random() * 2200, rugScore: Math.random() * 0.7, synthetic: true };
 }
 
 function decideAction(bot: BotProfile, market: MarketState): { shouldOpen: boolean; side: "long" | "short"; sizeMult: number } | null {
@@ -121,7 +129,9 @@ export const run: RunFunction = async (agent: any) => {
         if (bal) collateral = parseFloat(bal.quantity || bal.amount || "0");
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    await agent.log("[BALANCE] INCOMPLETE: collateral read failed.");
+  }
   if (collateral > 0) {
     await agent.log(`[BALANCE] Current Papertrade collateral: $${collateral.toFixed(2)}`);
   } else {
@@ -141,7 +151,7 @@ export const run: RunFunction = async (agent: any) => {
   const riskPct = (agent.settings?.desk_risk_pct as number) ?? (agent.settings?.risk_per_trade as number) ?? 3;
   const maxLev = Math.min((agent.settings?.max_leverage as number) ?? 5, 5);
   const consensusBar = (agent.settings?.consensus_bar as number) ?? 7;
-  await agent.log(`[MARKET] ${market.asset} | Price ~${market.price.toFixed(0)} | 24h: ${market.change24h.toFixed(1)}%`);
+  await agent.log(`[MARKET] ${market.asset} | Price ~${market.price.toFixed(0)} | 24h: ${market.change24h.toFixed(1)}%${market.synthetic ? " | SYNTHETIC" : ""}`);
 
   const votes: Vote[] = [];
   for (const bot of BOTS) {

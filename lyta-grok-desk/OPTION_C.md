@@ -32,7 +32,7 @@ any difference in outcome comes **only** from your custom strategy.
 ## 2. How to run it (ready-to-paste)
 
 ```bash
-cd /Users/test/projects/lyta-grokbot-multi
+# Run the following commands from the repository root.
 
 # single custom run
 python3 lyta-grok-desk/option_c_template.py --minutes 0.3 --interval 1

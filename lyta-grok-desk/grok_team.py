@@ -32,6 +32,7 @@ Usage:
 from __future__ import annotations
 
 import hashlib
+import sys
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -219,8 +220,9 @@ class DelegationRouter:
             from lyta_budget import evaluate_budget
 
             verdict = evaluate_budget(latency_s, cost_tokens, pnl_pct)
-        except ImportError:  # isolated paper-time fallback
-            verdict = "compounding" if pnl_pct >= 0 else "stand_down"
+        except ImportError as exc:
+            print(f"Budget gate unavailable: {exc}; standing down", file=sys.stderr)
+            return "stand_down"
         if isinstance(verdict, dict):  # evaluate_budget returns the verdict dict
             verdict = verdict.get("verdict", "stand_down")
         # Shared gate uses "stand-down"; team layer contract is "stand_down".

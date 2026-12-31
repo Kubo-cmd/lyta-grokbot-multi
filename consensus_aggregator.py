@@ -27,6 +27,7 @@ stays on real DEX spot data (DexScreener + PumpDev). Paper-only.
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass, field
 from typing import ClassVar
 
@@ -34,14 +35,14 @@ from typing import ClassVar
 try:
     from pumpfun_gate_config import CONSENSUS_MIN as _CONSENSUS_MIN
     from pumpfun_gate_config import SIGNAL_GATE as _SIGNAL_GATE
-except Exception:  # pragma: no cover - running from a foreign cwd
-    _CONSENSUS_MIN = 7
-    _SIGNAL_GATE = 0.35
+except Exception as exc:
+    raise RuntimeError("Cannot load pumpfun_gate_config") from exc
 
 # --- Grok-Bot remote committee scoring (openbot + grokdesk, paper-only) ---
 try:
     import grokbot_scorer as _grokbot
-except Exception:  # pragma: no cover - only if the module is missing
+except Exception as exc:
+    print(f"[WARN] grokbot_scorer unavailable: {type(exc).__name__}", file=sys.stderr)
     _grokbot = None
 
 

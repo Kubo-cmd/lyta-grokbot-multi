@@ -62,7 +62,9 @@ export const run = async (agent) => {
     try {
         await agent.memory?.set?.("analyst_score", avgScore, "dashboard");
     }
-    catch (_) { }
+    catch (_) {
+        await agent.log("[ANALYST] INCOMPLETE: failed to store analyst_score.");
+    }
     if (pass) {
         await agent.log(`[ANALYST] Consensus ✓ — desk may proceed`);
     }

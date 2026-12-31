@@ -14,6 +14,7 @@ Render methods:
 from __future__ import annotations
 
 import json
+import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -528,5 +529,8 @@ window.TELEGRAM_ALERTS = false;
             current.update(updates)
             current["last_updated"] = datetime.now().strftime("%H:%M:%S")
             state_file.write_text(json.dumps(current, indent=2))
-        except (OSError, TypeError, ValueError, AttributeError):
-            pass
+        except (OSError, TypeError, ValueError, AttributeError) as exc:
+            print(
+                f"[WARN] could not write trading_desk_state.json: {type(exc).__name__}: {exc}",
+                file=sys.stderr,
+            )

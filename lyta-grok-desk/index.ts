@@ -26,6 +26,7 @@ interface MarketState {
   volume: number;
   liq: number;
   rugScore: number;
+  synthetic?: boolean;
 }
 
 const BOTS: BotProfile[] = [
@@ -60,13 +61,22 @@ async function getMarketStateProxy(agent: any): Promise<MarketState> {
           const pos = acct.positions.find((p: any) => p.asset === asset);
           if (pos?.priceUsd) price = parseFloat(pos.priceUsd);
         }
-      } catch (_) {}
+      } catch (_) {
+        await agent.log("[MARKET] INCOMPLETE: could not read account price.");
+      }
 
       // Use real market data when available; synthesize only missing fields
+      const synthesized = typeof target.change24h !== "number"
+        || typeof target.volume !== "number"
+        || typeof target.liq !== "number"
+        || typeof target.rugScore !== "number";
       const change = typeof target.change24h === "number" ? target.change24h : (Math.random() - 0.48) * 14;
       const volume = typeof target.volume === "number" ? target.volume : 45000 + Math.random() * 180000;
       const liq = typeof target.liq === "number" ? target.liq : 1200 + Math.random() * 2200;
       const rugScore = typeof target.rugScore === "number" ? target.rugScore : Math.random() * 0.7;
+      if (synthesized) {
+        await agent.log("[SYNTHETIC] missing market fields were generated; this is not a live market result.");
+      }
 
       return {
         asset,
@@ -75,15 +85,17 @@ async function getMarketStateProxy(agent: any): Promise<MarketState> {
         volume,
         liq,
         rugScore,
+        synthetic: synthesized,
       };
     }
   } catch (e) {
-    // fall through to synthetic
+    await agent.log(`[MARKET] INCOMPLETE: market list failed (${String(e)}); using SYNTHETIC fallback.`);
   }
 
   // Fallback synthetic data (used in --simulated or when API not ready)
   const basePrice = 62000 + Math.random() * 1800;
   const change = (Math.random() - 0.48) * 14;
+  await agent.log("[SYNTHETIC] market fallback is generated; this is not a live market result.");
   return {
     asset: "BTC",
     price: basePrice,
@@ -91,6 +103,7 @@ async function getMarketStateProxy(agent: any): Promise<MarketState> {
     volume: 45000 + Math.random() * 180000,
     liq: 1200 + Math.random() * 2200,
     rugScore: Math.random() * 0.7,
+    synthetic: true,
   };
 }
 
@@ -126,7 +139,9 @@ export const run = async (agent: any) => {
         if (bal) collateral = parseFloat(bal.quantity || bal.amount || "0");
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    await agent.log("[BALANCE] INCOMPLETE: collateral read failed.");
+  }
 
   if (collateral > 0) {
     await agent.log(`[BALANCE] Current Papertrade collateral: $${collateral.toFixed(2)}`);
@@ -153,7 +168,7 @@ export const run = async (agent: any) => {
   const VENUE_MIN_MARGIN = 10;
   const VENUE_MIN_NOTIONAL = 10_000;
 
-  await agent.log(`[MARKET] ${market.asset} | Price ~${market.price.toFixed(0)} | 24h: ${market.change24h.toFixed(1)}%`);
+  await agent.log(`[MARKET] ${market.asset} | Price ~${market.price.toFixed(0)} | 24h: ${market.change24h.toFixed(1)}%${market.synthetic ? " | SYNTHETIC" : ""}`);
 
   // Run the 12-bot vote (paper trading style)
   const votes: Vote[] = [];

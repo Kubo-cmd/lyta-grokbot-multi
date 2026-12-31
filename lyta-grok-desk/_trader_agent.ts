@@ -23,8 +23,10 @@ export const run: RunFunction = async (agent: any) => {
         });
       }
     }
-  } catch (_) {}
-
+  } catch (_) {
+    await agent.log("[TRADER] INCOMPLETE: failed to read signals; standing down.");
+    return;
+  }
   const settings = agent.settings ?? {};
   const maxLev = Math.min(parseFloat(settings.max_leverage ?? "5"), 5);
   const minMargin = parseFloat(settings.micro_size_min ?? "0.20");

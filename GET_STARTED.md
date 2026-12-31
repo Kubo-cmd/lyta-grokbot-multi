@@ -48,7 +48,7 @@ Run the local simulator on your machine. It is a **no-signing, paper-only** simu
 
 ```bash
 # from the repo root
-cd /Users/test/projects/lyta-grokbot-multi
+# Run the following commands from the repository root.
 
 # continuous paper loop (default: verbose; one 60-second tick per loop)
 python3 paper_desk_simulator.py --collateral 6
@@ -78,7 +78,7 @@ wallets, or signing. The matrix is validated structurally before the report is g
 
 ```bash
 # from the repo root
-cd /Users/test/projects/lyta-grokbot-multi
+# Run the following commands from the repository root.
 
 # validate: 20 rows, 10 unique sources, no duplicate ids, evidence length, fit/status domains
 make research-x20

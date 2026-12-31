@@ -463,6 +463,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     start = time.time()
     end = start + minutes * 60
     tick = 0
+    engine_errors = 0
     last_html = 0
     html_interval = 30  # seconds between HTML updates
 
@@ -566,7 +567,8 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
                     execute_fn=_execute,
                 )
             except Exception as exc:
-                print(f"  [WARN] tick {tick} engine error: {exc}")
+                engine_errors += 1
+                print(f"  [WARN] tick {tick} engine error: {exc}", file=sys.stderr)
                 result = None
 
             # Mirror shared-engine state into the Dashboard for the web view.
@@ -657,7 +659,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
 
     # Final summary (shared engine only)
     print("\n" + "=" * 72)
-    print("  SESSION COMPLETE")
+    print("  SESSION INCOMPLETE: engine errors" if engine_errors else "  SESSION COMPLETE")
     print("=" * 72)
     print(f"  Ticks processed: {tick}")
     print(f"  Final paper capital: ${desk.equity:.2f}")
@@ -680,6 +682,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
         "duration_min": minutes,
         "tick_interval_s": interval,
         "ticks_processed": tick,
+        "engine_errors": engine_errors,
         "final_paper_capital": round(desk.equity, 2),
         "trades_executed": len(desk.trades),
         "stand_downs": desk.stand_downs,
@@ -690,6 +693,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     with open(os.path.join(REPO_ROOT, "paper_desk_openbot_record.json"), "w") as _f:
         json.dump(record, _f, indent=2)
     print("  Paper record written: paper_desk_openbot_record.json")
+    return 1 if engine_errors else 0
 
 
 if __name__ == "__main__":
@@ -780,4 +784,4 @@ if __name__ == "__main__":
             print("\nHTML written to trading_desk.html")
             print("State written to trading_desk_state.json")
     else:
-        run_session(minutes=args.minutes, interval=args.interval)
+        sys.exit(run_session(minutes=args.minutes, interval=args.interval))

@@ -139,27 +139,35 @@ async function getMarketState(agent) {
           if (pos?.priceUsd)
             price = parseFloat(pos.priceUsd);
         }
-      } catch (_) {}
+      } catch (_) {
+        await agent.log("[PAPER] INCOMPLETE: could not read account price; using a generated price.");
+      }
       const change2 = (Math.random() - 0.5) * 12;
+      await agent.log("[SYNTHETIC] paper market fields were generated; this is not a live market result.");
       return {
         asset,
         price: price + (Math.random() - 0.5) * 800,
         change24h: change2,
         volume: 80000 + Math.random() * 150000,
         liq: 1800 + Math.random() * 1800,
-        rugScore: Math.random() * 0.65
+        rugScore: Math.random() * 0.65,
+        synthetic: true
       };
     }
-  } catch (e) {}
+  } catch (e) {
+    await agent.log(`[PAPER] INCOMPLETE: market list failed (${String(e)}); using SYNTHETIC fallback.`);
+  }
   const basePrice = 62000 + Math.random() * 1800;
   const change = (Math.random() - 0.48) * 14;
+  await agent.log("[SYNTHETIC] paper market fallback is generated; this is not a live market result.");
   return {
     asset: "BTC",
     price: basePrice,
     change24h: change,
     volume: 45000 + Math.random() * 180000,
     liq: 1200 + Math.random() * 2200,
-    rugScore: Math.random() * 0.7
+    rugScore: Math.random() * 0.7,
+    synthetic: true
   };
 }
 function decideAction(bot, market) {
@@ -191,7 +199,9 @@ var run = async (agent) => {
           collateral = parseFloat(bal.quantity || bal.amount || "0");
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    await agent.log("[BALANCE] INCOMPLETE: collateral read failed.");
+  }
   if (collateral > 0) {
     await agent.log(`[BALANCE] Current Papertrade collateral: $${collateral.toFixed(2)}`);
   } else {
@@ -211,7 +221,7 @@ var run = async (agent) => {
   const riskPct = agent.settings?.desk_risk_pct ?? agent.settings?.risk_per_trade ?? 3;
   const maxLev = Math.min(agent.settings?.max_leverage ?? 5, 5);
   const consensusBar = agent.settings?.consensus_bar ?? 7;
-  await agent.log(`[MARKET] ${market.asset} | Price ~${market.price.toFixed(0)} | 24h: ${market.change24h.toFixed(1)}%`);
+  await agent.log(`[MARKET] ${market.asset} | Price ~${market.price.toFixed(0)} | 24h: ${market.change24h.toFixed(1)}%${market.synthetic ? " | SYNTHETIC" : ""}`);
   const votes = [];
   for (const bot of BOTS) {
     const action = decideAction(bot, market);

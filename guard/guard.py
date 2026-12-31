@@ -392,8 +392,12 @@ class Guard:
                     self.audit_path.parent.mkdir(parents=True, exist_ok=True)
                     with self.audit_path.open("a", encoding="utf-8") as fh:
                         fh.write(json.dumps(entry, sort_keys=True) + "\n")
-                except OSError:
-                    pass
+                except OSError as exc:
+                    print(
+                        f"[WARN] could not write guard audit log: {type(exc).__name__}: {exc}",
+                        file=sys.stderr,
+                    )
+                    raise
         if self.verbose:
             print(
                 f"[guard] {decision.tool}: {decision.level} "
