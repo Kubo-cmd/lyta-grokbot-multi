@@ -53,3 +53,18 @@ Any future benchmark number added here must state: seed range (dev vs holdout),
 trade count, pooled (count-weighted) rate, in-band count for the 35–55% pass
 band, and the exact command/log it came from. A number without that context
 does not belong on this page.
+
+## Paper runner accounting change (2026-12-31)
+
+Before this change, `paper_run.py` booked a fixed gain of about 1% of the whole
+balance on the same tick a trade opened, and it traded at 5 of 12 votes. Those
+numbers were model-priced, not the result of later price moves.
+
+The runner now opens positions at the live DexScreener price, holds them, and
+marks them to later observed prices. Fees are 100 bps each way plus
+liquidity-scaled slippage. Exits are a -10% stop, a +20% take profit, a 2%
+trailing stop, and a 160-tick max hold. Consensus is 7 of 12. Synthetic data
+pauses trading.
+
+No return is claimed here. Whether the agents have an edge can only be judged
+from closed paper trades recorded under this accounting.

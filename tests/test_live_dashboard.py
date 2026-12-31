@@ -137,9 +137,12 @@ def test_default_capital_allows_shared_engine_trades(runner, tmp_path, monkeypat
     state = json.loads((tmp_path / "trading_desk_state.json").read_text())
     assert state["starting_capital"] == 100.0
     assert state["paper_only"] is True
-    assert state["trade_count"] == 1
-    assert state["net_pnl"] > 0
-    assert state["trades"][0]["pnl_usd"] == pytest.approx(state["net_pnl"], abs=0.001)
+    # Synthetic data never opens a position, so capital stays at the start.
+    assert state["trade_count"] == 0
+    assert state["opened_count"] == 0
+    assert state["capital"] == 100.0
+    assert state["net_pnl"] == 0
+    assert state["trading_paused"] is True
     assert state["data_source"] == "synthetic"
     assert state["session_running"] is False
 

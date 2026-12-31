@@ -310,7 +310,7 @@ Previously the logic used an always-true condition with a 2.5x multiplier, causi
 | PORTFOLIO | Position sizing manager |
 | EXECUTOR | Final micro-sizing executor ($0.20–$0.85 in the Circuit platform-prompt memory; the repo lanes use $0.20–$0.85 and the active v10 simulator uses 0.05 SOL under 7/12 — see ADR-001) |
 
-**Consensus bar:** Phase 2 frozen at 7/12 — a qualified majority on **one side** (not 7 active bots). The Phase 1 paper runner still uses `CONSENSUS_MIN=5`; see `docs/PAPER_PARAMS.md`. Market state and risk state flow through the Grok Bot router to all agents.
+**Consensus bar:** Phase 2 frozen at 7/12 — a qualified majority on **one side** (not 7 active bots). The `paper_run.py` runner now also requires `CONSENSUS_MIN=7`; see `docs/PAPER_PARAMS.md`. Market state and risk state flow through the Grok Bot router to all agents.
 
 ### Autonomous Grok run + gate bench
 
@@ -442,7 +442,7 @@ lyta-grokbot-multi/
 ├── ARCHITECTURE.md             # Platform split (Grok Bot server / OpenBot agents)
 ├── SECURITY.md                 # Reporting & secrets policy (paper-only)
 ├── CONTRIBUTING.md             # How to add rules / agents
-├── paper_run.py                # Continuous paper-trading runner (12-bot consensus; Phase 1 legacy, 5/12)
+├── paper_run.py                # Continuous paper-trading runner (12-bot consensus, 7/12, mark-to-market paper book)
 ├── paper_ledger.py             # Paper-only fill reconciliation + claim arithmetic
 ├── run_paper.py                # Memecoin paper runner (7/12), $6 capital, 0.20-0.85 sizes
 ├── papercore/router.py         # Memecoin lane dispatcher (paper-only, zero-burn)
@@ -648,12 +648,25 @@ the same alerts for the overall summary view.
 - Exit check first every 15min run (exits checked before any entry)
 - Stand-down messages name the active buy filters when nothing qualifies
 
+
+**Paper runner accounting (`paper_run.py`, since 2026-12-31):**
+- Starts each session at 100 USD of virtual funds with no trade history.
+- Opens a long paper position at the live DexScreener price when at least 7 of 12 agents vote buy and the 0.35 score gate passes.
+- Holds the position and marks it to later observed prices every tick. Equity is cash plus open positions at market, after estimated exit costs.
+- PnL scales with the position size (10% of equity by default). It is not a fixed percent of the whole balance.
+- Costs: 100 bps fee each way, 0.001 USD flat fee, plus slippage of 0.1% plus position size divided by pool liquidity, capped at 5%. Override with `LYTA_PAPER_FEE_BPS`, `LYTA_PAPER_SLIPPAGE_BASE`, and `LYTA_PAPER_SLIPPAGE_IMPACT`.
+- Exits: -10% stop, +20% take profit, 2% trailing stop after a 2% rise, and a 160-tick max hold, which is enforced.
+- At most 4 open positions, one per token, and a 12-tick cooldown after a token closes.
+- Synthetic fallback data never opens a trade. The dashboard shows trading paused.
+- `/api/state` adds open positions, cash, equity, realized and unrealized PnL, an equity series, closed trades with exit reasons, win rate, expectancy, and max drawdown.
+- These are paper results on observed prices. They are not evidence of profit.
+
 **Paper runner (Phase 1) parameters** — see `docs/PAPER_PARAMS.md` (weights, trend
-staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
+staleness, `CONSENSUS_MIN=7` since 2026-12-31, validation table for Ticks 1–358).
 
 ### Status
 
-- Phase 1: paper session complete (Ticks 1–358, final capital $13.67, win-rate 34.2%,
+- Phase 1 (synthetic data, model-priced PnL, not a live result): paper session complete (Ticks 1–358, final capital $13.67, win-rate 34.2%,
   expectancy −0.94, 202 trades). Paper pool $100, Telegram OFF, no wallet, no signing.
 - Phase 2: **activated only on the `pumpfun` trigger; paper-only until then.**
 
@@ -661,7 +674,7 @@ staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
 
 ## 📐 Parameter reference (paper)
 
-- `paper_run.py` — legacy 12-bot runner, `CONSENSUS_MIN = 5`, trend staleness, state writer
+- `paper_run.py` — 12-bot runner, `CONSENSUS_MIN = 7`, trend staleness, state writer
 - `run_paper.py`: memecoin runner; reads `lanes/memecoins/lane.json` (7/12, $6, $0.20-$0.85)
 - `papercore/router.py` — multi/single dispatcher: runs every lane independently or one `--focus` lane; paper-only enforced per lane, zero-burn
 - `lyta-grok-desk/trading_desk.py` — P&L metrics
