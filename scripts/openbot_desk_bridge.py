@@ -39,8 +39,12 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+SCRIPTS_DIR = Path(__file__).resolve().parent
+for path in (str(REPO_ROOT), str(SCRIPTS_DIR)):
+    if path not in sys.path:
+        sys.path.insert(0, path)
+
+import churn_guard  # noqa: E402  (repo-local module loaded from scripts/)
 
 import paper_book  # noqa: E402  (repo-local module loaded from REPO_ROOT)
 import paper_run  # noqa: E402
@@ -416,6 +420,46 @@ def _quotes_map(quotes: Any, market: dict[str, Any]) -> dict[str, dict]:
     return mapped
 
 
+def _positive_float(value: Any) -> float | None:
+    try:
+        price = float(value)
+    except (TypeError, ValueError):
+        return None
+    return price if price > 0 else None
+
+
+def _tick_prices(quotes: Any, market: dict[str, Any]) -> dict[str, float]:
+    """Every price this tick observed, keyed by token, for the churn history."""
+    prices: dict[str, float] = {}
+    if isinstance(quotes, list):
+        for quote in quotes:
+            if not isinstance(quote, dict):
+                continue
+            token = quote.get("token_address")
+            price = _positive_float(quote.get("price"))
+            if token and price is not None:
+                prices[str(token)] = price
+    token = market.get("token_address")
+    price = _positive_float(market.get("price"))
+    if token and price is not None:
+        prices[str(token)] = price
+    return prices
+
+
+def _round_trip_cost_fn(book: paper_book.PaperBook):
+    """Round-trip cost fraction for a size and liquidity, from the book config."""
+
+    def cost_fn(size: float, liquidity_usd: float) -> float:
+        return churn_guard.round_trip_cost(
+            book.cfg.fee_rate,
+            book.slippage(size, liquidity_usd),
+            book.cfg.flat_fee_usd,
+            size,
+        )
+
+    return cost_fn
+
+
 def _execute_open(
     book: paper_book.PaperBook,
     market: dict[str, Any],
@@ -424,6 +468,8 @@ def _execute_open(
     time_str: str,
     real_data: bool,
     opened: dict[str, Any],
+    guard: churn_guard.ChurnGuard | None = None,
+    now_ts: float = 0.0,
 ):
     """Open one paper position when the gate, data, and guards allow it."""
 
@@ -437,9 +483,35 @@ def _execute_open(
         if not real_data:
             return {"executed": False, "reason": "trading paused: synthetic data, no real price"}
         token = str(market.get("token_address") or market.get("symbol") or "")
+        symbol = str(market.get("symbol") or token)
         block = book.entry_block_reason(token, tick, real_data)
         if block:
+            # The book's tick cooldown is short; when the wall-clock churn
+            # cooldown is the thing blocking this token, report that instead.
+            if guard is not None and block.startswith("cooldown:"):
+                churn_block = guard.cooldown_reason(token, symbol, now_ts)
+                if churn_block is not None:
+                    return {
+                        "executed": False,
+                        "reason": churn_block,
+                        "churn_rule": "cooldown",
+                    }
             return {"executed": False, "reason": block}
+        if guard is not None:
+            size = book.equity * book.cfg.position_pct
+            decision = guard.evaluate(
+                market,
+                token,
+                liquidity_usd=float(market.get("dex_liquidity_usd") or 0.0),
+                size=size,
+                now=now_ts,
+            )
+            if not decision.allowed:
+                return {
+                    "executed": False,
+                    "reason": decision.reason,
+                    "churn_rule": decision.rule,
+                }
         position = book.open(
             token=token,
             symbol=str(market.get("symbol") or token),
@@ -495,6 +567,7 @@ def run_tick(
         counters.setdefault("tick_history", [])
         counters.setdefault("trades", [])
         counters.setdefault("alerts", [])
+        counters.setdefault("churn", {})
 
     tick = int(counters.get("tick", 0)) + 1
 
@@ -507,10 +580,29 @@ def run_tick(
     interval = float(payload.get("interval") or 5.0)
     real_data = str(market.get("data_source")) == "dexscreener"
 
+    guard = churn_guard.ChurnGuard(
+        config=churn_guard.ChurnConfig.from_env(),
+        state=counters.get("churn") or {},
+        cost_fn=_round_trip_cost_fn(book),
+    )
+    now_ts = now.timestamp()
+    # Record every price observed this tick so the entry gate can use the
+    # token's own recent range and restarts keep the history.
+    guard.record_prices(_tick_prices(quotes, market), now_ts)
+
     # Mark to the latest observed prices, then let the book exit on stops,
     # take profits, trailing stops, or the max-hold cap.
     book.mark(_quotes_map(quotes, market), tick)
+    # Snapshot liquidity before closing so the flat-MAX_HOLD cost check can
+    # use each position's own liquidity; check_exits pops the positions.
+    exit_liquidity = {pos.token: pos.liquidity_usd for pos in book.positions.values()}
     closed = book.check_exits(tick, now_str)
+    for trade in closed:
+        guard.record_exit(
+            trade,
+            now_ts,
+            liquidity_usd=exit_liquidity.get(str(trade.get("token") or "")),
+        )
 
     raw_votes = payload.get("votes") if isinstance(payload.get("votes"), dict) else {}
     votes = {bot: _normalise_vote(raw_votes.get(bot)) for bot in BOT_NAMES}
@@ -529,15 +621,37 @@ def run_tick(
     result = desk.run_tick(
         market,
         vote_fn=lambda _pair, _signals=signals: _signals,
-        execute_fn=_execute_open(book, market, votes, tick, now_str, real_data, opened),
+        execute_fn=_execute_open(
+            book,
+            market,
+            votes,
+            tick,
+            now_str,
+            real_data,
+            opened,
+            guard=guard,
+            now_ts=now_ts,
+        ),
     )
 
     position = opened.get("position")
+    if position is not None:
+        guard.record_entry(str(position.token), now_ts)
+    skip_reason = ""
+    trade_result = result.get("trade") or {}
+    churn_rule = trade_result.get("churn_rule") if result.get("executed") else None
+    category = churn_rule if churn_rule in ("hourly_cap", "cooldown", "entry_gate") else None
+    if category:
+        skip_reason = str(trade_result.get("reason") or "")
     buys = sum(1 for vote in votes.values() if vote == "buy")
     sells = sum(1 for vote in votes.values() if vote == "sell")
     passes = sum(1 for vote in votes.values() if vote == "pass")
 
-    if not real_data:
+    if category:
+        # A churn skip wins over closes in the same tick so last_decision
+        # always explains why no new position was opened.
+        last_decision = "Skipped: " + skip_reason
+    elif not real_data:
         last_decision = "Trading paused: synthetic data, no real price"
     elif closed:
         last_decision = "Closed " + ", ".join(
@@ -594,7 +708,23 @@ def run_tick(
             f"tick {tick}: opened {position.symbol} at {position.entry_price:.8g} "
             f"size {position.size_usd:.4f}"
         )
+    if category:
+        guard.skip_counts[category] += 1
+        guard.last_skip_reason = skip_reason
+        alert = f"tick {tick}: skipped {market.get('symbol')} ({skip_reason})"
+        print(alert, file=sys.stderr)
+        alerts.append(alert)
+        guard.skips.append(
+            {
+                "tick": tick,
+                "symbol": market.get("symbol"),
+                "reason": skip_reason,
+                "category": category,
+                "time": now_ts,
+            }
+        )
     counters["alerts"] = alerts[-ALERT_LIMIT:]
+    counters["churn"] = guard.state_dict()
 
     # Mirror new alerts into the legacy in-memory desk (paper-only, no orders).
     for alert in counters["alerts"][alert_mark:]:
@@ -661,6 +791,9 @@ def run_tick(
         "trades": list(reversed(book.closed[-STATE_TRADE_LIMIT:])),
         "stand_downs": counters["stand_downs"],
         "last_decision": last_decision,
+        "skip_counts": dict(guard.skip_counts),
+        "last_skip_reason": guard.last_skip_reason,
+        "churn_guard": guard.config.as_dict(),
         "interval": interval,
         "ticks": tick,
         "tick_history": counters["tick_history"][-10:],

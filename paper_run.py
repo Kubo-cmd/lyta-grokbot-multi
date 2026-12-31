@@ -471,6 +471,7 @@ def market_from_pair(pair: dict) -> dict | None:
     if not base.get("symbol") or not base.get("address"):
         return None
     h1 = _finite(changes.get("h1"))
+    m5 = _finite(changes.get("m5"))
     tx = (pair.get("txns") or {}).get("h1") or {}
     buys = _finite(tx.get("buys")) or 0.0
     sells = _finite(tx.get("sells")) or 0.0
@@ -494,6 +495,8 @@ def market_from_pair(pair: dict) -> dict | None:
         "dex_liquidity_usd": liq,
         "dex_volume_usd": vol,
         "change24h": change,
+        "change5m": m5,
+        "change1h": h1,
         "price": price,
         "volatility": 0.0,
         "trend": trend,

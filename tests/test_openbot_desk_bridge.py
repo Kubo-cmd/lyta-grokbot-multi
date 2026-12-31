@@ -29,8 +29,16 @@ BOT_NAMES = [
 TOKEN = "TestToken1111111111111111111111111111111111"
 
 
-def market(price: float = 0.00123, change: float = 12.5) -> dict:
-    """A DexScreener-shaped Solana market (the shape paper_run feeds)."""
+def market(
+    price: float = 0.00123,
+    change: float = 12.5,
+    change1h: float = 15.0,
+) -> dict:
+    """A DexScreener-shaped Solana market (the shape paper_run feeds).
+
+    change1h is the short-term move the churn entry gate needs; it is
+    additive to the existing fields and defaults to a qualifying move.
+    """
     return {
         "symbol": "TESTMEME",
         "token_address": TOKEN,
@@ -43,6 +51,7 @@ def market(price: float = 0.00123, change: float = 12.5) -> dict:
         "dex_liquidity_usd": 500_000,
         "dex_volume_usd": 900_000,
         "change24h": change,
+        "change1h": change1h,
         "price": price,
         "volatility": 0.0,
         "trend": "up" if change > 0 else "down",
@@ -156,7 +165,7 @@ def test_exit_executes_on_later_observed_price(tmp_path):
         state,
         book,
     )
-    dropped = market(0.0011, change=-18.0)
+    dropped = market(0.0011, change=-18.0, change1h=-18.0)
     third = run_tick(
         {
             "market": dropped,
