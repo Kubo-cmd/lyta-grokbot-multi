@@ -3,7 +3,7 @@
 [![CI](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml/badge.svg)](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Mode: paper-only](https://img.shields.io/badge/mode-paper--only-success)](#-what-this-is)
-[![Tests](https://img.shields.io/badge/tests-508%20passed-brightgreen)](RESULTS.md)
+[![Tests](https://img.shields.io/badge/tests-pytest-blue)](RESULTS.md)
 
 ---
 ## 📋 Contents
@@ -40,8 +40,8 @@ LYTA Trading Desk is a 12-agent memecoin paper trader for Solana and pump.fun to
 >
 > ```bash
 > .venv/bin/python -m pip install -r requirements-dev.txt
-> make tests-smoke            # 18 passed — fastest health check
-> make tests                  # 508 passed, 3 known failures remain from the base branch
+> make tests-smoke            # fastest health check
+> make tests                  # full test suite
 > make research-x20           # OK — 20 rows / 10 sources / 0 warnings
 > .venv/bin/python consensus_aggregator.py                         # gate demo: QUALIFIED BUY only on scan #3, rest stand down
 > ```
@@ -74,7 +74,7 @@ What was actually verified, and what it does **not** claim, is recorded in [`RES
 - **Exits:** +3% target gain, −35% stop loss, −30% trailing, a 12-tick stall, or a 200-tick time cap.
 - **Does not trade:** anything that fails either gate, shorts/leverage/perps/OTC, or real capital. No order is sent anywhere; no wallet, no signing.
 
-Run it with `python3 pumpfun_phase3_calibrated_run.py` — it prints the per-pair results and writes a verbose `ROUTE_C_*.log` with every voter, stand-down reason, and closed-trade P&L. Verify the contract with `python3 -m pytest tests/test_phase3_trade_spec.py -q` (14 checks: frozen constants, the 8-distinct-bot roster, the 13-candidate composition, the 5/13 qualification, the 2/5 win count, the micro-band sizing, exit triggers, the `MAX_TICKS` cap, the observation-only log declaration, roster-sized consent (`consent/8`), the absence of `bc_drop`, and the quality-screen rejects).
+Run it with `python3 pumpfun_phase3_calibrated_run.py` — it prints the per-pair results and writes a verbose `ROUTE_C_*.log` with every voter, stand-down reason, and closed-trade P&L. Verify the contract with `python3 -m pytest tests/test_phase3_trade_spec.py -q` (frozen constants, the 8-distinct-bot roster, the 13-candidate composition, the 5/13 qualification, the 2/5 win count, the micro-band sizing, exit triggers, the `MAX_TICKS` cap, the observation-only log declaration, roster-sized consent (`consent/8`), the absence of `bc_drop`, and the quality-screen rejects).
 
 ## 🚀 Quick start — how this repo is run (one canonical stack)
 
@@ -140,7 +140,7 @@ A small, pure-Python, paper-only helper for reconciling paper fills against a re
 - **Partial exits:** `partial_exit` separates sold basis, gross/net proceeds, gross profit, and remaining basis. It is claim arithmetic, not a fill.
 - **Claim counts/ratios:** `claim_counts` requires `wins + losses == trades` (and `checks - rejected == trades` when supplied); `claim_ratio` returns the multiple and percentage return.
 - **Fixtures:** Lumix OSTR (`$303.33 → $2,369.08` via `$124.13 × 18 − $44.46`) and OLEKSA Fireball (`$24`, 30% at `2.3×` → `$16.56` proceeds, `$9.36` gross profit, `$16.80` remaining basis).
-- **Tests:** `python3 -m pytest tests/test_paper_ledger.py -q` — 8 tests, including negative count/fill cases.
+- **Tests:** `python3 -m pytest tests/test_paper_ledger.py -q` — includes negative count/fill cases.
 
 ---
 
@@ -249,7 +249,7 @@ The gates above are also enforced deterministically before a tool call executes,
 
 ```bash
 printf '%s' '{"tool":"shell","args":{"command":"import solana"}}' | python3 guard/hook.py  # exit 2
-python3 -m pytest tests/test_guard.py tests/test_guard_wiring.py -q   # 26 checks
+python3 -m pytest tests/test_guard.py tests/test_guard_wiring.py -q
 make guard
 ```
 
@@ -257,7 +257,7 @@ make guard
 
 The dashboard gates the launch itself: `web_dashboard.py` builds the exact `python3 paper_run.py --minutes 60 --interval 10` command and passes it through `check_spawn()` (tool `subprocess`, `mode="enforce"`, so an unmatched command fails closed) before it reaches `subprocess.Popen`. A block prints the rule and exits 1 without starting the runner. Set `LYTA_GUARD_POLICY=/path/policy.json` to point the gate at a reviewable policy file (that is how `make guard` proves fail-closed behavior end to end); every decision is appended to `guard_audit.jsonl`.
 
-Test coverage: `tests/test_guard.py` (20 policy-engine checks) and `tests/test_guard_wiring.py` (6 wiring checks — real launch allowed, wallet-import/signing smuggled after the script path blocked, unmatched commands blocked, missing/broken policy fails closed). `make guard` runs both suites plus the hook exit codes plus a real dashboard launch against a blocking policy, which must exit 1 with the block message.
+Test coverage: `tests/test_guard.py` (policy-engine checks) and `tests/test_guard_wiring.py` (wiring checks — real launch allowed, wallet-import/signing smuggled after the script path blocked, unmatched commands blocked, missing/broken policy fails closed). `make guard` runs both suites plus the hook exit codes plus a real dashboard launch against a blocking policy, which must exit 1 with the block message.
 
 ### Trailing Exit Logic
 
@@ -412,7 +412,7 @@ lyta-grokbot-multi/
 ├── SECURITY.md                 # Reporting & secrets policy (paper-only)
 ├── CONTRIBUTING.md             # How to add rules / agents
 ├── paper_run.py                # Continuous paper-trading runner (12-bot consensus; Phase 1 legacy, 5/12)
-├── paper_ledger.py             # Paper-only fill reconciliation + claim arithmetic (8 tests)
+├── paper_ledger.py             # Paper-only fill reconciliation + claim arithmetic
 ├── run_paper.py                # Memecoin paper runner (7/12), $6 capital, 0.20-0.85 sizes
 ├── papercore/router.py         # Memecoin lane dispatcher (paper-only, zero-burn)
 ├── paper_desk_simulator.py     # Active 7/12, 0.05 SOL paper observer ($6 default; -18% stop trigger / 15% trailing; tightened gates 35%/50%)

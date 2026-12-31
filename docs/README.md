@@ -41,16 +41,16 @@ It is observation-only and paper-only; no trades, wallets, or signing.
 | Script | Purpose |
 |--------|---------|
 | [`test_paper_desk_simulator.py`](test_paper_desk_simulator.py) | Module resolution test |
-| [`../tests/test_research_x20.py`](../tests/test_research_x20.py) | x20 matrix/report validation tests (6) |
+| [`../tests/test_research_x20.py`](../tests/test_research_x20.py) | x20 matrix/report validation tests |
 | [`../tests/test_telemetry.py`](../tests/test_telemetry.py) | Causal-guard + eval-builder regression tests |
-| [`../tests/test_tightened_gates.py`](../tests/test_tightened_gates.py) | Tightened-lock tests (9) |
+| [`../tests/test_tightened_gates.py`](../tests/test_tightened_gates.py) | Tightened-lock tests |
 | [`../tools/telemetry.py`](../tools/telemetry.py) | Observation-only JSONL run/trace recorder |
 | [`../tools/make_eval_dataset.py`](../tools/make_eval_dataset.py) | Sliding-window paper eval dataset builder (causal guard) |
 | [`scripts/multi_version_runner.py`](scripts/multi_version_runner.py) | Multi-version comparison runner |
 | [`scripts/reward_tracker.py`](scripts/reward_tracker.py) | Agent performance reward tracker |
 
-> `make tests` runs the full suite (508 passed, 3 failed, 2 skipped).
-> `make tests-smoke` runs the 18-test simulator suite and is the green health check used by `make run-nice`.
+> `make tests` runs the full suite.
+> `make tests-smoke` runs the simulator suite and is the green health check used by `make run-nice`.
 
 ## 📦 Configuration
 

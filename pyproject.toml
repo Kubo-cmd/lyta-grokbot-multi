@@ -3,4 +3,7 @@
 # adapter module, so the count matches `make tests`.
 # Runtime code is standard-library only; see requirements-dev.txt.
 [tool.pytest.ini_options]
+markers = [
+    "integration: depends on solders and/or live network",
+]
 testpaths = ["tests", "test_paper_desk_simulator.py"]
