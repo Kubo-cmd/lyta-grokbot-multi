@@ -14,6 +14,7 @@ import argparse
 import ast
 import json
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -23,7 +24,10 @@ BAR = 7
 NEAR_BAR = 5
 CYCLE_RE = re.compile(r"^cycle_(\d+)$")
 DEFAULT_DRIVER = Path(
-    "/Users/test/.hermes/profiles/experimental/cache/scratch/lyta_run_batch.py"
+    os.environ.get(
+        "LYTA_CYCLE_DRIVER",
+        str(Path(__file__).resolve().parent / "lyta_run_batch.py"),
+    )
 )
 
 
@@ -262,6 +266,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", nargs="?", default="logs/cycle_log.jsonl")
     parser.add_argument("--driver", default=None)
+    parser.add_argument(
+        "--skip-driver",
+        action="store_true",
+        help="Skip the driver self-test and report that the driver check was skipped.",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
 
@@ -283,9 +292,11 @@ def main(argv=None):
     note_count = check_notes(rows, errors)
 
     driver_path = Path(args.driver) if args.driver else DEFAULT_DRIVER
-    if driver_path.exists():
+    if args.skip_driver:
+        print("DRIVER CHECK SKIPPED: --skip-driver was set; driver self-test was not run")
+    elif driver_path.exists():
         self_test_driver(driver_path, errors)
-    elif args.driver:
+    else:
         errors.append(f"driver not found: {driver_path}")
 
     stats = metrics(cycles)

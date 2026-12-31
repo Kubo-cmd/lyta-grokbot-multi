@@ -130,7 +130,7 @@ The pool deliberately includes rejects so the run exercises the stand-down path,
 ## 7. Reproduce and verify
 
 ```bash
-cd /Users/test/projects/lyta-grokbot-multi
+# Run the following commands from the repository root.
 python3 pumpfun_phase3_calibrated_run.py
 ```
 

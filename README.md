@@ -22,7 +22,7 @@
 
 ## 🎯 What This Is
 
-A **12-agent spot trading desk** on **OpenBot** (local, localhost:5173), with Grok Bot (cloud) as the control-plane router. The desk operates in **paper-only mode** — no real trades, no wallet import, no signing, no order execution.
+LYTA Trading Desk simulates spot trading with 12 agents on OpenBot, with Grok Bot as an optional control-plane router. It uses virtual funds and does not place real trades, import wallets, or sign transactions. Some runs use synthetic data or fall back to synthetic data when an input is missing. Its results do not show that a token is safe or that a strategy is profitable.
 
 ### 🧪 Model Optimization Lab (component, not the project)
 
@@ -31,7 +31,7 @@ Model-role mapping and an evaluation harness for the free OpenRouter models behi
 - `llm_optimization_config.json` — 12 role → model assignments plus fallback chain
 - `llm_model_optimization.py` — harness; **no completed run** (`llm_optimization_results.json` does not exist)
 
-Status: the harness fires live model calls, so it is not run by default in zero-burn mode. Until it gets a `--dry-run` mode scored against local fixtures, treat the role map as a proposal, not a measurement.
+Status: the harness fires live model calls, so it is not run by default in zero-burn mode. `--dry-run` scores local fixtures with zero model calls. Treat the role map as a proposal until a measured run is recorded.
 
 ## ✅ Start here — verify it yourself in 5 minutes (paper-only)
 

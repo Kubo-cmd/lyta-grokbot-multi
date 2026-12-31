@@ -12,7 +12,7 @@ YOUR ENVIRONMENT (Grok Bot 12-agent desk):
 • 12 bots: SCOUT, FILTER, ANALYST, DEV_WATCH, CONVICTION, MOMENTUM,
   SCALPER, CONTRARIAN, TREND, RESEARCHER, PORTFOLIO, EXECUTOR
 • Shared memory: last-hour record per agent (reuse for this hour only)
-• Does NOT read /Users/test/projects paths (different machine)
+• Does NOT read machine-specific absolute project paths (different machine)
 
 ══════════════════════════════════════════════════════════════════════
 YOUR TEAM — 12-GRAPH AGENT PIPELINE

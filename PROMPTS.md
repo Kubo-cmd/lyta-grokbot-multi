@@ -190,11 +190,11 @@ Note: today's live pairs rarely reach 8/8 consent, so live runs stand down.
 
 ```bash
 # single paper step
-cd /Users/test/projects/lyta-grokbot-multi/lyta-grok-desk
+cd lyta-grok-desk  # run from the repository root
 python3 trading_desk_cli.py --once
 
 # full paper loop (20 cycles, local 12 agents)
-cd /Users/test/projects/lyta-grokbot-multi/lyta-grok-desk
+cd lyta-grok-desk  # run from the repository root
 python3 pumpfun_desk_simulator.py
 ```
 
@@ -205,7 +205,7 @@ python3 pumpfun_desk_simulator.py
 ### (B) Grok-Bot — cloud committee + OpenBot execution (best long-term)
 
 ```bash
-cd /Users/test/projects/lyta-grokbot-multi
+# Run the following commands from the repository root.
 python3 grokbot_multi.py            # paper-only Grok-Bot committee, exit 0
 ```
 

@@ -1,7 +1,7 @@
 # PAPER COMPARE — Adapter Extension vs Route B (pump.fun Phase 2)
 
 **Status: observation only · zero trades · zero burn** (paper freeze applies)
-**Date:** 2026-11-15 · **Workspace:** `/Users/test/projects/lyta-grokbot-multi` (private remote `origin`)
+**Date:** 2026-11-15 · **Workspace:** `<repository-root>` (private remote `origin`)
 
 ---
 

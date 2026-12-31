@@ -71,17 +71,18 @@ def _now() -> str:
     return datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
-def _load_state() -> dict:
-    if os.path.exists(_STATE_FILE):
+def _load_state(state_path: str | None = None) -> dict:
+    path = state_path or _STATE_FILE
+    if os.path.exists(path):
         try:
-            with open(_STATE_FILE, encoding="utf-8") as fh:
+            with open(path, encoding="utf-8") as fh:
                 data = json.load(fh)
             # seen_ids arrives as a list; materialise for O(1) membership
             if "seen_ids" in data:
                 data["seen_ids"] = set(data["seen_ids"])
             return data
-        except (json.JSONDecodeError, OSError):
-            pass
+        except (json.JSONDecodeError, OSError) as exc:
+            raise RuntimeError(f"Cannot read pipeline state: {type(exc).__name__}") from exc
     return {"rounds": [], "watchlist": [], "seen_ids": set()}
 
 
@@ -153,7 +154,7 @@ class CandidatePipeline:
 
     def __init__(self, state_path: str | None = None):
         self.state_path = state_path or _STATE_FILE
-        self.state = _load_state()
+        self.state = _load_state(self.state_path)
         self.round_num = len(self.state.get("rounds", []))
         self._ensure_seen_index()
         self._init_desk()

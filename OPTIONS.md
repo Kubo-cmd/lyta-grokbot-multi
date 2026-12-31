@@ -53,7 +53,7 @@ python3 pumpfun_desk_simulator.py            # full paper loop
 **How it runs:**
 
 ```bash
-cd /Users/test/projects/lyta-grokbot-multi
+# Run the following commands from the repository root.
 python3 grokbot_multi.py                     # 18 steps, paper-only, exit 0
 ```
 

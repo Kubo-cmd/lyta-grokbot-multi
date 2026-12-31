@@ -6,7 +6,7 @@
 > v9 figures are superseded; read them as version history, not current settings.
 
 **Generated:** 2026-11-05
-**Workspace:** /Users/test/projects/lyta-grokbot-multi
+**Workspace:** <repository-root>
 **Status:** ✅ OPERATIONAL — All versions verified
 
 ---

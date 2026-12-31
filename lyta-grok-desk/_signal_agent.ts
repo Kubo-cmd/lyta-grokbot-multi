@@ -11,6 +11,7 @@ export const run: RunFunction = async (agent: any) => {
   await agent.log(`=== 📡 LYTA GROKBOT SIGNAL — scanning for opportunities ===`);
 
   const signals: { type: string; name: string; confidence: number; detail: string }[] = [];
+  let scanIncomplete = false;
 
   // 1. New market signals (paper-only first)
   try {
@@ -29,7 +30,10 @@ export const run: RunFunction = async (agent: any) => {
         }
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    scanIncomplete = true;
+    await agent.log("[SIGNAL] INCOMPLETE: market signal scan failed.");
+  }
 
   // 2. Social lookup (trending on GMGN/dexscreener)
   try {
@@ -43,10 +47,17 @@ export const run: RunFunction = async (agent: any) => {
         });
       }
     }
-  } catch (_) {}
+  } catch (_) {
+    scanIncomplete = true;
+    await agent.log("[SIGNAL] INCOMPLETE: social scan failed.");
+  }
 
   if (signals.length === 0) {
-    await agent.log(`[SIGNAL] No actionable opportunities found in this window.`);
+    if (scanIncomplete) {
+      await agent.log("[SIGNAL] INCOMPLETE: scan did not finish; no opportunity result.");
+    } else {
+      await agent.log(`[SIGNAL] No actionable opportunities found in this window.`);
+    }
     return;
   }
 
@@ -62,6 +73,8 @@ export const run: RunFunction = async (agent: any) => {
         payload: { type: s.type, name: s.name, confidence: s.confidence, source: "signal" },
       });
       await agent.log(`      → routed to desk (notification id: ${notif?.id ?? "pending"})`);
-    } catch (_) {}
+    } catch (_) {
+      await agent.log("[SIGNAL] INCOMPLETE: failed to route opportunity notification.");
+    }
   }
 };

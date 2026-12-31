@@ -13,6 +13,7 @@ from typing import Any, Literal, Optional
 
 # ─── Constants ───────────────────────────────────────────────────────────────
 
+REPO_ROOT = Path(__file__).resolve().parent
 CURRENT_LYTA_VERSION = "v3.7"
 SIGIL_TEMPLATE = "LYTA-{version}-{action_hash}-{council_vote_hash}"
 RELIC_TEMPLATE = "{sigil_template}-{timestamp}.relic"
@@ -45,6 +46,62 @@ Relic = dict[str, Any]
 
 # ─── Step 1: Logic Gate (Device Resource Check) ─────────────────────────────
 
+def _hermes_home() -> Path | None:
+    value = os.environ.get("HERMES_HOME")
+    return Path(value).expanduser() if value else None
+
+
+def _skills_dir() -> Path:
+    hermes_home = _hermes_home()
+    if hermes_home is not None:
+        return hermes_home / "skills"
+    return REPO_ROOT / "skills"
+
+
+def _env_file() -> Path:
+    hermes_home = _hermes_home()
+    if hermes_home is not None:
+        return hermes_home / ".env"
+    return REPO_ROOT / ".env"
+
+
+def _read_ram_gb() -> tuple[float, float]:
+    """Return (available_gb, total_gb). Raises if neither vm_stat nor /proc/meminfo works."""
+    try:
+        result = subprocess.run(["vm_stat"], capture_output=True, text=True, check=True)
+        lines = result.stdout.splitlines()
+        free_pages = 0
+        found_free = False
+        for line in lines:
+            if "free:" in line.lower():
+                parts = line.split()
+                if len(parts) > 2:
+                    free_pages = int(parts[2].replace(".", ""))
+                    found_free = True
+        if not found_free:
+            raise RuntimeError("vm_stat output did not include a free-page count")
+        available_ram_gb = round((free_pages * 16384) / (1024 ** 3), 2)
+        ram_total_gb = round(available_ram_gb + available_ram_gb, 2)
+        return available_ram_gb, ram_total_gb
+    except (FileNotFoundError, subprocess.CalledProcessError, RuntimeError, ValueError):
+        meminfo = Path("/proc/meminfo")
+        if not meminfo.is_file():
+            raise
+        values = {}
+        for line in meminfo.read_text().splitlines():
+            if ":" not in line:
+                continue
+            key, raw = line.split(":", 1)
+            parts = raw.split()
+            if parts:
+                values[key] = int(parts[0])
+        if "MemTotal" not in values:
+            raise RuntimeError("/proc/meminfo did not include MemTotal") from None
+        total_kb = values["MemTotal"]
+        available_kb = values.get("MemAvailable", values.get("MemFree", 0))
+        return round(available_kb / (1024 ** 2), 2), round(total_kb / (1024 ** 2), 2)
+
+
 def check_device_resources() -> dict[str, Any]:
     """Logic gate: check live system resources against quantified constraints."""
     details = {}
@@ -52,20 +109,7 @@ def check_device_resources() -> dict[str, Any]:
 
     # Memory check
     try:
-        result = subprocess.run(["vm_stat"], capture_output=True, text=True)
-        lines = result.stdout.splitlines()
-        free_pages = 0
-        for line in lines:
-            if "free:" in line.lower():
-                parts = line.split()
-                if len(parts) > 2:
-                    try:
-                        free_pages = int(parts[2].replace(".", ""))
-                    except ValueError:
-                        pass
-        free_gb = (free_pages * 16384) / (1024 ** 3)
-        available_ram_gb = round(free_gb, 2)
-        ram_total_gb = round((free_pages * 16384) / (1024 ** 3) + available_ram_gb, 2)
+        available_ram_gb, ram_total_gb = _read_ram_gb()
         details["ram_available_gb"] = available_ram_gb
         details["ram_total_gb"] = ram_total_gb
         ram_min = 8.0
@@ -80,8 +124,9 @@ def check_device_resources() -> dict[str, Any]:
 
     # Disk space check
     try:
-        result = subprocess.run(["df", "-k"], capture_output=True, text=True)
+        result = subprocess.run(["df", "-k"], capture_output=True, text=True, check=True)
         lines = result.stdout.splitlines()
+        parsed = False
         if len(lines) > 1:
             parts = lines[1].split()
             if len(parts) >= 4:
@@ -89,28 +134,38 @@ def check_device_resources() -> dict[str, Any]:
                 available_gib = available_blocks / (1024 * 1024)
                 details["disk_available_gib"] = round(available_gib, 2)
                 disk_min = 20.0
+                parsed = True
                 if available_gib >= disk_min:
                     details["disk_check"] = "PASS"
                 else:
                     details["disk_check"] = "FAIL"
                     remediation_parts.append(f"Available disk: {available_gib:.2f} GiB < minimum {disk_min} GiB")
+        if not parsed:
+            details["disk_check"] = "ERROR: disk information unavailable"
+            remediation_parts.append("Could not determine disk space")
     except Exception as e:
         details["disk_check"] = f"ERROR: {e}"
         remediation_parts.append(f"Could not determine disk space: {e}")
 
     # Skill count check
     try:
-        skills_dir = "/Users/test/.hermes/profiles/experimental/skills"
-        if os.path.isdir(skills_dir):
+        skills_dir = _skills_dir()
+        if skills_dir.is_dir():
             skill_categories = [
-                d for d in os.listdir(skills_dir) if os.path.isdir(os.path.join(skills_dir, d))
+                d for d in os.listdir(skills_dir) if (skills_dir / d).is_dir()
             ]
             active_skill_count = sum(
                 1
                 for cat in skill_categories
-                for f in os.listdir(os.path.join(skills_dir, cat))
+                for f in os.listdir(skills_dir / cat)
                 if f.endswith("SKILL.md") and not f.startswith(".")
             )
+            if _hermes_home() is None:
+                active_skill_count += sum(
+                    1
+                    for f in os.listdir(skills_dir)
+                    if f.endswith(".md") and not f.startswith(".") and (skills_dir / f).is_file()
+                )
             details["active_skill_count"] = active_skill_count
             skill_max = 99
             if active_skill_count <= skill_max:
@@ -119,30 +174,39 @@ def check_device_resources() -> dict[str, Any]:
                 details["skill_check"] = "FAIL"
                 remediation_parts.append(f"Active skill count: {active_skill_count} > maximum {skill_max}")
         else:
-            details["skill_check"] = "SKIPPED (skills dir not found)"
+            details["skill_check"] = "INCOMPLETE (skills dir not found)"
+            remediation_parts.append("Skill check incomplete: skills directory not found")
     except Exception as e:
         details["skill_check"] = f"ERROR: {e}"
         remediation_parts.append(f"Could not count skills: {e}")
 
     # Model provider key check
+    env_keys = ("GROK_BOT_TOKEN", "OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")
+    env_key_present = any(os.environ.get(k) for k in env_keys)
     try:
-        env_path = "/Users/test/.hermes/profiles/experimental/.env"
-        if os.path.exists(env_path):
-            with open(env_path) as f:
-                env_content = f.read()
+        env_path = _env_file()
+        if env_path.is_file():
+            env_content = env_path.read_text()
             external_key_indicators = ["openrouter", "anthropic", "openai", "api_key"]
             key_found = any(indicator.lower() in env_content.lower() for indicator in external_key_indicators)
             details["model_key_check"] = "ABSENT (key-free operation)" if not key_found else "PRESENT (external keys detected)"
             details["model_check"] = "PASS (key-free)" if not key_found else "REVIEW (external keys may allow live execution)"
+            if key_found:
+                remediation_parts.append("External model keys were found in the env file")
         else:
-            details["model_check"] = "PASS (no env file = key-free assumed)"
+            details["model_check"] = "UNKNOWN (no env file checked)"
+            remediation_parts.append("Credential check incomplete: env file not found")
     except Exception as e:
         details["model_check"] = f"ERROR: {e}"
         remediation_parts.append(f"Could not check model keys: {e}")
 
+    if env_key_present:
+        details["model_check"] = "REVIEW (external keys present in environment)"
+        remediation_parts.append("Model credentials are present in the process environment")
+
     details["sigil_constraint"] = "ENFORCED (next step: valid sigil required)"
 
-    fail_reasons = [k for k, v in details.items() if v in ("FAIL", "ERROR") or (isinstance(v, str) and v.startswith("FAIL"))]
+    fail_reasons = [k for k, v in details.items() if v in ("FAIL", "ERROR") or (isinstance(v, str) and (v.startswith("FAIL") or v.startswith("ERROR") or v.startswith("UNKNOWN") or v.startswith("INCOMPLETE")))]
 
     if remediation_parts:
         outcome = "REVIEW"
@@ -256,6 +320,15 @@ def autogen_orchestrate(council_result):
 
 # ─── Step 6: Relic/Sigil Generation ────────────────────────────────────────
 
+def _relics_dir(profile_name: str, relic_root=None) -> Path:
+    if relic_root is not None:
+        return Path(relic_root) / RELICS_DIR_NAME
+    hermes_home = _hermes_home()
+    if hermes_home is not None:
+        return hermes_home / "profiles" / profile_name / RELICS_DIR_NAME
+    return REPO_ROOT / "scratch" / "relics" / profile_name
+
+
 def generate_sigil_and_relic(action_type, action_hash, council_result, orchestrates_result, profile_name="experimental", relic_root=None) -> dict[str, Any]:
     """Generate versioned sigil and relic for audit/rollback provenance."""
     version_tag = CURRENT_LYTA_VERSION
@@ -271,10 +344,7 @@ def generate_sigil_and_relic(action_type, action_hash, council_result, orchestra
     timestamp = datetime.utcnow().isoformat()
     sigil_for_template = sigil["sigil"] if council_result["sigil_eligible"] else f"DENY-{version_tag}"
     relic_id = RELIC_TEMPLATE.format(sigil_template=sigil_for_template, timestamp=timestamp.replace(":", "-").replace(".", "-"))
-    if relic_root is not None:
-        relics_dir = relic_root / RELICS_DIR_NAME
-    else:
-        relics_dir = Path.home() / ".hermes" / "profiles" / profile_name / RELICS_DIR_NAME
+    relics_dir = _relics_dir(profile_name, relic_root)
     relics_dir.mkdir(parents=True, exist_ok=True)
     relic_path = relics_dir / relic_id
     relic = {"relic_id": relic_id, "relic_path": str(relic_path), "action_type": action_type, "action_hash": action_hash, "version": version_tag, "sigil": sigil["sigil"], "council_vote_hash": council_vote_hash, "votes": votes, "vote_outcome": council_result["status"], "timestamp": timestamp, "sigil_eligible": council_result["sigil_eligible"], "profile": profile_name, "enables": ["rollback", "audit_provenance", "verification_gate_on_replay"] if sigil["status"] == "SIGIL_GENERATED" else ["blocks_reexecution"]}
@@ -285,7 +355,13 @@ def generate_sigil_and_relic(action_type, action_hash, council_result, orchestra
     except Exception as e:
         relic["written_to_disk"] = False
         relic["write_error"] = str(e)
-    return {"sigil": sigil, "relic": relic, "generation_status": "SIGIL_AND_RELIC_GENERATED" if council_result["sigil_eligible"] else "DENY_SIGIL_ONLY (action stands down)"}
+    if not relic.get("written_to_disk"):
+        generation_status = "RELIC_WRITE_FAILED"
+    elif council_result["sigil_eligible"]:
+        generation_status = "SIGIL_AND_RELIC_GENERATED"
+    else:
+        generation_status = "DENY_SIGIL_ONLY (action stands down)"
+    return {"sigil": sigil, "relic": relic, "generation_status": generation_status}
 
 
 # ─── Step 7: Verify ────────────────────────────────────────────────────────
@@ -335,7 +411,7 @@ class GovernanceEnforcer:
         self.profile_name = profile_name
         self.relic_root = relic_root
         self.device_check = device_check
-        self.relics_dir = Path.home() / ".hermes" / "profiles" / profile_name / "relics"
+        self.relics_dir = _relics_dir(profile_name, relic_root)
         self.relics_dir.mkdir(parents=True, exist_ok=True)
 
     def run_verification_chain(self, action_type, action_description, action_context, voter_prompts=None):

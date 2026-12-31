@@ -1,5 +1,5 @@
 {
-  "script": "/Users/test/projects/lyta-grokbot-multi/grokbot_multi.py",
+  "script": "grokbot_multi.py",
   "steps": 80,
   "seeds": [
     0,

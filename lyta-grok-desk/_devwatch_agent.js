@@ -12,11 +12,13 @@ export const run = async (agent) => {
         await agent.log("[DEV_WATCH] Stand-down active — no further action on this cycle.");
         return;
     }
+    let walletDataAvailable = false;
     const reasons = [];
     try {
         // DEV_WATCH: on-chain wallet tracking (Hrundel75 rule set)
         const wallets = await agent.papertrade?.wallet?.track?.({ scope: "spot" });
         if (wallets && Array.isArray(wallets)) {
+            walletDataAvailable = true;
             for (const w of wallets) {
                 // Rule 1: Dev holds >5% → NO BUY
                 if (w.holderPct > 0.05 || w.bundlePct > 0.20) {
@@ -41,6 +43,12 @@ export const run = async (agent) => {
     }
     catch (e) {
         await agent.log(`[DEV_WATCH] On-chain scan skipped (no wallet tracker: ${String(e)} | ${String(e?.message ?? '')})`);
+        return;
     }
-    await agent.log("[DEV_WATCH] On-chain scan complete — clean. No action needed.");
+    if (walletDataAvailable) {
+        await agent.log("[DEV_WATCH] No configured wallet rule matched. This does not establish token safety.");
+    }
+    else {
+        await agent.log("[DEV_WATCH] INCOMPLETE: wallet data unavailable; no wallet check performed.");
+    }
 };

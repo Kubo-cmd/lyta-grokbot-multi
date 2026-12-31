@@ -7,6 +7,7 @@
 export const run = async (agent) => {
     await agent.log(`=== 📡 LYTA GROKBOT SIGNAL — scanning for opportunities ===`);
     const signals = [];
+    let scanIncomplete = false;
     // 1. New market signals (paper-only first)
     try {
         // placeholder — paper-only signals from paper terminal
@@ -27,7 +28,10 @@ export const run = async (agent) => {
             }
         }
     }
-    catch (_) { }
+    catch (_) {
+        scanIncomplete = true;
+        await agent.log("[SIGNAL] INCOMPLETE: launch scan failed.");
+    }
     // 2. Trending / momentum scanner (Paper Papertrade)
     try {
         const markets = await agent.papertrade?.markets?.list?.();
@@ -44,7 +48,10 @@ export const run = async (agent) => {
             }
         }
     }
-    catch (_) { }
+    catch (_) {
+        scanIncomplete = true;
+        await agent.log("[SIGNAL] INCOMPLETE: market signal scan failed.");
+    }
     // 3. Social lookup (trending on GMGN/dexscreener)
     try {
         const trending = await agent.social?.getTrending?.();
@@ -58,9 +65,17 @@ export const run = async (agent) => {
             }
         }
     }
-    catch (_) { }
+    catch (_) {
+        scanIncomplete = true;
+        await agent.log("[SIGNAL] INCOMPLETE: social scan failed.");
+    }
     if (signals.length === 0) {
-        await agent.log(`[SIGNAL] No actionable opportunities found in this window.`);
+        if (scanIncomplete) {
+            await agent.log("[SIGNAL] INCOMPLETE: scan did not finish; no opportunity result.");
+        }
+        else {
+            await agent.log(`[SIGNAL] No actionable opportunities found in this window.`);
+        }
         return;
     }
     await agent.log(`[SIGNALS FOUND] ${signals.length} live signal(s) — distributing to desk agents.`);
@@ -74,6 +89,8 @@ export const run = async (agent) => {
             });
             await agent.log(`      → routed to desk (notification id: ${notif?.id ?? "pending"})`);
         }
-        catch (_) { }
+        catch (_) {
+            await agent.log("[SIGNAL] INCOMPLETE: failed to route opportunity notification.");
+        }
     }
 };
