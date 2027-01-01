@@ -16,7 +16,7 @@ check:
 check-repo:
 	@$(PYTHON) -m ruff check .
 	cd lyta-grok-desk && bunx tsc --noEmit
-	cd lyta-grok-desk && bun test consensus.test.ts venue_standdown.test.ts
+	cd lyta-grok-desk && bun test consensus.test.ts venue_standdown.test.ts vote_rules.test.ts
 	$(PYTHON) -m pytest tests/test_guard.py tests/test_guard_wiring.py -q
 
 desk-build:

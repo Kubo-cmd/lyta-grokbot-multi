@@ -37,6 +37,20 @@ interface MarketState {
   liq: number;
   rugScore: number;
   synthetic?: boolean;
+  change5m?: number | null;
+  change1h?: number | null;
+  change6h?: number | null;
+  buysM5?: number | null;
+  sellsM5?: number | null;
+  buysH1?: number | null;
+  sellsH1?: number | null;
+  buysH6?: number | null;
+  sellsH6?: number | null;
+  volumeH1?: number | null;
+  pairCreatedAt?: number | null;
+  dexLiquidityUsd?: number | null;
+  dexVolumeUsd?: number | null;
+  nowMs?: number;
 }
 
 const PROFILES = new Map(profiles.map((profile) => [profile.id, profile]));
@@ -124,7 +138,14 @@ async function fetchLive(): Promise<LiveFeed | null> {
   return null;
 }
 
-function toMarketState(market: Record<string, unknown>): MarketState {
+function optionalNumber(source: Record<string, unknown>, key: string): number | null {
+  const raw = source[key];
+  if (raw === undefined || raw === null) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+export function toMarketState(market: Record<string, unknown>): MarketState {
   const dexLiquidity = Number(market.dex_liquidity_usd ?? 0);
   const dexVolume = Number(market.dex_volume_usd ?? 0);
   const liquidity = Number(market.liquidity ?? 0);
@@ -137,6 +158,20 @@ function toMarketState(market: Record<string, unknown>): MarketState {
     liq: dexLiquidity > 0 ? dexLiquidity : liquidity * 150_000,
     rugScore: Number(market.rug_risk ?? 0.5),
     synthetic: market.data_source !== "dexscreener",
+    change5m: optionalNumber(market, "change5m"),
+    change1h: optionalNumber(market, "change1h"),
+    change6h: optionalNumber(market, "change6h"),
+    buysM5: optionalNumber(market, "buys_m5"),
+    sellsM5: optionalNumber(market, "sells_m5"),
+    buysH1: optionalNumber(market, "buys_h1"),
+    sellsH1: optionalNumber(market, "sells_h1"),
+    buysH6: optionalNumber(market, "buys_h6"),
+    sellsH6: optionalNumber(market, "sells_h6"),
+    volumeH1: optionalNumber(market, "volume_h1_usd"),
+    pairCreatedAt: optionalNumber(market, "pair_created_at"),
+    dexLiquidityUsd: optionalNumber(market, "dex_liquidity_usd"),
+    dexVolumeUsd: optionalNumber(market, "dex_volume_usd"),
+    nowMs: Date.now(),
   };
 }
 

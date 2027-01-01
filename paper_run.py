@@ -452,6 +452,18 @@ def _finite(value) -> float | None:
     return number if math.isfinite(number) else None
 
 
+def _txn_counts(txns: dict, window: str) -> tuple[float | None, float | None]:
+    """Buys and sells for one DexScreener txn window, or (None, None) if absent."""
+    counts = (txns or {}).get(window)
+    if not isinstance(counts, dict):
+        return None, None
+    buys = _finite(counts.get("buys"))
+    sells = _finite(counts.get("sells"))
+    if buys is None and sells is None:
+        return None, None
+    return buys, sells
+
+
 def market_from_pair(pair: dict) -> dict | None:
     """Normalize a Solana pair for the existing agents.
 
@@ -472,10 +484,16 @@ def market_from_pair(pair: dict) -> dict | None:
         return None
     h1 = _finite(changes.get("h1"))
     m5 = _finite(changes.get("m5"))
-    tx = (pair.get("txns") or {}).get("h1") or {}
-    buys = _finite(tx.get("buys")) or 0.0
-    sells = _finite(tx.get("sells")) or 0.0
-    buy_ratio = buys / (buys + sells) if buys + sells > 0 else 0.5
+    h6 = _finite(changes.get("h6"))
+    txns = pair.get("txns") or {}
+    buys, sells = _txn_counts(txns, "h1")
+    buys_m5, sells_m5 = _txn_counts(txns, "m5")
+    buys_h6, sells_h6 = _txn_counts(txns, "h6")
+    volume_h1 = _finite((pair.get("volume") or {}).get("h1"))
+    pair_created_at = _finite(pair.get("pairCreatedAt"))
+    buys_for_ratio = buys or 0.0
+    sells_for_ratio = sells or 0.0
+    buy_ratio = buys_for_ratio / (buys_for_ratio + sells_for_ratio) if buys_for_ratio + sells_for_ratio > 0 else 0.5
     liquidity = min(1.0, liq / 150_000.0)
     short = h1 if h1 is not None else change
     trend = "up" if short > 0 else "down" if short < 0 else "sideways"
@@ -497,6 +515,15 @@ def market_from_pair(pair: dict) -> dict | None:
         "change24h": change,
         "change5m": m5,
         "change1h": h1,
+        "change6h": h6,
+        "buys_m5": buys_m5,
+        "sells_m5": sells_m5,
+        "buys_h1": buys,
+        "sells_h1": sells,
+        "buys_h6": buys_h6,
+        "sells_h6": sells_h6,
+        "volume_h1_usd": volume_h1,
+        "pair_created_at": pair_created_at,
         "price": price,
         "volatility": 0.0,
         "trend": trend,

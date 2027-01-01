@@ -20,7 +20,7 @@ interface BotProfile {
   bias: (market: MarketState) => boolean;
 }
 
-interface MarketState {
+export interface MarketState {
   asset: string;
   price: number;
   change24h: number;
@@ -28,9 +28,23 @@ interface MarketState {
   liq: number;
   rugScore: number;
   synthetic?: boolean;
+  change5m?: number | null;
+  change1h?: number | null;
+  change6h?: number | null;
+  buysM5?: number | null;
+  sellsM5?: number | null;
+  buysH1?: number | null;
+  sellsH1?: number | null;
+  buysH6?: number | null;
+  sellsH6?: number | null;
+  volumeH1?: number | null;
+  pairCreatedAt?: number | null;
+  dexLiquidityUsd?: number | null;
+  dexVolumeUsd?: number | null;
+  nowMs?: number | null;
 }
 
-const BOTS: BotProfile[] = [
+export const BOTS: BotProfile[] = [
   { name: "SCOUT", conviction: 0.75, hardStop: -0.07, positionMult: 1.15, bias: (m) => Math.abs(m.change24h) > 3 && m.liq > 1500 && m.rugScore < 0.55 },
   { name: "FILTER", conviction: 0.65, hardStop: -0.04, positionMult: 0.75, bias: (m) => Math.abs(m.change24h) > 1.5 && m.volume > 80000 },
   { name: "ANALYST", conviction: 0.60, hardStop: -0.06, positionMult: 0.90, bias: (m) => m.rugScore < 0.4 && m.liq > 1500 },
@@ -45,6 +59,220 @@ const BOTS: BotProfile[] = [
   { name: "EXECUTOR", conviction: 0.72, hardStop: -0.04, positionMult: 0.85, bias: (m) => m.liq > 1800 && m.rugScore < 0.22 && Math.abs(m.change24h) > 1 },
 ];
 
+// The 7 agents moved to the independent v2 rules (LYTA_VOTE_RULES=v2, default).
+// The other 5 keep their original trend/liquidity logic in both rule sets.
+const NEW_RULE_BOTS: ReadonlySet<BotName> = new Set<BotName>([
+  "SCOUT",
+  "FILTER",
+  "ANALYST",
+  "CONVICTION",
+  "SCALPER",
+  "CONTRARIAN",
+  "PORTFOLIO",
+]);
+
+interface VoteThresholds {
+  scoutMinAgeHours: number;
+  scoutMinLiquidity: number;
+  filterMinTurnover: number;
+  filterMaxTurnover: number;
+  filterMinLiquidity: number;
+  analystMinBuyShare: number;
+  analystMaxRug: number;
+  analystMinTxns: number;
+  convictionMinLiquidity: number;
+  scalperMoveMultiple: number;
+  scalperRoundTripCostPct: number;
+  scalperMinM5: number;
+  contrarianMinDropH1: number;
+  contrarianMinM5: number;
+  contrarianMinM5BuyShare: number;
+  contrarianMinM5Txns: number;
+  portfolioMinH6: number;
+  portfolioMaxH24: number;
+  portfolioMaxM5: number;
+}
+
+const DEFAULT_VOTE_THRESHOLDS: VoteThresholds = {
+  scoutMinAgeHours: 24,
+  scoutMinLiquidity: 20_000,
+  filterMinTurnover: 1.5,
+  filterMaxTurnover: 15,
+  filterMinLiquidity: 10_000,
+  analystMinBuyShare: 0.55,
+  analystMaxRug: 0.6,
+  analystMinTxns: 20,
+  convictionMinLiquidity: 100_000,
+  scalperMoveMultiple: 1.5,
+  scalperRoundTripCostPct: 2.5,
+  scalperMinM5: 0.3,
+  contrarianMinDropH1: 3,
+  contrarianMinM5: 0,
+  contrarianMinM5BuyShare: 0.5,
+  contrarianMinM5Txns: 3,
+  portfolioMinH6: 0,
+  portfolioMaxH24: 60,
+  portfolioMaxM5: 3,
+};
+
+function envNumber(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined) return fallback;
+  const trimmed = raw.trim();
+  if (trimmed === "") return fallback;
+  const value = Number(trimmed);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function voteThresholds(): VoteThresholds {
+  return {
+    scoutMinAgeHours: envNumber("LYTA_VOTE_SCOUT_MIN_AGE_H", DEFAULT_VOTE_THRESHOLDS.scoutMinAgeHours),
+    scoutMinLiquidity: envNumber("LYTA_VOTE_SCOUT_MIN_LIQ", DEFAULT_VOTE_THRESHOLDS.scoutMinLiquidity),
+    filterMinTurnover: envNumber("LYTA_VOTE_FILTER_MIN_VOL_LIQ", DEFAULT_VOTE_THRESHOLDS.filterMinTurnover),
+    filterMaxTurnover: envNumber("LYTA_VOTE_FILTER_MAX_VOL_LIQ", DEFAULT_VOTE_THRESHOLDS.filterMaxTurnover),
+    filterMinLiquidity: envNumber("LYTA_VOTE_FILTER_MIN_LIQ", DEFAULT_VOTE_THRESHOLDS.filterMinLiquidity),
+    analystMinBuyShare: envNumber("LYTA_VOTE_ANALYST_MIN_BUY_SHARE", DEFAULT_VOTE_THRESHOLDS.analystMinBuyShare),
+    analystMaxRug: envNumber("LYTA_VOTE_ANALYST_MAX_RUG", DEFAULT_VOTE_THRESHOLDS.analystMaxRug),
+    analystMinTxns: envNumber("LYTA_VOTE_ANALYST_MIN_TXNS", DEFAULT_VOTE_THRESHOLDS.analystMinTxns),
+    convictionMinLiquidity: envNumber("LYTA_VOTE_CONVICTION_MIN_LIQ", DEFAULT_VOTE_THRESHOLDS.convictionMinLiquidity),
+    scalperMoveMultiple: envNumber("LYTA_VOTE_SCALPER_MOVE_MULT", DEFAULT_VOTE_THRESHOLDS.scalperMoveMultiple),
+    scalperRoundTripCostPct: envNumber("LYTA_VOTE_ROUND_TRIP_COST_PCT", DEFAULT_VOTE_THRESHOLDS.scalperRoundTripCostPct),
+    scalperMinM5: envNumber("LYTA_VOTE_SCALPER_MIN_M5", DEFAULT_VOTE_THRESHOLDS.scalperMinM5),
+    contrarianMinDropH1: envNumber("LYTA_VOTE_CONTRARIAN_MIN_DROP_H1", DEFAULT_VOTE_THRESHOLDS.contrarianMinDropH1),
+    contrarianMinM5: envNumber("LYTA_VOTE_CONTRARIAN_MIN_M5", DEFAULT_VOTE_THRESHOLDS.contrarianMinM5),
+    contrarianMinM5BuyShare: envNumber("LYTA_VOTE_CONTRARIAN_MIN_M5_BUY_SHARE", DEFAULT_VOTE_THRESHOLDS.contrarianMinM5BuyShare),
+    contrarianMinM5Txns: envNumber("LYTA_VOTE_CONTRARIAN_MIN_M5_TXNS", DEFAULT_VOTE_THRESHOLDS.contrarianMinM5Txns),
+    portfolioMinH6: envNumber("LYTA_VOTE_PORTFOLIO_MIN_H6", DEFAULT_VOTE_THRESHOLDS.portfolioMinH6),
+    portfolioMaxH24: envNumber("LYTA_VOTE_PORTFOLIO_MAX_H24", DEFAULT_VOTE_THRESHOLDS.portfolioMaxH24),
+    portfolioMaxM5: envNumber("LYTA_VOTE_PORTFOLIO_MAX_M5", DEFAULT_VOTE_THRESHOLDS.portfolioMaxM5),
+  };
+}
+
+export type VoteRulesVersion = "v1" | "v2";
+
+export function voteRulesVersion(): VoteRulesVersion {
+  // "v1" keeps the original rules exactly; anything else (including unset)
+  // runs the independent v2 rules.
+  return process.env.LYTA_VOTE_RULES?.trim().toLowerCase() === "v1" ? "v1" : "v2";
+}
+
+function finiteOrNull(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function usdLiquidity(market: MarketState): number | null {
+  const dexLiquidity = finiteOrNull(market.dexLiquidityUsd);
+  if (dexLiquidity !== null && dexLiquidity > 0) return dexLiquidity;
+  const liquidity = finiteOrNull(market.liq);
+  return liquidity !== null && liquidity > 0 ? liquidity : null;
+}
+
+function usdVolume24h(market: MarketState): number | null {
+  const dexVolume = finiteOrNull(market.dexVolumeUsd);
+  if (dexVolume !== null && dexVolume > 0) return dexVolume;
+  const volume = finiteOrNull(market.volume);
+  return volume !== null && volume > 0 ? volume : null;
+}
+
+function buyShare(buys: number | null | undefined, sells: number | null | undefined): number | null {
+  const buyCount = finiteOrNull(buys);
+  const sellCount = finiteOrNull(sells);
+  if (buyCount === null || sellCount === null) return null;
+  const total = buyCount + sellCount;
+  if (total <= 0) return null;
+  return buyCount / total;
+}
+
+function pairAgeHours(market: MarketState): number | null {
+  const created = finiteOrNull(market.pairCreatedAt);
+  const now = finiteOrNull(market.nowMs);
+  if (created === null || now === null) return null;
+  return (now - created) / 3_600_000;
+}
+
+/**
+ * The v2 vote for one of the 7 independent agents: "long" when that agent's
+ * own data check passes, "pass" otherwise. Missing data votes pass.
+ */
+export function voteV2(botName: BotName, market: MarketState): "long" | "pass" {
+  if (!NEW_RULE_BOTS.has(botName)) return "pass";
+  const t = voteThresholds();
+
+  switch (botName) {
+    case "SCOUT": {
+      const ageHours = pairAgeHours(market);
+      const liquidity = usdLiquidity(market);
+      if (ageHours === null || liquidity === null) return "pass";
+      return ageHours >= t.scoutMinAgeHours && liquidity >= t.scoutMinLiquidity
+        ? "long"
+        : "pass";
+    }
+    case "FILTER": {
+      const liquidity = usdLiquidity(market);
+      const volume = usdVolume24h(market);
+      if (liquidity === null || volume === null) return "pass";
+      const turnover = volume / liquidity;
+      return liquidity >= t.filterMinLiquidity
+        && turnover >= t.filterMinTurnover
+        && turnover <= t.filterMaxTurnover
+        ? "long"
+        : "pass";
+    }
+    case "ANALYST": {
+      const share = buyShare(market.buysH1, market.sellsH1);
+      const txns = (finiteOrNull(market.buysH1) ?? 0) + (finiteOrNull(market.sellsH1) ?? 0);
+      const rug = finiteOrNull(market.rugScore);
+      if (share === null || rug === null) return "pass";
+      return share >= t.analystMinBuyShare
+        && rug < t.analystMaxRug
+        && txns >= t.analystMinTxns
+        ? "long"
+        : "pass";
+    }
+    case "CONVICTION": {
+      const liquidity = usdLiquidity(market);
+      if (liquidity === null) return "pass";
+      return liquidity >= t.convictionMinLiquidity ? "long" : "pass";
+    }
+    case "SCALPER": {
+      const change1h = finiteOrNull(market.change1h);
+      const change5m = finiteOrNull(market.change5m);
+      if (change1h === null || change5m === null) return "pass";
+      return Math.abs(change1h) >= t.scalperMoveMultiple * t.scalperRoundTripCostPct
+        && Math.abs(change5m) >= t.scalperMinM5
+        ? "long"
+        : "pass";
+    }
+    case "CONTRARIAN": {
+      const change1h = finiteOrNull(market.change1h);
+      const change5m = finiteOrNull(market.change5m);
+      const share = buyShare(market.buysM5, market.sellsM5);
+      const txns = (finiteOrNull(market.buysM5) ?? 0) + (finiteOrNull(market.sellsM5) ?? 0);
+      if (change1h === null || change5m === null || share === null) return "pass";
+      return change1h <= -t.contrarianMinDropH1
+        && change5m > t.contrarianMinM5
+        && share > t.contrarianMinM5BuyShare
+        && txns >= t.contrarianMinM5Txns
+        ? "long"
+        : "pass";
+    }
+    case "PORTFOLIO": {
+      const change6h = finiteOrNull(market.change6h);
+      const change24h = finiteOrNull(market.change24h);
+      const change5m = finiteOrNull(market.change5m);
+      if (change6h === null || change24h === null || change5m === null) return "pass";
+      return change6h > t.portfolioMinH6
+        && change24h > 0
+        && change24h <= t.portfolioMaxH24
+        && change5m <= t.portfolioMaxM5
+        ? "long"
+        : "pass";
+    }
+    default:
+      return "pass";
+  }
+}
+
 const MAJOR_ASSETS = new Set(["BTC", "ETH", "SOL", "USDC", "USDT"]);
 
 function isMemecoinAsset(asset: unknown): boolean {
@@ -54,6 +282,34 @@ function isMemecoinAsset(asset: unknown): boolean {
 
 function formatPrice(price: number): string {
   return price >= 1 ? price.toFixed(2) : price.toFixed(6);
+}
+
+const MARKET_EXTRA_KEYS = [
+  "change5m",
+  "change1h",
+  "change6h",
+  "buysM5",
+  "sellsM5",
+  "buysH1",
+  "sellsH1",
+  "buysH6",
+  "sellsH6",
+  "volumeH1",
+  "pairCreatedAt",
+  "dexLiquidityUsd",
+  "dexVolumeUsd",
+  "nowMs",
+] as const;
+
+// Keep every v2 data field when the market source supplies it, so the
+// voters never see a silently dropped optional field.
+function withMarketExtras(target: Record<string, unknown>, base: MarketState): MarketState {
+  const market: MarketState = { ...base };
+  for (const key of MARKET_EXTRA_KEYS) {
+    const value = target?.[key];
+    (market as unknown as Record<string, unknown>)[key] = value ?? null;
+  }
+  return market;
 }
 
 async function getMarketStateProxy(agent: any): Promise<MarketState> {
@@ -93,7 +349,7 @@ async function getMarketStateProxy(agent: any): Promise<MarketState> {
           await agent.log("[SYNTHETIC] missing market fields were generated; this is not a live market result.");
         }
 
-        return {
+        return withMarketExtras(target, {
           asset,
           price,
           change24h: change,
@@ -101,7 +357,7 @@ async function getMarketStateProxy(agent: any): Promise<MarketState> {
           liq,
           rugScore,
           synthetic: synthesized,
-        };
+        });
       }
     }
   } catch (e) {
@@ -112,7 +368,7 @@ async function getMarketStateProxy(agent: any): Promise<MarketState> {
   const basePrice = 0.001 + Math.random() * 0.004;
   const change = (Math.random() - 0.48) * 14;
   await agent.log("[SYNTHETIC] market fallback is generated; this is not a live market result.");
-  return {
+  return withMarketExtras({}, {
     asset: "MEME",
     price: basePrice,
     change24h: change,
@@ -120,10 +376,23 @@ async function getMarketStateProxy(agent: any): Promise<MarketState> {
     liq: 1200 + Math.random() * 2200,
     rugScore: Math.random() * 0.7,
     synthetic: true,
-  };
+  });
 }
 
-function decideAction(bot: BotProfile, market: MarketState): { shouldOpen: boolean; side: "long" | "short"; sizeMult: number } | null {
+export interface VoteAction {
+  shouldOpen: boolean;
+  side: "long" | "short";
+  sizeMult: number;
+}
+
+export function decideAction(bot: BotProfile, market: MarketState): VoteAction | null {
+  if (voteRulesVersion() === "v2" && NEW_RULE_BOTS.has(bot.name)) {
+    // v2: each of the 7 votes its own way, always LONG when its check passes.
+    return voteV2(bot.name, market) === "long"
+      ? { shouldOpen: true, side: "long", sizeMult: bot.positionMult }
+      : null;
+  }
+
   const wants = bot.bias(market);
   if (!wants) return null;
 

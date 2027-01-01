@@ -63,12 +63,24 @@ DEFAULT_STATE_FILE = "trading_desk_state.json"
 DEFAULT_BOOK_FILE = "run-logs/openbot_book_state.json"
 QUOTE_TTL = 4.0
 DISCOVERY_TTL = 180.0
-HISTORY_LIMIT = 200
+DEFAULT_HISTORY_LIMIT = 5000
 COUNTER_TRADE_LIMIT = 100
 ALERT_LIMIT = 20
 STATE_TRADE_LIMIT = 10
 STATE_SERIES_LIMIT = 500
 ENGINE_VERSION = "0.6.1"
+
+
+def history_limit() -> int:
+    """Stored tick history cap; invalid values fall back to the default."""
+    raw = os.environ.get("LYTA_TICK_HISTORY_LIMIT")
+    if raw is None:
+        return DEFAULT_HISTORY_LIMIT
+    try:
+        limit = int(raw)
+    except (TypeError, ValueError):
+        return DEFAULT_HISTORY_LIMIT
+    return limit if limit > 0 else DEFAULT_HISTORY_LIMIT
 
 
 # ── PaperDesk / Signal live in the desk's own module ───────────────────────
@@ -686,12 +698,25 @@ def run_tick(
         "rug_risk": _round(market.get("rug_risk", 0)),
         "liquidity": _round(market.get("liquidity", 0)),
         "volume": _round(market.get("volume", 0)),
+        "change5m": _round(market.get("change5m")),
+        "change1h": _round(market.get("change1h")),
+        "change6h": _round(market.get("change6h")),
+        "buys_m5": _round(market.get("buys_m5")),
+        "sells_m5": _round(market.get("sells_m5")),
+        "buys_h1": _round(market.get("buys_h1")),
+        "sells_h1": _round(market.get("sells_h1")),
+        "pair_created_at": _round(market.get("pair_created_at")),
+        "token": market.get("token_address"),
+        "price": _round(market.get("price"), 10),
+        "dex_liquidity_usd": _round(market.get("dex_liquidity_usd")),
+        "dex_volume_usd": _round(market.get("dex_volume_usd")),
         "signal": round(float(signal["signal"]), 4),
         "votes": {"buy": buys, "sell": sells, "pass": passes, "hold": 0, "stand_down": 0},
+        "agent_votes": dict(votes),
     }
     history = list(counters.get("tick_history") or [])
     history.append(history_entry)
-    counters["tick_history"] = history[-HISTORY_LIMIT:]
+    counters["tick_history"] = history[-history_limit():]
 
     new_trades = list(closed)
     counters["trades"] = (list(counters.get("trades") or []) + new_trades)[-COUNTER_TRADE_LIMIT:]

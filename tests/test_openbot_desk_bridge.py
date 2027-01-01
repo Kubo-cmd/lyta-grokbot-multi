@@ -300,3 +300,81 @@ def test_fetch_market_offline_falls_back_to_synthetic(tmp_path, monkeypatch):
     assert payload["market"]["data_source"] == "synthetic"
     assert len(payload["quotes"]) == 1
     assert "failed" not in json.dumps(payload).lower()
+
+
+def test_tick_history_records_replay_fields_and_agent_votes(tmp_path):
+    state = tmp_path / "trading_desk_state.json"
+    book = tmp_path / "book.json"
+
+    payload_market = dict(market(0.00123, change=12.5, change1h=15.0))
+    payload_market.update(
+        {
+            "change6h": 7.5,
+            "buys_m5": 420,
+            "sells_m5": 180,
+            "buys_h1": 900,
+            "sells_h1": 300,
+            "buys_h6": 1200,
+            "sells_h6": 500,
+            "volume_h1_usd": 250_000,
+            "pair_created_at": 1_700_000_000_000,
+            "price": 0.00123,
+            "dex_liquidity_usd": 500_000,
+            "dex_volume_usd": 900_000,
+        }
+    )
+    raw_votes = votes(7)
+
+    for _ in range(12):
+        run_tick(
+            {
+                "market": payload_market,
+                "quotes": [payload_market],
+                "votes": raw_votes,
+                "engine_meta": engine_meta(),
+            },
+            state,
+            book,
+        )
+
+    stored = json.loads(book.read_text())
+    history = stored["counters"]["tick_history"]
+    assert len(history) == 12
+    last = history[-1]
+    assert last["token"] == TOKEN
+    assert last["price"] == pytest.approx(0.00123)
+    assert last["dex_liquidity_usd"] == pytest.approx(500_000)
+    assert last["dex_volume_usd"] == pytest.approx(900_000)
+    assert last["change5m"] is None  # not supplied by the helper market
+    assert last["change1h"] == pytest.approx(15.0)
+    assert last["change6h"] == pytest.approx(7.5)
+    assert last["buys_m5"] == 420
+    assert last["sells_m5"] == 180
+    assert last["buys_h1"] == 900
+    assert last["sells_h1"] == 300
+    assert last["pair_created_at"] == 1_700_000_000_000
+    assert last["agent_votes"] == raw_votes
+
+    # The dashboard state still shows only the last 10 entries.
+    state_data = json.loads(state.read_text())
+    assert len(state_data["tick_history"]) == 10
+    assert state_data["tick_history"][-1]["agent_votes"] == raw_votes
+
+
+def test_history_limit_env_defaults_and_falls_back(monkeypatch):
+    spec = importlib.util.spec_from_file_location("openbot_desk_bridge_history", BRIDGE)
+    assert spec and spec.loader
+    bridge = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bridge)
+
+    monkeypatch.delenv("LYTA_TICK_HISTORY_LIMIT", raising=False)
+    assert bridge.history_limit() == 5000
+
+    monkeypatch.setenv("LYTA_TICK_HISTORY_LIMIT", "50")
+    assert bridge.history_limit() == 50
+
+    monkeypatch.setenv("LYTA_TICK_HISTORY_LIMIT", "0")
+    assert bridge.history_limit() == 5000
+
+    monkeypatch.setenv("LYTA_TICK_HISTORY_LIMIT", "not-a-number")
+    assert bridge.history_limit() == 5000

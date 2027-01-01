@@ -40,7 +40,8 @@
     "consensus.test.ts",
     "kill_switch_probe.ts",
     "index.ts",
-    "openbot/plugin.ts"
+    "openbot/plugin.ts",
+    "vote_rules.test.ts"
   ],
   "exclude": [
     "node_modules",
