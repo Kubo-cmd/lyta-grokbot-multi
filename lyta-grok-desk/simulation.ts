@@ -1,5 +1,5 @@
 // Local simulation harness for LYTA paper desk
-// Mocks the Paper SDK and runs the 12-agent logic with simulated BTC/ETH data
+// Mocks the Paper SDK and runs the 12-agent logic with simulated memecoin data
 import { run } from "./index.ts";
 
 interface MockPosition {
@@ -27,10 +27,10 @@ interface MockMarket {
 const mockPapertrade: any = {
   markets: {
     list: async (): Promise<MockMarket[]> => {
-      // Return BTC and ETH with simulated data
+      // Return pump.fun style memecoins with simulated data
       return [
-        { asset: "BTC", price: 62000 + Math.random() * 1800, change24h: (Math.random() - 0.48) * 14, volume: 45000 + Math.random() * 180000, liq: 1200 + Math.random() * 2200, rugScore: Math.random() * 0.7 },
-        { asset: "ETH", price: 3200 + Math.random() * 200, change24h: (Math.random() - 0.48) * 14, volume: 30000 + Math.random() * 120000, liq: 800 + Math.random() * 1800, rugScore: Math.random() * 0.7 },
+        { asset: "MEME", price: 0.001 + Math.random() * 0.004, change24h: (Math.random() - 0.48) * 14, volume: 45000 + Math.random() * 180000, liq: 1200 + Math.random() * 2200, rugScore: Math.random() * 0.7 },
+        { asset: "PUMP", price: 0.0004 + Math.random() * 0.002, change24h: (Math.random() - 0.48) * 14, volume: 30000 + Math.random() * 120000, liq: 800 + Math.random() * 1800, rugScore: Math.random() * 0.7 },
       ];
     },
   },
@@ -74,7 +74,7 @@ const mockAgent: any = {
 };
 
 // Run the agent
-console.log("=== LOCAL SIMULATION: LYTA 12-agent desk on BTC/ETH ===");
+console.log("=== LOCAL SIMULATION: LYTA 12-agent desk on memecoins ===");
 console.log("Paper trading mode — simulated markets, no real orders\n");
 console.log("Starting simulation...\n");
 

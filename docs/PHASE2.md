@@ -6,8 +6,7 @@
 ## What Phase 2 is
 
 The 12-agent OpenBot desk (SCOUT/FILTER/ANALYST/DEV_WATCH/CONVICTION/MOMENTUM/
-SCALPER/CONTRARIAN/TREND/RESEARCHER/PORTFOLIO/EXECUTOR) plus the paper BTC/ETH
-agent. Phase 2 is the pump.fun market surface; it stays offline until you say
+SCALPER/CONTRARIAN/TREND/RESEARCHER/PORTFOLIO/EXECUTOR). Phase 2 is the pump.fun market surface; it stays offline until you say
 `pumpfun`.
 
 ## Current implementation (2026-12-16)
@@ -17,8 +16,8 @@ There are three distinct tracks. They must not be treated as one config:
 | Track | Consensus | Size | Exit rules | Notes |
 |---|---|---|---|---|
 | `paper_desk_simulator.py` (active v10) | 7/12 | 0.05 SOL buy, $6 default | −18% stop trigger / 15% trailing from peak | Tightened gates also require −35% SL / +50% TP validation |
-| `run_paper.py` + `lanes/*/lane.json` (4-lane pass) | 7/12; spot 5/12 | $0.20–$0.85 per trade, $6.00 per lane | −20% stop / 15% trailing / 10% trail trigger / +8% TP | 160 ticks, 100 bps entry/exit + $0.001 flat, 3% risk, leverage 1–2 |
-| OpenBot `paper.toml` + `_paper_agent.ts` | 7/12 | micro sizing, 3% risk | −35% SL / +50% TP | $100 paper pool; gate table, not the $0.05 simulator |
+| `run_paper.py` + `lanes/memecoins/lane.json` (memecoin lane) | 7/12 | $0.20–$0.85 per trade, $6.00 | −10% stop / 2% trailing / 2% trail trigger / +20% TP | 160 ticks, 100 bps entry/exit + $0.001 flat, 3% risk |
+| OpenBot `paper.toml` + `index.ts` | 7/12 | micro sizing, 3% risk | −35% SL / +50% TP | paper pool; gate table, not the $0.05 simulator |
 | Legacy `paper_run.py` | 5/12 | $6.00 | legacy rules | Phase 1 runner; `CONSENSUS_MIN=5`; not the current lane gate |
 
 The `$0.20–$0.85` executor and the 7/8 Phase 3 gate are Circuit platform prompt
@@ -39,17 +38,14 @@ repo track; see `research/x20/ADR-001.md`.
 # Active v10 simulator (continuous; Ctrl+C to stop)
 python3 paper_desk_simulator.py --collateral 6
 
-# 4-lane paper pass (memecoins, perps, prediction, spot)
+# Memecoin paper pass
 python3 run_paper.py --iterations 160 --verbose
-
-# One lane only
-python3 run_paper.py --lane memecoins --iterations 160 --verbose
 
 # Legacy Phase 1 runner (5/12; keep off the lane gate)
 python3 paper_run.py --minutes 30
 ```
 
-`run_paper.py` reads `lanes/*/lane.json`; `paper_desk_simulator.py` uses its own
+`run_paper.py` reads `lanes/memecoins/lane.json`; `paper_desk_simulator.py` uses its own
 constants/CLI. `lyta-grok-desk/paper.toml` is the OpenBot gate table (7/12,
 −35%/+50%, $50k liquidity floor, 3% risk); it does not set the 0.05 SOL size.
 
@@ -61,5 +57,5 @@ constants/CLI. `lyta-grok-desk/paper.toml` is the OpenBot gate table (7/12,
 - `-35% / +50%` are the tightened OpenBot gate table, not the active lane exits
   (`−20% / +8%`) or the v10 simulator exits (`−18% / 15% trailing`).
 - The 7/12 bar is the current lane/simulator default; the legacy `paper_run.py`
-  is 5/12. Spot lane is 5/12 by design.
-- Test count: `make tests` → 564 passed (546 + 18); `make tests-smoke` → 18 passed.
+  is 5/12.
+- Test count: `make tests` runs the full suite; `make tests-smoke` runs the simulator health check.

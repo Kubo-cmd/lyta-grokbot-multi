@@ -29,6 +29,20 @@ def test_readme_phase2_uses_active_simulator():
     assert "pumpfun_desk_simulator.py --paper-only --capital 100" not in doc
 
 
+def test_readme_dashboard_quick_start_is_one_command():
+    """A fresh clone must be able to start the dashboard and paper session together."""
+    doc = _read("README.md")
+    assert "python3 web_dashboard.py --port 8080" in doc
+    assert "The dashboard launches the paper runner itself" in doc
+    gitignore = _read(".gitignore")
+    assert "web_dashboard.py" not in gitignore.splitlines()
+    dashboard = _read("web_dashboard.py")
+    assert "function renderVotes(data, agents)" in dashboard
+    assert "open_browser=not args.no_open" in dashboard
+    assert "DASHBOARD_HTML.encode('utf-8')" in dashboard
+    assert "--attach" in doc
+
+
 def test_pumpfun_prompt_quick_start_is_valid():
     """The ready-to-paste prompt must not use the legacy 100/600-SOL adapter."""
     prompt = _read("pumpfun_prompt.txt")
@@ -51,20 +65,6 @@ def test_adr_records_the_research_verdict():
 
 def test_research_notes_are_indexed_and_discoverable():
     """The latest learnings must be linked from onboarding and the summary."""
-    note = "research/notes/yuruyurau-2026-12-05.md"
-    assert note in _read("GET_STARTED.md")
-    assert "yuruyurau-2026-12-05.md" in _read("research/notes/README.md")
-    agent_note = "research/notes/agent-desktop-2026-12-04.md"
-    assert agent_note in _read("GET_STARTED.md")
-    assert "agent-desktop-2026-12-04.md" in _read("research/notes/README.md")
-    assert "agent-desktop" in _read("LEARNINGS.md").lower()
     assert "1 adopt / 7 adapt / 6 observe / 6 reject" in _read("LEARNINGS.md")
-
-
-def test_kaiju_animation_note_is_indexed_and_discoverable():
-    """The latest animation-list note must be linked from onboarding and the summary."""
-    note = "research/notes/2026-12-04-kaijucode-animation-repos.md"
-    assert note in _read("GET_STARTED.md")
-    assert "2026-12-04-kaijucode-animation-repos.md" in _read("research/notes/README.md")
-    assert "19 unique" in _read(note)
-    assert "kaijucode" in _read("LEARNINGS.md").lower()
+    assert "research/notes/2026-12-06-rgk-degen-grokbot-gain.md" in _read("GET_STARTED.md")
+    assert "2026-12-06-rgk-degen-grokbot-gain.md" in _read("research/notes/README.md")

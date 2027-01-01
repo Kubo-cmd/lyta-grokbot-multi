@@ -198,30 +198,6 @@ class DeskState:
     next_pos_id: int = 1
 
 
-def realistic_price_move(liquidity_usd: float = 5000.0, volume_5m: float = 1000.0) -> float:
-    """Realistic price move based on liquidity + volume (core model)."""
-    liq = max(300.0, liquidity_usd)
-    vol_factor = 0.28 * (8000.0 / liq)
-    vol = max(0.08, min(0.65, vol_factor))
-
-    move = random.gauss(0.005, vol)
-
-    vol_norm = min(1.0, volume_5m / 15000.0)
-    if vol_norm > 0.6 and random.random() < 0.35:
-        move = move * 0.6 + random.gauss(0.03, 0.08)
-
-    rug_chance = 0.09
-    if liq < 2500:
-        rug_chance += 0.11
-    if random.random() < rug_chance:
-        move = random.uniform(-0.78, -0.48)
-
-    if random.random() < 0.035:
-        move = random.uniform(0.55, 2.8)
-
-    return max(-0.96, min(3.5, move))
-
-
 class GrokBot:
     """Autonomous Grok bot with personality bias (the multi-bot heart)."""
 
@@ -288,9 +264,7 @@ def load_survivors(limit: int = 12) -> list:
             r = csv.DictReader(f)
             rows = list(r)
         passed = [
-            row
-            for row in rows
-            if str(row.get("filter_passed", "")).lower() in ("true", "1", "yes")
+            row for row in rows if str(row.get("filter_passed", "")).lower() in ("true", "1", "yes")
         ]
         if not passed:
             print(
@@ -434,21 +408,33 @@ def paper_buy(
     return True
 
 
-def manage_risk_autonomous(state: DeskState):
+def manage_risk_autonomous(state: DeskState, quotes=None):
+    """Mark open positions to later observed prices and apply exits.
+
+    ``quotes`` is the list of survivor rows seen on this step. A position is
+    re-priced only when its symbol appears with a usable price. No random
+    price move or random exit is drawn. With no quote, the last mark stays.
+    """
+    observed: dict[str, float] = {}
+    for row in quotes or []:
+        try:
+            px = float(row.get("price") or 0.0)
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if px > 0 and row.get("symbol"):
+            observed[str(row["symbol"])] = px
     to_close = []
     for pid, pos in list(state.open_positions.items()):
         bot_name = getattr(pos, "bot", "MOMENTUM")
         prof = BOT_PROFILES.get(bot_name, BOT_PROFILES["MOMENTUM"])
 
-        liq = getattr(pos, "liquidity_usd", 4500.0)
-        vol = getattr(pos, "volume_5m", 1200.0)
         # Ticks are the unit of time. A tick that gaps through the stop is
         # filled at the stop price (paper model), and a tick that overshoots
         # the target is filled at the target, so the risk limits are real.
         stop_pct = prof["hard_stop"]
         target_pct = abs(stop_pct) * TP_R_MULTIPLE
-        move = realistic_price_move(liquidity_usd=liq, volume_5m=vol)
-        end_price = pos.entry_price * (1 + move)
+        end_price = observed.get(pos.symbol, getattr(pos, "last_price", pos.entry_price))
+        pos.last_price = end_price
         pnl_pct = (end_price - pos.entry_price) / pos.entry_price
         pos.high_water = max(pos.high_water, end_price)
 
@@ -463,9 +449,6 @@ def manage_risk_autonomous(state: DeskState):
         elif pnl_pct >= prof["trailing_trigger"] and end_price < pos.high_water * 0.94:
             fill_pct = pnl_pct
             exit_reason = "trailing stop"
-        elif random.random() < 0.08:
-            fill_pct = pnl_pct
-            exit_reason = "take profit"
 
         if exit_reason:
             exit_slip = random.uniform(0.01, 0.05)
@@ -669,11 +652,15 @@ def run_autonomous_grok_bots(steps: int = 80):
         # One market pair per tick: every bot votes on the SAME token and every
         # buy executes on that same token. Sampling a fresh survivor per bot
         # would make "consensus" a vote across different coins.
-        current_pair = survivors[0] if survivors else {
-            "symbol": "GOBLIN",
-            "synthetic": True,
-            "source": "SYNTHETIC",
-        }
+        current_pair = (
+            survivors[0]
+            if survivors
+            else {
+                "symbol": "GOBLIN",
+                "synthetic": True,
+                "source": "SYNTHETIC",
+            }
+        )
         if current_pair.get("synthetic"):
             print(
                 f"  [SYNTHETIC] step {step + 1} is using generated candidate "
@@ -728,7 +715,7 @@ def run_autonomous_grok_bots(steps: int = 80):
             desk.stand_downs += 1
 
         # Re-run unsupervised risk management on the shared state.
-        manage_risk_autonomous(desk)
+        manage_risk_autonomous(desk, survivors)
 
         is_pump_count = sum(1 for s in survivors if s.get("is_pump"))
         print(

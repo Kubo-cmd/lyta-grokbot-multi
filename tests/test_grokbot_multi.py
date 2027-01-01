@@ -225,10 +225,12 @@ class TestAccounting:
             entry_time="2026-01-01T00:00:00Z",
             bot="SCOUT",
         )
-        monkeypatch.setattr(gbm, "realistic_price_move", lambda **_kw: 0.10)
+        # Just past the target so float rounding cannot land a hair under it.
+        later_price = 1.0 + abs(gbm.BOT_PROFILES["SCOUT"]["hard_stop"]) * gbm.TP_R_MULTIPLE + 1e-6
+        quotes = [{"symbol": "X", "price": later_price}]
         monkeypatch.setattr(gbm.random, "uniform", lambda a, b: 0.0)
 
-        gbm.manage_risk_autonomous(state)
+        gbm.manage_risk_autonomous(state, quotes)
 
         assert len(state.trades) == 1
         assert state.trades[0]["reason"] == "1.5R target"
@@ -253,10 +255,10 @@ class TestAccounting:
             entry_time="2026-01-01T00:00:00Z",
             bot="EXECUTOR",  # -4% hard stop
         )
-        monkeypatch.setattr(gbm, "realistic_price_move", lambda **_kw: -0.20)
+        quotes = [{"symbol": "X", "price": 0.80}]
         monkeypatch.setattr(gbm.random, "uniform", lambda a, b: 0.0)
 
-        gbm.manage_risk_autonomous(state)
+        gbm.manage_risk_autonomous(state, quotes)
 
         assert state.trades[0]["reason"] == "hard stop -4%"
         expected_pnl = 10.0 * (-0.04 - 0.015 - 0.0 - 0.01)
@@ -303,8 +305,10 @@ class TestRunLoop:
         monkeypatch.chdir(tmp_path)
         monkeypatch.setattr(gbm.time, "sleep", lambda _s: None)
         monkeypatch.setattr(gbm, "load_survivors", lambda limit=12: [dict(STRONG)])
-        # Force a hard stop on every tick so exits always exist and are real.
-        monkeypatch.setattr(gbm, "realistic_price_move", lambda **_kw: -0.09)
+        # The later observed price is far below entry, so the hard stop fires.
+        monkeypatch.setattr(
+            gbm, "load_survivors", lambda limit=12: [dict(STRONG, price=STRONG["price"] * 0.5)]
+        )
 
         desk = gbm.run_autonomous_grok_bots(2)
 

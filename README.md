@@ -3,18 +3,18 @@
 [![CI](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml/badge.svg)](https://github.com/Kubo-cmd/lyta-grokbot-multi/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Mode: paper-only](https://img.shields.io/badge/mode-paper--only-success)](#-what-this-is)
-[![Tests](https://img.shields.io/badge/tests-564%20passed-brightgreen)](RESULTS.md)
+[![Tests](https://img.shields.io/badge/tests-pytest-blue)](RESULTS.md)
 
 ---
 ## 📋 Contents
 - [Trading Desk Parameters](#trading-desk-parameters)
-- [Model Optimization Lab (component)](#-model-optimization-lab-component-not-the-project)
 - [Platform Comparison (Yes/No)](#platform-comparison-yesno)
 - [Paper-Only Guard Gates (Verbatim)](#paper-only-guard-gates-verbatim)
 - [Trailing Exit Logic](#trailing-exit-logic)
 - [Agent Performance Reward System](#agent-performance-reward-system)
 - [Repository Layout](#repository-layout)
 - [Quick Start](#quick-start)
+- [OpenBot 0.6.x install](#openbot-06x-install)
 - [GitHub](https://github.com/Kubo-cmd/lyta-grokbot-multi)
 
 ---
@@ -23,15 +23,6 @@
 ## 🎯 What This Is
 
 LYTA Trading Desk is a 12-agent memecoin paper trader for Solana and pump.fun tokens, built on OpenBot with Grok Bot as an optional control-plane router. It simulates spot trades on real DEX data with virtual funds and does not place real trades, import wallets, or sign transactions. Some runs use synthetic data or fall back to it when an input is missing. Its results do not show that a token is safe or that a strategy is profitable.
-
-### 🧪 Model Optimization Lab (component, not the project)
-
-Model-role mapping and an evaluation harness for the free OpenRouter models behind the desk's 12 bots. It is a **tooling component**, not the project's identity.
-
-- `llm_optimization_config.json` — 12 role → model assignments plus fallback chain
-- `llm_model_optimization.py` — harness; **no completed run** (`llm_optimization_results.json` does not exist)
-
-Status: the harness fires live model calls, so it is not run by default in zero-burn mode. `--dry-run` scores local fixtures with zero model calls. Treat the role map as a proposal until a measured run is recorded.
 
 ## ✅ Start here — verify it yourself in 5 minutes (paper-only)
 
@@ -49,11 +40,10 @@ Status: the harness fires live model calls, so it is not run by default in zero-
 >
 > ```bash
 > .venv/bin/python -m pip install -r requirements-dev.txt
-> make tests-smoke            # 18 passed — fastest health check
-> make tests                  # 564 passed (546 in tests/ + 18 paper-desk adapter)
+> make tests-smoke            # fastest health check
+> make tests                  # full test suite
 > make research-x20           # OK — 20 rows / 10 sources / 0 warnings
 > .venv/bin/python consensus_aggregator.py                         # gate demo: QUALIFIED BUY only on scan #3, rest stand down
-> .venv/bin/python paper_fair_value.py --demo --busy-ticks 2       # deterministic replay: ticks=17 fills=4
 > ```
 
 What was actually verified, and what it does **not** claim, is recorded in [`RESULTS.md`](RESULTS.md). Safety and freeze rules: [`GOVERNANCE.md`](GOVERNANCE.md).
@@ -61,7 +51,7 @@ What was actually verified, and what it does **not** claim, is recorded in [`RES
 | Component | Platform | Role | Always-On? |
 |---|---|---|---|
 | **Grok Bot (Server)** | Managed cloud VM (xAI) | Task routing, coordination, persistent state | ✅ Yes — cloud stays up when laptop closes |
-| **OpenBot (Agents)** | Local desktop workspace (nightly-labs) | 12-agent paper desk (scout through executor); workspace also registers paper + grok-bot | Runs on local machine |
+| **OpenBot (Agents)** | Local OpenBot 0.6.x workspace | 12-agent memecoin paper desk supervised by a Performance Manager, plus optional Task Router | Runs on local machine |
 | **Grok CLI** | Grok Bot | Token analysis pipeline | Paper-only |
 
 ## Two ways in this repo
@@ -84,20 +74,43 @@ What was actually verified, and what it does **not** claim, is recorded in [`RES
 - **Exits:** +3% target gain, −35% stop loss, −30% trailing, a 12-tick stall, or a 200-tick time cap.
 - **Does not trade:** anything that fails either gate, shorts/leverage/perps/OTC, or real capital. No order is sent anywhere; no wallet, no signing.
 
-Run it with `python3 pumpfun_phase3_calibrated_run.py` — it prints the per-pair results and writes a verbose `ROUTE_C_*.log` with every voter, stand-down reason, and closed-trade P&L. Verify the contract with `python3 -m pytest tests/test_phase3_trade_spec.py -q` (14 checks: frozen constants, the 8-distinct-bot roster, the 13-candidate composition, the 5/13 qualification, the 2/5 win count, the micro-band sizing, exit triggers, the `MAX_TICKS` cap, the observation-only log declaration, roster-sized consent (`consent/8`), the absence of `bc_drop`, and the quality-screen rejects).
+Run it with `python3 pumpfun_phase3_calibrated_run.py` — it prints the per-pair results and writes a verbose `ROUTE_C_*.log` with every voter, stand-down reason, and closed-trade P&L. Verify the contract with `python3 -m pytest tests/test_phase3_trade_spec.py -q` (frozen constants, the 8-distinct-bot roster, the 13-candidate composition, the 5/13 qualification, the 2/5 win count, the micro-band sizing, exit triggers, the `MAX_TICKS` cap, the observation-only log declaration, roster-sized consent (`consent/8`), the absence of `bc_drop`, and the quality-screen rejects).
 
 ## 🚀 Quick start — how this repo is run (one canonical stack)
 
-```bash
-# Terminal A  — trading desk UI + state API (canonical port 8080)
-python3 web_dashboard.py --port 8080 --no-open
+From a fresh clone, create the Python 3.12 environment, then start the dashboard.
+The dashboard launches the paper runner itself, so one command is enough:
 
-# Terminal B  — paper bot feeding the desk (60 min, 10 s ticks)
-python3 paper_run.py --minutes 60 --interval 10
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements-dev.txt
+python3 web_dashboard.py --port 8080
 ```
+
+On macOS, leave that terminal open and record `http://localhost:8080/`.
+The dashboard opens the browser unless you pass `--no-open`.
+Stop with Ctrl+C.
 
 - **UI:** http://localhost:8080/ → live trading desk (also served at `/trading_desk.html`)
 - **State API:** http://localhost:8080/api/state → JSON, rewritten every tick by `paper_run.py`
+- **One paper tick:** `python3 paper_run.py --once`
+
+The continuous runner starts with **$100 of virtual funds**. It keeps the shared
+engine's $25 minimum-equity guard. To show a separately started continuous session:
+
+```bash
+# Terminal A: 12-agent paper runner using read-only DexScreener data
+.venv/bin/python -u paper_run.py --continuous --interval 5 --live-data
+
+# Terminal B: serve the dashboard for that session without starting a second runner
+.venv/bin/python -u web_dashboard.py --port 8080 --attach --no-open
+```
+
+Omit `--live-data` to use synthetic data. If DexScreener is unreachable, the runner
+falls back to synthetic data. The dashboard banner states which data it shows.
+`python3 web_dashboard.py --live-data` starts the dashboard together with a live-data runner.
+
 
 ## 🤖 Multi-Bot A3b Consensus Aggregator (paper-only)
 
@@ -137,30 +150,7 @@ python3 pumpfun_phase2_paper_run.py
 - **Real Grok-bot API plugs in later** via `GROK_BOT_SCORE(token) -> float` and `GROK_BOT_RISK(token) -> str` (placeholders, deliberately NOT wired here — paper-only).
 - **Fork rule:** pump.fun metrics are not reliable through "trencher AI" or "paper AI" — we only get good feedback on spot trading. This aggregator stays on real DEX spot data.
 - **Demo witnesses the gate:** scan #3 = qualified BUY (consent 8/8, score +0.425 ≥ 0.35); scans #1/#2/#4 stand down on weak/red/high-fee data.
-- **Paper-only:** $100 paper capital in the OpenBot `_paper_agent.ts` (the `paper_run.py`/`paper_desk_simulator.py` paths use $6.00), no wallet import, no signing, no live trades
-
----
-
-## 📊 Fair-Value Paper Matcher (`paper_fair_value.py`)
-
-A deterministic, single-file matcher for a Jensen-Street-style fair-value quote. It consumes
-snapshot-level bid/ask books plus a fair value and buys when an ask is strictly below fair or
-sells when a bid is strictly above fair, by at least `min_edge_bps`. It has an explicit
-`IDLE -> SEND -> DONE -> IDLE` state machine, a per-trade cooldown (`busy_ticks`), single-flight
-re-entry, and pre-submit offer existence/change checks.
-
-- **Paper-only by construction:** no wallet, no signing, no order path. It consumes `Snapshot`
-  objects and returns `Fill` / `Decision` objects; it never touches a network or a wallet.
-- **Strict edges only:** buying at fair or above, or selling at fair or below, is `NO_BARGAIN`.
-  `min_edge_bps` defaults to 0 (any positive edge qualifies).
-- **Cooldown semantics:** `busy_ticks=0` still leaves a one-tick single-flight gap because
-  `DONE` is its own state before returning to `IDLE`.
-- **Replay/CLI:** `python3 paper_fair_value.py --demo --busy-ticks 2` prints a 17-tick constructed
-  replay (4 fills, one sell, one no-fair, one stale). `load_replay()` accepts a JSON array or an
-  object with a `ticks` array.
-- **Tests:** `python3 -m pytest tests/test_paper_fair_value.py -q` — 27 tests covering fills,
-  stand-down reasons, single-flight timing, partial fills, offer changes, validation, and replay
-  JSON shapes.
+- **Paper-only:** the OpenBot desk and the `paper_run.py`/`paper_desk_simulator.py` paths use paper capital only, with no wallet import, no signing, and no live trades
 
 ---
 
@@ -173,41 +163,7 @@ A small, pure-Python, paper-only helper for reconciling paper fills against a re
 - **Partial exits:** `partial_exit` separates sold basis, gross/net proceeds, gross profit, and remaining basis. It is claim arithmetic, not a fill.
 - **Claim counts/ratios:** `claim_counts` requires `wins + losses == trades` (and `checks - rejected == trades` when supplied); `claim_ratio` returns the multiple and percentage return.
 - **Fixtures:** Lumix OSTR (`$303.33 → $2,369.08` via `$124.13 × 18 − $44.46`) and OLEKSA Fireball (`$24`, 30% at `2.3×` → `$16.56` proceeds, `$9.36` gross profit, `$16.80` remaining basis).
-- **Tests:** `python3 -m pytest tests/test_paper_ledger.py -q` — 8 tests, including negative count/fill cases.
-
----
-
-## 🟣 Jensen Street paper replay (`paper_jensen.py`)
-
-A single-file, deterministic Python port of the market model and matcher from
-[e-yang6/jensen-street](https://github.com/e-yang6/jensen-street), used here as a self-contained
-fair-value paper desk. It consumes a tick feed of `(fair, orders)` and executes at most one order
-per bot per tick, with the same `IDLE -> SEND -> DONE -> IDLE` state machine as the reference.
-No wallet, no signing, no network: it is paper-only by construction.
-
-- **Reference mapping:** `order_manager` → `JensenMarket`; `FairValueMatcher` → `JensenBot`
-  (`TickState.IDLE/SEND/DONE`); `market_rom` → `JENSEN_ROM_WORDS`; `random_feed` → `LfsrFeed`.
-- **ROM (reference):** 12 6-bit words, `001010`, `000110`, `001100`, `000101`, `010110`,
-  `001111`, `000011`, `000101`, `010001`, `001011`, `000110`, `010111`. Bit 4 selects
-  `NEWS` (fair = low 4 bits); bit 3 selects buy (1) vs sell (0); the low 3 bits are the price.
-  The port appends an `EndOfFeed(12)` so the last tick is explicit and the book is inspectable.
-  At one order per tick and a 1-tick cooldown it produces 5 fills (3 buys, 2 sells), +6.00 PnL,
-  and a final fair of 7.0 — matching the reference's scripted demo.
-- **LFSR (seedable):** an 8-bit maximal LFSR with taps `[7, 5, 4, 3]`, feedback
-  `((state >> 7) ^ (state >> 5) ^ (state >> 4) ^ (state >> 3)) & 1`, shifted left with the
-  feedback into bit 0 and masked to 8 bits; period 255 (all non-zero states). The state is
-  decoded with the 6-bit event layout (top 3 bits news, bit 4 unused, bit 3 side, low 3 bits
-  price). The seed is any value in `1..255`; `0` is rejected. A 40-tick `0xA5` replay
-  produces 7 fills (1 buy, 6 sells) and +9.00 PnL, deterministic across restarts.
-- **Reaction ticks:** `reaction_ticks=0` means the same tick as the signal (the paper behavior).
-  The reference uses a 2-cycle hardware latency; pass `reaction_ticks=2` to see the delayed path
-  (fills can drop because a later order crosses the stale book).
-- **CLI:** `python3 paper_jensen.py` (demo), `--mode rom --ticks 13`, `--mode lfsr --ticks 40
-  --seed 0xA5`, and `--json` for machine-readable output. `--verbose` prints every tick and the
-  per-order `order_id`, `side`, `price`, `qty`, fair value, edge, and edge_bps.
-- **Tests:** `python3 -m pytest tests/test_paper_jensen.py -q` — 25 tests covering the ROM word
-  decode, ROM determinism/profit, the LFSR period and seed validation, the Verilog bit mapping,
-  news encodings, replay determinism, and `EndOfFeed` semantics. The full suite is **564 tests** (`make tests`: 546 in `tests/` + 18 paper-desk adapter).
+- **Tests:** `python3 -m pytest tests/test_paper_ledger.py -q` — includes negative count/fill cases.
 
 ---
 
@@ -259,14 +215,14 @@ python3 -c "import paper_trade_exec; print('exec module ok')"  # import gate
 |---|---|
 | GitHub repo | `Kubo-cmd/lyta-grokbot-multi` — **PUBLIC** |
 | License | MIT License (open-source, permitted) |
-| OpenBot store | `~/Library/Application Support/OpenBot/openbot.db` (platform home) |
+| OpenBot home | `~/.openbot` (agents in `~/.openbot/agents/<name>/`) |
 | Grok Bot directory | `lyta-grok-desk/` (relative to repo root) |
 
 ---
 
 ## 📊 Trading Desk Parameters
 
-> **Current focus (Tightened):** 7/12 consensus, skip >100% 1h pump and <$50k liquidity, −35% SL / +50% TP. These are the tightened gate table; the 4-lane exits are −20% / 15% / 10% / +8% and the v10 simulator is −18% / 15% trailing. Paper observation only.
+> **Current focus (Tightened):** 7/12 consensus, skip >100% 1h pump and <$50k liquidity, −35% SL / +50% TP. The memecoin lane exits are −10% / 2% / 2% / +20% and the v10 simulator is −18% / 15% trailing. Paper observation only.
 
 ### Platform Comparison (Yes/No)
 
@@ -316,7 +272,7 @@ The gates above are also enforced deterministically before a tool call executes,
 
 ```bash
 printf '%s' '{"tool":"shell","args":{"command":"import solana"}}' | python3 guard/hook.py  # exit 2
-python3 -m pytest tests/test_guard.py tests/test_guard_wiring.py -q   # 26 checks
+python3 -m pytest tests/test_guard.py tests/test_guard_wiring.py -q
 make guard
 ```
 
@@ -324,7 +280,7 @@ make guard
 
 The dashboard gates the launch itself: `web_dashboard.py` builds the exact `python3 paper_run.py --minutes 60 --interval 10` command and passes it through `check_spawn()` (tool `subprocess`, `mode="enforce"`, so an unmatched command fails closed) before it reaches `subprocess.Popen`. A block prints the rule and exits 1 without starting the runner. Set `LYTA_GUARD_POLICY=/path/policy.json` to point the gate at a reviewable policy file (that is how `make guard` proves fail-closed behavior end to end); every decision is appended to `guard_audit.jsonl`.
 
-Test coverage: `tests/test_guard.py` (20 policy-engine checks) and `tests/test_guard_wiring.py` (6 wiring checks — real launch allowed, wallet-import/signing smuggled after the script path blocked, unmatched commands blocked, missing/broken policy fails closed). `make guard` runs both suites plus the hook exit codes plus a real dashboard launch against a blocking policy, which must exit 1 with the block message.
+Test coverage: `tests/test_guard.py` (policy-engine checks) and `tests/test_guard_wiring.py` (wiring checks — real launch allowed, wallet-import/signing smuggled after the script path blocked, unmatched commands blocked, missing/broken policy fails closed). `make guard` runs both suites plus the hook exit codes plus a real dashboard launch against a blocking policy, which must exit 1 with the block message.
 
 ### Trailing Exit Logic
 
@@ -354,7 +310,7 @@ Previously the logic used an always-true condition with a 2.5x multiplier, causi
 | PORTFOLIO | Position sizing manager |
 | EXECUTOR | Final micro-sizing executor ($0.20–$0.85 in the Circuit platform-prompt memory; the repo lanes use $0.20–$0.85 and the active v10 simulator uses 0.05 SOL under 7/12 — see ADR-001) |
 
-**Consensus bar:** Phase 2 frozen at 7/12 — a qualified majority on **one side** (not 7 active bots). The Phase 1 paper runner still uses `CONSENSUS_MIN=5`; see `docs/PAPER_PARAMS.md`. Market state and risk state flow through the Grok Bot router to all agents.
+**Consensus bar:** Phase 2 frozen at 7/12 — a qualified majority on **one side** (not 7 active bots). The `paper_run.py` runner now also requires `CONSENSUS_MIN=7`; see `docs/PAPER_PARAMS.md`. Market state and risk state flow through the Grok Bot router to all agents.
 
 ### Autonomous Grok run + gate bench
 
@@ -410,65 +366,85 @@ OpenBot runs on your own infrastructure (GitHub `de1lymoon` stack), so you bypas
 
 ## How It Works
 
-Each agent is scored daily based on its trading performance. Agents that earn the highest scores are retained; agents that fall below the pruning threshold are **deleted from the agent store** and their configuration is removed.
+The Performance Manager ranks the 12 paper-voting agents from closed trades in
+the OpenBot paper book (`run-logs/openbot_book_state.json`). It is read-only:
+it never deletes agents, never places trades, and writes no files.
 
-### Design Principles
-
-1. **Reward the percentage, not the absolute** — a +10% paper return on $6.00 is harder than +10% on $100, but the trade-off is that running fees and volatility differ. The agent's score is based on risk-adjusted percentage return.
-2. **Loss aversion** — losing costs 1.5× more than gaining is worth. A −5% day removes more points than a +5% day adds.
-3. **Prune aggressively** — if an agent fails (win rate < 35% for 3 weeks, or cumulative drawdown > 50%), delete it. The 12-bot consensus means weaker agents drop out automatically.
-4. **Score persistence** — daily scores are written to `performance_log.csv` and survive restarts.
+Only closed trades with `data_source == "dexscreener"` count. Synthetic and
+missing-data trades are ignored, and open positions are ignored. Each stored
+voter of a trade receives the trade's full realized `pnl_usd` (not split), and
+a duplicate voter counts once. `pnl_usd` is already net of entry and exit fees
+and slippage, so costs are not subtracted again. The book stores entry voters
+for the executed side; exit votes are irrelevant because exits are automatic. For
+each long paper trade, only agents that voted buy at entry are scored. Agents
+that voted sell, short, or pass receive neither credit nor penalty from that
+trade.
 
 ## Scoring Formula
 
+For each agent:
+
 ```text
-daily_score = +100 if win else −100      # binary
-profit_score = pnl_pct * 2.0               # scale with PnL
-volatility_penalty = −drawdown_pct * 0.5   # penalize drawdowns
-total_score = daily_score + profit_score + volatility_penalty
+score = sum(win PnL) + loss_aversion * sum(loss PnL)
 ```
 
-### Example
+- A win is a closed trade with `pnl_usd > 0`; a loss is `pnl_usd < 0`.
+- `loss_aversion` defaults to `2.0`, so losing PnL counts twice as much as
+  winning PnL of the same size.
+- A zero-PnL trade adds 0 but still counts as a trade.
 
-Agent A has a winning day (+3%) and a draw of 5%:
-- `daily_score = +100`
-- `profit_score = 3 * 2 = +6`
-- `volatility_penalty = −5 * 0.5 = −2.5`
-- **total_score = +103.5**
+Example: nine losses of -1.00 USD and one win of +10.00 USD score
+`10.00 + 2.0 * (-9.00) = -8.00`.
 
-Agent B loses −4% with a drawdown of 8%:
-- `daily_score = −100`
-- `profit_score = −4 * 2 = −8`
-- `volatility_penalty = −8 * 0.5 = −4`
-- **total_score = −112**
+## Ranking and the 10-Trade Cutoff
 
-## Pruning Policy
+An agent is ranked only with at least `min_trades` qualifying closed trades
+(default 10). Otherwise it is printed as `unranked (n/10)` and placed last
+without a rank number. All 12 voting agents are included, even those with zero
+trades. Ranked agents sort by score descending; ties break deterministically by
+agent id.
 
-| Condition | Action |
-|---|---|
-| 5 consecutive losing days | Delete agent immediately |
-| 3 consecutive losing weeks | Delete agent immediately |
-| 3 consecutive losing months | Delete agent immediately |
-| Cumulative drawdown > 50% | Delete agent immediately |
-| 3-week win rate < 35% | Delete agent |
+## Configuration
 
-## Performance Log
+`ScoringConfig` in `lyta_manager.py` reads two optional environment variables:
 
-All agent performance is logged to `performance_log.csv` with columns:
-`agent_id, date, pnl_pct, win, drawdown_pct, total_score, status`
+| Setting | Environment variable | Default | Valid range |
+|---|---|---|---|
+| `loss_aversion` | `LYTA_LOSS_AVERSION` | `2.0` | finite and `> 1` |
+| `min_trades` | `LYTA_MIN_TRADES` | `10` | whole number and `>= 1` |
 
-## Parameters (paper.toml)
+Non-numeric, non-finite, or out-of-range values fail the run with a clear error
+instead of being silently defaulted.
+
+## Performance Manager (OpenBot)
+
+Invoke the manager in OpenBot, or run:
+
+```bash
+python3 lyta_manager.py --book run-logs/openbot_book_state.json
+python3 lyta_manager.py --book run-logs/openbot_book_state.json --json
+python3 lyta_manager.py --book run-logs/openbot_book_state.json --dry-run
+```
+
+`--dry-run` is accepted for compatibility; the manager never writes anything.
+
+The default book path is `$LYTA_REPO_ROOT/run-logs/openbot_book_state.json`
+when that variable is set, otherwise the `run-logs/openbot_book_state.json`
+next to `lyta_manager.py`. A missing book reports every agent as
+`unranked (0/10)`; malformed JSON fails with a clear error.
+
+The old daily ±100 scoring and pruning recommendations are removed. There is
+no performance log, and the manager does not delete agents or place trades.
+
+## Parameters
 
 | Setting | Default | Description |
 |---|---|---|
-| `reward_learning_rate` | 0.05 | How quickly the agent adapts to new market conditions |
-| `prune_win_rate_min` | 0.35 | Minimum 3-week win rate before pruning |
-| `prune_drawdown_max` | 0.50 | Maximum cumulative drawdown before pruning |
-| `loss_aversion` | 1.5 | How much more losing costs than gaining rewards |
+| `loss_aversion` | `2.0` | Losing-PnL weight; read from `LYTA_LOSS_AVERSION` |
+| `min_trades` | `10` | Qualifying closed trades required to rank; read from `LYTA_MIN_TRADES` |
 
-> **Note:** The reward system is entirely paper-based. No real capital is ever risked when pruning.
-
----
+> **Note:** The reward system is entirely paper-based. No real capital is ever
+> risked, and the manager does not delete agents or place trades.
 
 ## 📁 Repository Layout
 
@@ -478,49 +454,38 @@ lyta-grokbot-multi/
 ├── ARCHITECTURE.md             # Platform split (Grok Bot server / OpenBot agents)
 ├── SECURITY.md                 # Reporting & secrets policy (paper-only)
 ├── CONTRIBUTING.md             # How to add rules / agents
-├── paper_run.py                # Continuous paper-trading runner (12-bot consensus; Phase 1 legacy, 5/12)
-├── paper_ledger.py             # Paper-only fill reconciliation + claim arithmetic (8 tests)
-├── run_paper.py                # 4-lane paper runner (7/12; spot 5/12), $6 per lane, 0.20–0.85 sizes
-├── papercore/router.py         # multi/single lane dispatcher (paper-only, zero-burn)
+├── paper_run.py                # Continuous paper-trading runner (12-bot consensus, 7/12, mark-to-market paper book)
+├── paper_ledger.py             # Paper-only fill reconciliation + claim arithmetic
+├── run_paper.py                # Memecoin paper runner (7/12), $6 capital, 0.20-0.85 sizes
+├── papercore/router.py         # Memecoin lane dispatcher (paper-only, zero-burn)
 ├── paper_desk_simulator.py     # Active 7/12, 0.05 SOL paper observer ($6 default; -18% stop trigger / 15% trailing; tightened gates 35%/50%)
 ├── pumpfun_desk_simulator.py   # Legacy/comparison adapter (100x / 600-SOL; only file with TelegramAlert)
 ├── pumpfun_prompt.txt          # Ready-to-paste Phase 2 pump.fun prompt
-├── paper_fair_value.py         # Fair-value paper matcher + deterministic demo/replay
-├── scripts/                    # Auxiliary scripts
+├── scripts/                    # Auxiliary scripts, including OpenBot 0.6.x install
 ├── config/                     # Local config (git-ignored; see .env.example)
-│   ├── pumpfun_desk_config.txt # Phase 2 pump.fun memecoin config
-│   ├── best_route_comparison.json
-│   ├── bot_versions_config.json
-│   └── your_run_config.json
-├── legacy/                     # Experimental / superseded artifacts
+│   └── pumpfun_desk_config.txt # Phase 2 pump.fun memecoin config
 ├── tests/                      # pytest suite for desk components
-│   └── test_paper_fair_value.py # 27 tests for the fair-value matcher
-├── lyta-grok-desk/             # OpenBot agent workspace (12 bots + paper BTC/ETH agent)
-│   ├── paper.toml            # Platform config + agent triggers
-│   ├── AGENTS.md               # Agent catalog & runbook
-│   ├── index.ts                # Router entry point
-│   ├── package.json            # Node.js / TypeScript manifest
-│   ├── _paper_agent.ts         # Paper BTC/ETH paper agent (Phase 1)
+├── lyta-grok-desk/             # OpenBot agent workspace (12 memecoin bots)
+│   ├── paper.toml              # Platform config + agent triggers
+│   ├── AGENTS.md               # Agent catalog and OpenBot 0.6.x install notes
+│   ├── index.ts                # 12-agent memecoin desk runner
+│   ├── package.json            # TypeScript manifest and tsc build
+│   ├── openbot/plugin.ts       # OpenBot 0.6.x runtime plugin source
 │   ├── _signal_agent.ts        # Signal scanner
 │   ├── _analyst_agent.ts       # Rug/liquidity/score analyst
-│   ├── _trader_agent.ts        # Micro-sizing execution ($0.20–$0.85)
+│   ├── _trader_agent.ts        # Micro-sizing execution ($0.20-$0.85)
 │   ├── _risk_agent.ts          # Risk gate (3% risk, 5x max, stand-down)
 │   ├── _devwatch_agent.ts      # On-chain devwatch monitoring
 │   ├── _scout_agent.ts         # Narrative/rug scout
 │   ├── _trencher_agent.ts      # TrenchAI monitor
-│   ├── _grok_router.ts         # Server router — routes to LYTA agents
+│   ├── _grok_router.ts         # Optional router to LYTA agents
 │   ├── trading_desk.py         # TradingDesk class (state + terminal/HTML render)
 │   ├── trading_desk_cli.py     # CLI entry point
-│   ├── paper_ai_prompt.txt   # Multi-agent Paper AI prompt library
-│   ├── CURCH_BOT_MULTI_AGENT_PROMPT.txt
-│   ├── paper_ai_12bot_prompt.txt
-│   ├── CURCH_BOT_STARTUP_PROMPT.txt
 │   └── SECURITY.md
-└── docs/                       # Design & strategy documentation
-    ├── STRATEGY_FINALIZE.md
-    ├── comparison_showcase.md
-    ├── MULTI_VERSION_REPORT.md
-    └── PAPER_COMPLETE.md
+└── docs/                       # Design and strategy documentation
+    ├── PHASE2.md
+    ├── REPO_MAP.md
+    └── README.md
 ```
 
 > **Spec note — three tracks, not one number:**
@@ -528,8 +493,8 @@ lyta-grokbot-multi/
 > | Track | Consensus | Size | Stop / trail | Notes |
 > |---|---|---|---|---|
 > | `paper_desk_simulator.py` (active v10) | 7/12 | 0.05 SOL buy | −18% trigger / 15% trailing from peak | Tightened gates also require −35% SL / +50% TP validation |
-> | `lanes/*/lane.json` (current 4-lane pass) | 7/12; spot 5/12 | $0.20–$0.85 | −10% stop / 2% trailing / 2% trail trigger / +20% TP | $6.00 capital per lane |
-> | OpenBot `paper.toml` + `_paper_agent.ts` | 7/12 | micro sizing (3% risk) | −35% SL / +50% TP | $100 paper pool; gate table, not the $0.05 simulator |
+> | `lanes/memecoins/lane.json` (memecoin lane) | 7/12 | $0.20-$0.85 | -10% stop / 2% trailing / 2% trail trigger / +20% TP | $6.00 capital |
+> | OpenBot `paper.toml` + `index.ts` | 7/12 | micro sizing (3% risk) | −35% SL / +50% TP | paper pool; gate table, not the $0.05 simulator |
 >
 > The `$0.20–$0.85` executor and the 7/8 Phase 3 gate are Circuit platform prompt
 > memory / a separate Phase 3 experiment. They are not byte-for-byte equivalent
@@ -539,10 +504,10 @@ lyta-grokbot-multi/
 
 | Step | Command / Action |
 |------|------------------|
-| 1. Paper run (spot, OpenBot) | `python3 paper_run.py --minutes 30` |
+| 1. Live dashboard + paper session | `python3 web_dashboard.py --port 8080` |
 | 2. One-shot check | `python3 paper_run.py --once` |
-| 3. 4-lane paper pass | `python3 run_paper.py --iterations 160 --verbose` |
-| 4. Agent workspace | Open `lyta-grok-desk/` in OpenBot; triggers fire from `paper.toml` |
+| 3. Memecoin paper pass | `python3 run_paper.py --iterations 160 --verbose` |
+| 4. Agent workspace | Install `lyta-grok-desk/` into OpenBot 0.6.x; see the OpenBot install section |
 
 See `ARCHITECTURE.md` for the full platform split and `lyta-grok-desk/AGENTS.md` for the agent catalog.
 
@@ -550,6 +515,17 @@ See `ARCHITECTURE.md` for the full platform split and `lyta-grok-desk/AGENTS.md`
 - All trading agents are **paper-only** — no real trades, no wallet import, no signing, no order execution.
 
 ---
+
+## OpenBot 0.6.x install
+
+OpenBot 0.6.x loads agents from `~/.openbot/agents/<name>/AGENT.md` and loads community plugins from compiled JavaScript at `~/.openbot/plugins/<id>/dist/index.js`. The desk keeps TypeScript sources in git and compiles them locally. It does not commit generated `.js` copies.
+
+```bash
+cd lyta-grok-desk && bun install && bunx tsc
+python3 scripts/install_openbot_desk.py
+```
+
+Restart OpenBot after install. Then send a message to `lyta-grok-desk` or any of the 12 desk agents. The install updates paper-only `AGENT.md` files in place, adds the Performance Manager, and copies the compiled `lyta-desk` plugin. No wallet import, no signing, and no real trades.
 
 ## 🚀 Phase 2 — Pump.fun Memecoin Trading (SION PINNED)
 
@@ -565,7 +541,7 @@ lane. Keep Telegram OFF for the active paper desk.
 # 1. Run the frozen 7/12 paper-desk simulator (continuous; Ctrl+C to stop)
 python3 paper_desk_simulator.py --collateral 6
 
-# 2. Run the 4-lane paper pass (memecoins, perps, prediction, spot; 7/12 except spot 5/12)
+# 2. Run the memecoin paper pass (7/12)
 python3 run_paper.py --iterations 160 --verbose
 
 # 3. Telegram: NOT wired in the active observer. The legacy
@@ -577,10 +553,10 @@ python3 run_paper.py --iterations 160 --verbose
 cat lyta-grok-desk/paper.toml   # frozen 7/12, -35%/+50%, $50k floor, 3% risk
 ```
 
-`lanes/*/lane.json` holds the per-lane configs. `paper.toml` is the OpenBot
+`lanes/memecoins/lane.json` holds the memecoin lane config. `paper.toml` is the OpenBot
 gate table (7/12, −35%/+50%, $50k liquidity floor, 3% risk); it does not set
-the 0.05 SOL simulator size. The lane configs use $6.00 capital and
-$0.20–$0.85 per-trade sizes.
+the 0.05 SOL simulator size. The memecoin lane uses $6.00 capital and
+$0.20-$0.85 per-trade sizes.
 
 ### Paper-Only Guarantees
 
@@ -644,7 +620,7 @@ the same alerts for the overall summary view.
   labels
 - **Shared state** — all simulation state includes `paper_only: true`
 
-### Agent Roles (12 bots + paper BTC/ETH agent)
+### Agent Roles (12 bots)
 
 | Agent | Role |
 |-------|------|
@@ -660,7 +636,6 @@ the same alerts for the overall summary view.
 | RESEARCHER | On-chain research agent (liq >$50k + rugScore <0.28) |
 | PORTFOLIO | Position sizing manager (3% risk, 5x max) |
 | EXECUTOR | Final micro-sizing executor ($0.20–$0.85 in the Circuit platform-prompt memory; the repo lanes use $0.20–$0.85 and the active v10 simulator uses 0.05 SOL under 7/12 — see ADR-001) |
-| PAPER | Paper trading agent (Paper BTC/ETH) |
 
 ### Trading Rules (Phase 2)
 
@@ -671,8 +646,8 @@ the same alerts for the overall summary view.
 - Stop loss −35% / take profit +50% (`stop_loss_pct=35`, `take_profit_pct=50`)
 - 3% risk, max leverage 5, paper-only
 
-**Active lane configs (`lanes/*/lane.json`; $6.00 per lane):**
-- 7/12 consensus (spot lane is 5/12), $0.20–$0.85 per trade
+**Active lane config (`lanes/memecoins/lane.json`; $6.00):**
+- 7/12 consensus, $0.20-$0.85 per trade
 - −10% stop, 2% trailing from peak, 2% trail trigger, +20% take profit, 160-tick cap
 - 100 bps entry/exit fees + $0.001 flat, 3% risk, max leverage 1–2
 
@@ -685,12 +660,25 @@ the same alerts for the overall summary view.
 - Exit check first every 15min run (exits checked before any entry)
 - Stand-down messages name the active buy filters when nothing qualifies
 
+
+**Paper runner accounting (`paper_run.py`, since 2026-12-31):**
+- Starts each session at 100 USD of virtual funds with no trade history.
+- Opens a long paper position at the live DexScreener price when at least 7 of 12 agents vote buy and the 0.35 score gate passes.
+- Holds the position and marks it to later observed prices every tick. Equity is cash plus open positions at market, after estimated exit costs.
+- PnL scales with the position size (10% of equity by default). It is not a fixed percent of the whole balance.
+- Costs: 100 bps fee each way, 0.001 USD flat fee, plus slippage of 0.1% plus position size divided by pool liquidity, capped at 5%. Override with `LYTA_PAPER_FEE_BPS`, `LYTA_PAPER_SLIPPAGE_BASE`, and `LYTA_PAPER_SLIPPAGE_IMPACT`.
+- Exits: -10% stop, +20% take profit, 2% trailing stop after a 2% rise, and a 160-tick max hold, which is enforced.
+- At most 4 open positions, one per token, and a 12-tick cooldown after a token closes.
+- Synthetic fallback data never opens a trade. The dashboard shows trading paused.
+- `/api/state` adds open positions, cash, equity, realized and unrealized PnL, an equity series, closed trades with exit reasons, win rate, expectancy, and max drawdown.
+- These are paper results on observed prices. They are not evidence of profit.
+
 **Paper runner (Phase 1) parameters** — see `docs/PAPER_PARAMS.md` (weights, trend
-staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
+staleness, `CONSENSUS_MIN=7` since 2026-12-31, validation table for Ticks 1–358).
 
 ### Status
 
-- Phase 1: paper session complete (Ticks 1–358, final capital $13.67, win-rate 34.2%,
+- Phase 1 (synthetic data, model-priced PnL, not a live result): paper session complete (Ticks 1–358, final capital $13.67, win-rate 34.2%,
   expectancy −0.94, 202 trades). Paper pool $100, Telegram OFF, no wallet, no signing.
 - Phase 2: **activated only on the `pumpfun` trigger; paper-only until then.**
 
@@ -698,8 +686,8 @@ staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
 
 ## 📐 Parameter reference (paper)
 
-- `paper_run.py` — legacy 12-bot runner, `CONSENSUS_MIN = 5`, trend staleness, state writer
-- `run_paper.py` — 4-lane runner; reads `lanes/*/lane.json` (7/12, spot 5/12, $6/lane, $0.20–$0.85)
+- `paper_run.py` — 12-bot runner, `CONSENSUS_MIN = 7`, trend staleness, state writer
+- `run_paper.py`: memecoin runner; reads `lanes/memecoins/lane.json` (7/12, $6, $0.20-$0.85)
 - `papercore/router.py` — multi/single dispatcher: runs every lane independently or one `--focus` lane; paper-only enforced per lane, zero-burn
 - `lyta-grok-desk/trading_desk.py` — P&L metrics
 - `docs/PAPER_PARAMS.md` — full table + validation (Ticks 1–358, win-rate 34.2%,
@@ -710,8 +698,8 @@ staleness, `CONSENSUS_MIN=5`, validation table for Ticks 1–358).
 ## 📊 Phase 2 status
 
 - **Ready, but not live.** Pump.fun adapter (`pumpfun_adapter.py`), config
-  (`config/pumpfun_desk_config.txt`), docs (`docs/PHASE2.md`), the 4-lane pass
-  (`run_paper.py` + `lanes/*/lane.json`), and the simulator
+  (`config/pumpfun_desk_config.txt`), docs (`docs/PHASE2.md`), the memecoin pass
+  (`run_paper.py` + `lanes/memecoins/lane.json`), and the simulator
   (`paper_desk_simulator.py`) are all in place and verified.
 - Say `pumpfun` to activate Phase 2 — it will stay **paper-only** until you give the
 explicit go. No wallet import. No signing. No live trades. Telegram OFF.

@@ -3,18 +3,12 @@
 from __future__ import annotations
 
 from lanes.memecoins.lane import MemecoinLane
-from lanes.perps.lane import PerpsLane
-from lanes.prediction.lane import PredictionLane
-from lanes.spot.lane import SpotLane
 
 from .engine import PaperEngine
 from .spec import LaneSpec
 
 _LANES = {
     "memecoins": MemecoinLane,
-    "perps": PerpsLane,
-    "prediction": PredictionLane,
-    "spot": SpotLane,
 }
 
 

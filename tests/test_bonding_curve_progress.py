@@ -9,7 +9,10 @@ The fixture is a real captured curve snapshot (decodes to a nonzero progress wit
 validated layout); the live test exercises the full RPC+PDA+decode path on a live mint.
 """
 import base64
+import importlib.util
 import os
+import socket
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -102,6 +105,36 @@ def test_enrich_live_attaches_real_progress_to_pumpfun_mint():
     assert 0.0 <= p <= 100.0
 
 
+_needs_solders = pytest.mark.skipif(
+    importlib.util.find_spec("solders") is None, reason="solders is not installed"
+)
+
+
+@pytest.fixture
+def _live_rpc():
+    rpc = os.environ.get("SOLANA_RPC_URL") or "https://api.mainnet-beta.solana.com"
+    url = urlsplit(rpc)
+    port = url.port or (80 if url.scheme == "http" else 443)
+    try:
+        with socket.create_connection((url.hostname, port), timeout=3):
+            pass
+    except OSError:
+        pytest.skip("Solana RPC is unreachable")
+
+
+def _live(test):
+    pytest.mark.integration(test)
+    _needs_solders(test)
+    return pytest.mark.usefixtures("_live_rpc")(test)
+
+
+test_enrich_strips_pump_tag_live = _live(test_enrich_strips_pump_tag_live)
+test_enrich_live_attaches_real_progress_to_pumpfun_mint = _live(
+    test_enrich_live_attaches_real_progress_to_pumpfun_mint
+)
+
+
+@_live
 def test_bonding_curve_progress_live_known_mint():
     # Live integration: derived PDA must equal the known curve, and decoding must
     # agree with a direct account read. Skips if the token has migrated/closed.
@@ -156,6 +189,8 @@ def test_enrichment_flows_into_lane_features_and_gate(monkeypatch):
         assert pc2 and pc2[0]["status"] == "MISSING"  # honest MISSING, never PASS/fake
 
 
+@pytest.mark.integration
+@_needs_solders
 def test_bonding_curve_progress_requires_pump_program_owner(monkeypatch):
     """Owner check: a valid base64 account owned by another program is not a curve."""
     raw = _fixture_raw()

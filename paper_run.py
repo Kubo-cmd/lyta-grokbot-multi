@@ -13,13 +13,16 @@ Usage:
 
 Requires: python3, no external deps.
 
-# PHASE 1 LEGACY — OPENBOT 12-AGENT RUNNER (PAPER ONLY)
-# pump.fun Phase 2 lives in `run_paper.py` + `lanes/*/lane.json` (7/12, spot 5/12).
-# This runner remains the Phase 1 path at 5/12; do not use it as the lane gate.
-# Trading costs: 0.02% fees, 0.05% slippage, fixed gas per trade
+# OPENBOT 12-AGENT PAPER RUNNER (PAPER ONLY)
+# Consensus: 7 of 12 buy votes, matching the frozen lyta-grok-desk/paper.toml.
+# Positions open at the live DexScreener price, stay open, and are marked to
+# later observed prices every tick (see paper_book.py). PnL comes from price
+# moves and scales with the position size.
+# Trading costs: 100 bps fee each way plus slippage that grows as pool
+# liquidity falls (defaults from lanes/memecoins/lane.json).
 # 12 bots: SCOUT, FILTER, ANALYST, DEV_WATCH, CONVICTION, MOMENTUM,
 #          SCALPER, CONTRARIAN, TREND, RESEARCHER, PORTFOLIO, EXECUTOR
-# Paper pool: $6 (zero-burn; the production preset is $6.00)
+# Paper pool: $100 of virtual funds (zero-burn)
 # Session: 60 minutes (Phase 1 historical final capital $13.67)
 
 """
@@ -41,6 +44,8 @@ if REPO_ROOT not in sys.path:
 
 import importlib.util
 
+import paper_book
+
 _desk_path = os.path.join(REPO_ROOT, "lyta-grok-desk", "trading_desk.py")
 _spec = importlib.util.spec_from_file_location("trading_desk", _desk_path)
 _td_mod = importlib.util.module_from_spec(_spec)
@@ -59,8 +64,8 @@ sys.modules["pumpfun_desk_simulator"] = _telegram_mod
 _telegram_spec.loader.exec_module(_telegram_mod)
 TelegramAlert = _telegram_mod.TelegramAlert
 
-# Zero-burn paper capital preset (the same $6.00 production preset)
-PAPER_CAPITAL = 6.00
+# Zero-burn paper capital preset. Above the shared engine's $25 minimum equity.
+PAPER_CAPITAL = 100.00
 
 # Create the global trading desk (same as pumpfun_desk_simulator.py)
 TRADE_DESK = TradingDesk(capital=PAPER_CAPITAL, asset="GOBLIN", config="v3")
@@ -84,12 +89,10 @@ BOT_NAMES = [
     "EXECUTOR",
 ]
 
-# 5+ bot consensus required (Phase 1 paper runner; Phase 2 frozen at 7/12) before any paper capital move
-CONSENSUS_MIN = 5
-# Per-tick direction bias — A3b paper-desk knobs (values live below in run_session)
-SIGNAL_GATE = 0.35  # |signal| >= 0.35 → qualifies for a trade
-BASE_CHANGE_BUY = 0.010  # +1.0% on BUY (shared tuner imports these)
-BASE_CHANGE_SELL = -0.010  # −1.0% on SELL
+# 7 of 12 buy votes required before any paper position opens (frozen paper.toml).
+CONSENSUS_MIN = 7
+# A3b paper-desk knob: |signal| >= 0.35 qualifies for a trade
+SIGNAL_GATE = 0.35
 # Per-consensus-tick % P&L — feeds win_rate / expectancy on the desk
 _tick_pnls: list[float] = []
 # Per-trade log: tick-level P&L, votes, gate reasons (tuning data)
@@ -295,10 +298,6 @@ def run_bot(bot_name: str, signal: dict) -> str:
             return "sell"
         return "hold"
 
-    elif bot_name == "DEV_WATCH":
-        # Dev watch (never trades, stands down)
-        return "stand_down"
-
     return "pass"
 
 
@@ -427,30 +426,241 @@ def generate_market() -> dict:
     }
 
 
-# ── Realistic trading costs (paper trading) ─────────────────────────
-# Realistic trading costs: fees, slippage, and gas.
-# These are paper-simulation costs, NOT real money charges.
-# Typical crypto fees: 0.01-0.1% per trade (paper simulation)
-TRADING_FEES = 0.0002  # 0.02% per trade (maker-taker blended, paper sim)
-SLIPPAGE = 0.0005  # 0.05% typical slippage (paper sim)
-GAS_COST = 0.001  # Fixed gas cost per trade (paper sim)
+# ── Read-only live DEX feed ────────────────────────────────────────────────
+DEXSCREENER = "https://api.dexscreener.com"
 
 
-def apply_trading_costs(capital: float, trades: int) -> float:
-    """Apply realistic trading costs to capital."""
-    if trades == 0:
-        return capital
-    # Fee: 0.25% per trade
-    fees = capital * TRADING_FEES * trades
-    # Slippage: 0.5% per trade (on average)
-    slippage = capital * SLIPPAGE * trades
-    # Fixed gas cost
-    total_cost = fees + slippage + (GAS_COST * trades)
-    return capital - total_cost
+def _dex_get(path: str):
+    """Read public DexScreener market data. No wallet or order access."""
+    import urllib.request
+
+    req = urllib.request.Request(
+        DEXSCREENER + path,
+        headers={"User-Agent": "Mozilla/5.0 (LYTA paper desk)", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=5) as response:
+        return json.load(response)
+
+
+def _finite(value) -> float | None:
+    import math
+
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _txn_counts(txns: dict, window: str) -> tuple[float | None, float | None]:
+    """Buys and sells for one DexScreener txn window, or (None, None) if absent."""
+    counts = (txns or {}).get(window)
+    if not isinstance(counts, dict):
+        return None, None
+    buys = _finite(counts.get("buys"))
+    sells = _finite(counts.get("sells"))
+    if buys is None and sells is None:
+        return None, None
+    return buys, sells
+
+
+def market_from_pair(pair: dict) -> dict | None:
+    """Normalize a Solana pair for the existing agents.
+
+    Price, liquidity, volume, and price changes come from DexScreener.
+    Score and risk are local estimates; DexScreener does not audit tokens.
+    """
+    if not isinstance(pair, dict) or pair.get("chainId") != "solana":
+        return None
+    base = pair.get("baseToken") or {}
+    changes = pair.get("priceChange") or {}
+    price = _finite(pair.get("priceUsd"))
+    liq = _finite((pair.get("liquidity") or {}).get("usd"))
+    vol = _finite((pair.get("volume") or {}).get("h24"))
+    change = _finite(changes.get("h24"))
+    if price is None or price <= 0 or liq is None or liq <= 0 or vol is None or change is None:
+        return None
+    if not base.get("symbol") or not base.get("address"):
+        return None
+    h1 = _finite(changes.get("h1"))
+    m5 = _finite(changes.get("m5"))
+    h6 = _finite(changes.get("h6"))
+    txns = pair.get("txns") or {}
+    buys, sells = _txn_counts(txns, "h1")
+    buys_m5, sells_m5 = _txn_counts(txns, "m5")
+    buys_h6, sells_h6 = _txn_counts(txns, "h6")
+    volume_h1 = _finite((pair.get("volume") or {}).get("h1"))
+    pair_created_at = _finite(pair.get("pairCreatedAt"))
+    buys_for_ratio = buys or 0.0
+    sells_for_ratio = sells or 0.0
+    buy_ratio = buys_for_ratio / (buys_for_ratio + sells_for_ratio) if buys_for_ratio + sells_for_ratio > 0 else 0.5
+    liquidity = min(1.0, liq / 150_000.0)
+    short = h1 if h1 is not None else change
+    trend = "up" if short > 0 else "down" if short < 0 else "sideways"
+    score = round(100 * (0.5 * buy_ratio + 0.3 * liquidity + (0.2 if change > 0 else 0.0)))
+    risk = 1.0 - (0.5 * liquidity + 0.5 * buy_ratio)
+    if change < -20:
+        risk = min(1.0, risk + 0.3)
+    return {
+        "symbol": str(base["symbol"])[:32],
+        "token_address": str(base["address"]),
+        "pair_address": str(pair.get("pairAddress") or ""),
+        "dex": str(pair.get("dexId") or ""),
+        "score": max(0, min(100, score)),
+        "rug_risk": round(max(0.0, min(1.0, risk)), 3),
+        "liquidity": liquidity,
+        "volume": min(1.5, vol / 500_000.0),
+        "dex_liquidity_usd": liq,
+        "dex_volume_usd": vol,
+        "change24h": change,
+        "change5m": m5,
+        "change1h": h1,
+        "change6h": h6,
+        "buys_m5": buys_m5,
+        "sells_m5": sells_m5,
+        "buys_h1": buys,
+        "sells_h1": sells,
+        "buys_h6": buys_h6,
+        "sells_h6": sells_h6,
+        "volume_h1_usd": volume_h1,
+        "pair_created_at": pair_created_at,
+        "price": price,
+        "volatility": 0.0,
+        "trend": trend,
+        "trend_strength": min(1.0, abs(short) / 10.0),
+        "trend_age": 0,
+        "data_source": "dexscreener",
+    }
+
+
+class DexMarketFeed:
+    """Cycle through public Solana memecoin quotes, with synthetic fallback."""
+
+    def __init__(self):
+        self.addresses: list[str] = []
+        self.markets: list[dict] = []
+        self.discovered_at = 0.0
+        self.fetched_at = 0.0
+        self.retry_at = 0.0
+        self.index = 0
+        self.error = ""
+
+    def _discover(self):
+        addresses: list[str] = []
+        errors: list[str] = []
+        for path in ("/token-boosts/top/v1", "/token-profiles/latest/v1"):
+            try:
+                items = _dex_get(path)
+                for item in items if isinstance(items, list) else []:
+                    if isinstance(item, dict) and item.get("chainId") == "solana":
+                        address = item.get("tokenAddress")
+                        if (
+                            isinstance(address, str)
+                            and address.isalnum()
+                            and address not in addresses
+                        ):
+                            addresses.append(address)
+            except (OSError, ValueError) as exc:
+                errors.append(f"{type(exc).__name__}: {exc}")
+                if isinstance(exc, OSError) and not addresses and path == "/token-boosts/top/v1":
+                    # Avoid stacking timeouts when the service is unreachable.
+                    raise
+        addresses = addresses[:20]
+        # Include established Solana memecoins alongside newly promoted tokens.
+        for query in ("pump", "bonk", "trump"):
+            try:
+                data = _dex_get("/latest/dex/search?q=" + query)
+            except (OSError, ValueError) as exc:
+                errors.append(f"{type(exc).__name__}: {exc}")
+                break
+            for pair in (data.get("pairs") or []) if isinstance(data, dict) else []:
+                market = market_from_pair(pair)
+                if market is None or market["symbol"].upper() in {"SOL", "WSOL", "USDC", "USDT"}:
+                    continue
+                address = market["token_address"]
+                if address.isalnum() and address not in addresses:
+                    addresses.append(address)
+        if not addresses:
+            raise ValueError(errors[0] if errors else "no Solana tokens returned")
+        self.addresses = addresses[:60]
+        self.discovered_at = time.time()
+
+    def _refresh(self):
+        now = time.time()
+        if not self.addresses or now - self.discovered_at >= 300:
+            self._discover()
+        pairs = []
+        for offset in range(0, len(self.addresses), 30):
+            batch = _dex_get("/tokens/v1/solana/" + ",".join(self.addresses[offset : offset + 30]))
+            if not isinstance(batch, list):
+                raise ValueError("unexpected DexScreener response")
+            pairs.extend(batch)
+        best: dict[str, dict] = {}
+        for pair in pairs:
+            if not isinstance(pair, dict):
+                continue
+            market = market_from_pair(pair)
+            if market is None:
+                continue
+            previous = best.get(market["token_address"])
+            if previous is None or market["dex_liquidity_usd"] > previous["dex_liquidity_usd"]:
+                best[market["token_address"]] = market
+        if not best:
+            raise ValueError("no usable Solana pairs returned")
+        self.markets = [best[a] for a in self.addresses if a in best]
+        self.fetched_at = time.time()
+        self.error = ""
+
+    def next_market(self) -> dict:
+        now = time.time()
+        if now >= self.retry_at:
+            try:
+                if not self.markets or self.error or now - self.fetched_at >= 5:
+                    self._refresh()
+            except (OSError, ValueError, TypeError, AttributeError) as exc:
+                self.error = f"{type(exc).__name__}: {exc}"
+                self.markets = []
+                self.retry_at = time.time() + 30
+                print(
+                    f"  [WARN] DexScreener unavailable; using synthetic data: {self.error}",
+                    file=sys.stderr,
+                )
+        if self.markets and not self.error:
+            # Start each sweep with tokens the agents view most favorably.
+            if self.index % len(self.markets) == 0:
+
+                def rank(m):
+                    signal = compute_signal(m)
+                    buys = sum(run_bot(bot, signal) == "buy" for bot in BOT_NAMES)
+                    return (buys, signal["signal"])
+
+                self.markets.sort(key=rank, reverse=True)
+            market = dict(self.markets[self.index % len(self.markets)])
+            self.index += 1
+            market["data_fetched_at"] = datetime.fromtimestamp(self.fetched_at).isoformat(
+                timespec="seconds"
+            )
+            return market
+        market = generate_market()
+        market["data_source"] = "synthetic"
+        market["data_fallback_reason"] = self.error or "DexScreener unavailable"
+        return market
+
+
+# ── Trading costs (paper) ──────────────────────────────────────────
+# Costs live in paper_book.BookConfig: 100 bps fee each way, a 0.001 USD flat
+# fee, and slippage = base + impact * notional / pool liquidity (capped).
+# Override with LYTA_PAPER_FEE_BPS, LYTA_PAPER_SLIPPAGE_BASE,
+# LYTA_PAPER_SLIPPAGE_IMPACT. Paper simulation only; no real charges.
 
 
 # ── Main paper trading loop ───────────────────────────────────────
-def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = True):
+def run_session(
+    minutes: float = 30.0,
+    interval: float = 10.0,
+    verbose: bool = True,
+    live_data: bool = False,
+):
     """Run the paper trading session through the SHARED engine.
 
     OpenBot and Grok-Bot both run the SAME shared PaperDesk:
@@ -478,6 +688,12 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     from lyta_grok_desk_paper_core import PaperDesk, Signal
 
     desk = PaperDesk(name="OpenBot", capital=PAPER_CAPITAL, consensus_min=CONSENSUS_MIN)
+    live_feed = DexMarketFeed() if live_data else None
+    book = paper_book.PaperBook()
+    book.cash = book.start_cash = float(PAPER_CAPITAL)
+    book.peak_equity = float(PAPER_CAPITAL)
+    opened_count = 0
+    paused_ticks = 0
     # ── END SHARED ENGINE ───────────────────────────────────────────────────
 
     print("=" * 72)
@@ -485,7 +701,7 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     print("  A3b consensus gate + paper-only capital guard + verbose stand-down logging")
     print("=" * 72)
     print(f"  Start: {datetime.now().strftime('%H:%M:%S')}")
-    print(f"  Duration: {minutes} minutes")
+    print("  Duration: continuous" if minutes == float("inf") else f"  Duration: {minutes} minutes")
     print(f"  Paper capital: ${PAPER_CAPITAL:.2f}  (paper-only, no real trades)")
     print("  Asset: GOBLIN")
     print(f"  Session interval: {interval} seconds")
@@ -494,7 +710,8 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
     try:
         while time.time() < end:
             tick += 1
-            market = generate_market()
+            market = live_feed.next_market() if live_feed is not None else generate_market()
+            market.setdefault("data_source", "synthetic")
             market["_ticks"] = _market_state["_ticks"]
             market["tick"] = tick
 
@@ -521,7 +738,39 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
                 val = float(_signal["signal"])
                 return val if abs(val) >= 0.05 else 0.0
 
-            def _execute(pair, direction, gate, _market=market, _tick=tick):
+            now_str = datetime.now().strftime("%H:%M:%S")
+            real_data = market.get("data_source") == "dexscreener"
+            if not real_data:
+                paused_ticks += 1
+
+            # Mark open positions to the latest observed prices, then check exits.
+            closed_now: list[dict] = []
+            if real_data and live_feed is not None:
+                quotes = {m["token_address"]: m for m in live_feed.markets}
+                book.mark(quotes, tick)
+                closed_now = book.check_exits(tick, now_str)
+                for trade in closed_now:
+                    print(
+                        f"  [PAPER] CLOSE {trade['symbol']} {trade['exit_reason']} "
+                        f"entry {trade['entry_price']:.8g} exit {trade['exit_price']:.8g} "
+                        f"pnl {trade['pnl_usd']:+.4f} ({trade['pnl_pct']:+.2f}%)"
+                    )
+            desk.equity = book.equity
+            desk.open_positions = dict(book.positions)
+
+            opened_now: dict = {}
+
+            def _execute(
+                pair,
+                direction,
+                gate,
+                _market=market,
+                _tick=tick,
+                _votes=votes,
+                _real=real_data,
+                _now=now_str,
+                _opened=opened_now,
+            ):
                 # Engine gate dict (apply_a3b_gate) carries 'qualified' / 'base_change',
                 # not 'gate_passed'.
                 if not gate.get("qualified"):
@@ -529,32 +778,33 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
                         "executed": False,
                         "reason": gate.get("stand_down_reason") or "entry not qualified",
                     }
-                size = desk.equity * 0.10
-                trend_mult = {
-                    "up": 1.0 + abs(_market.get("trend_strength", 0.0)) * 0.3,
-                    "down": 1.0 - abs(_market.get("trend_strength", 0.0)) * 0.3,
-                }.get(_market.get("trend"), 1.0)
-                new_cap = desk.equity * (1.0 + gate["base_change"] * trend_mult)
-                new_cap = apply_trading_costs(new_cap, 1)
-                desk.equity = new_cap
-                side = "LONG" if gate["base_change"] > 0 else "SHORT"
-                pnl_frac = (new_cap - desk.equity) / desk.equity if desk.equity else 0.0
-                desk.trades.append(
-                    {
-                        "symbol": pair["symbol"],
-                        "tick": _tick,
-                        "side": side,
-                        "size": round(size, 4),
-                        "pnl_pct": round(pnl_frac * 100.0, 2),
-                    }
+                token = str(_market.get("token_address") or _market.get("symbol"))
+                block = book.entry_block_reason(token, _tick, _real)
+                if block:
+                    return {"executed": False, "reason": block}
+                pos = book.open(
+                    token=token,
+                    symbol=str(_market.get("symbol")),
+                    price=float(_market.get("price") or 0.0),
+                    liquidity_usd=float(_market.get("dex_liquidity_usd") or 0.0),
+                    tick=_tick,
+                    time_str=_now,
+                    voters=[b for b, v in _votes.items() if v == "buy"],
+                    data_source=str(_market.get("data_source")),
+                )
+                if pos is None:
+                    return {"executed": False, "reason": "entry price missing"}
+                _opened["pos"] = pos
+                print(
+                    f"  [PAPER] OPEN {pos.symbol} size {pos.size_usd:.4f} "
+                    f"price {pos.entry_price:.8g} fill {pos.fill_price:.8g}"
                 )
                 return {
                     "executed": True,
-                    "symbol": pair["symbol"],
-                    "side": side,
-                    "size": round(size, 4),
-                    "base_change": gate["base_change"],
-                    "pnl_pct": round(pnl_frac * 100.0, 2),
+                    "symbol": pos.symbol,
+                    "side": "LONG",
+                    "size": round(pos.size_usd, 4),
+                    "price": pos.entry_price,
                 }
 
             result = None
@@ -571,14 +821,108 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
                 print(f"  [WARN] tick {tick} engine error: {exc}", file=sys.stderr)
                 result = None
 
-            # Mirror shared-engine state into the Dashboard for the web view.
-            TRADE_DESK.update_capital(max(0.01, desk.equity))
+            counts = dict.fromkeys(("buy", "sell", "pass", "hold", "stand_down"), 0)
+            for vote in votes.values():
+                if vote in counts:
+                    counts[vote] += 1
+            _market_state["_ticks"].append(
+                {
+                    "tick": tick,
+                    "symbol": market["symbol"],
+                    "trend": market["trend"],
+                    "change24h": market["change24h"],
+                    "score": market["score"],
+                    "rug_risk": round(market["rug_risk"], 2),
+                    "liquidity": round(market["liquidity"], 2),
+                    "volume": round(market["volume"], 2),
+                    "signal": round(signal["signal"], 2),
+                    "votes": counts,
+                }
+            )
+            del _market_state["_ticks"][:-200]
+
+            if opened_now.get("pos") is not None:
+                opened_count += 1
+            desk.open_positions = dict(book.positions)
+            desk.equity = book.equity
+            book.record_equity(tick, now_str)
+            equity = book.equity
+            stats = book.stats()
+            opened_pos = opened_now.get("pos")
+            if not real_data:
+                last_decision = "Trading paused: synthetic data, no real price"
+            elif closed_now:
+                last_decision = "Closed " + ", ".join(
+                    f"{t['symbol']} ({t['exit_reason'].lower().replace('_', ' ')})"
+                    for t in closed_now
+                )
+            elif opened_pos is not None:
+                last_decision = f"Opened {opened_pos.symbol} at {opened_pos.entry_price:.8g}"
+            elif result is None:
+                last_decision = "Engine error"
+            elif result.get("executed") and not (result.get("trade") or {}).get("executed", True):
+                last_decision = "Skipped: " + str((result.get("trade") or {}).get("reason"))
+            elif result.get("executed"):
+                last_decision = "Entry qualified"
+            else:
+                reason = str(result.get("stand_down_reason") or "no entry")
+                last_decision = "Skipped: " + reason.replace(
+                    "A3b gate not met", "consensus or risk gate not met"
+                )
+
+            # Mirror book state into the Dashboard for the web view.
+            TRADE_DESK.update_capital(max(0.01, equity))
             TRADE_DESK.update_state(
                 {
-                    "capital": desk.equity,
+                    "paper_only": True,
+                    "capital": equity,
+                    "starting_capital": PAPER_CAPITAL,
+                    "net_pnl": equity - PAPER_CAPITAL,
+                    "net_pnl_pct": (equity - PAPER_CAPITAL) / PAPER_CAPITAL * 100.0,
+                    "equity": round(equity, 4),
+                    "cash": round(book.cash, 4),
+                    "realized_pnl": round(book.realized_pnl, 4),
+                    "unrealized_pnl": round(book.unrealized_pnl, 4),
+                    "fees_paid": round(book.fees_paid, 4),
+                    "open_positions": book.open_positions_view(),
+                    "closed_trades": list(book.closed[-50:]),
+                    "equity_series": list(book.equity_series[-500:]),
+                    "win_rate": stats["win_rate"],
+                    "expectancy": stats["expectancy"],
+                    "avg_win": stats["avg_win"],
+                    "avg_loss": stats["avg_loss"],
+                    "max_drawdown": stats["max_drawdown_pct"],
+                    "wins": stats["wins"],
+                    "losses": stats["losses"],
+                    "opened_count": opened_count,
+                    "closed_count": stats["closed_count"],
+                    "trading_paused": not real_data,
+                    "paused_ticks": paused_ticks,
+                    "consensus_min": CONSENSUS_MIN,
+                    "accounting": "mark-to-market on observed prices, costs included",
+                    "cost_config": {
+                        "fee_bps_each_way": book.cfg.fee_bps,
+                        "flat_fee_usd": book.cfg.flat_fee_usd,
+                        "slippage_base": book.cfg.slippage_base,
+                        "slippage_impact": book.cfg.slippage_impact,
+                        "position_pct": book.cfg.position_pct,
+                        "stop_pct": book.cfg.stop_pct,
+                        "take_profit_pct": book.cfg.take_profit_pct,
+                        "trailing_pct": book.cfg.trailing_pct,
+                        "max_hold_ticks": book.cfg.max_hold_ticks,
+                    },
+                    "asset": market["symbol"],
+                    "price": market["price"],
+                    "data_source": market["data_source"],
+                    "data_fallback_reason": market.get("data_fallback_reason", ""),
+                    "trade_count": len(book.closed),
+                    "trades": list(reversed(book.closed[-10:])),
+                    "stand_downs": desk.stand_downs,
+                    "last_decision": last_decision,
+                    "interval": interval,
                     "ticks": tick,
                     "tick_history": list(_market_state["_ticks"][-10:]),
-                    "positions": len([p for p in TRADE_DESK.state.positions if p.pnl is None]),
+                    "positions": len(book.positions),
                     "total_votes": len(votes),
                     "updated_at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S-08:00"),
                     "last_update": datetime.now().strftime("%H:%M:%S"),
@@ -602,21 +946,11 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
                 }
             )
 
-            # Keep the staleness tracker healthy across ticks.
-            _market_state["_ticks"].append(
-                {
-                    "tick": tick,
-                    "symbol": market["symbol"],
-                    "trend": market["trend"],
-                    "change24h": market["change24h"],
-                    "score": market["score"],
-                }
-            )
-            if len(_market_state["_ticks"]) > 200:
-                _market_state["_ticks"] = _market_state["_ticks"][-200:]
-
             # Per-tick log (pure paper simulation)
-            print(f"\n[{datetime.now().strftime('%H:%M:%S')}] Tick {tick} {market['symbol']}")
+            print(
+                f"\n[{datetime.now().strftime('%H:%M:%S')}] Tick {tick} {market['symbol']}"
+                f" [{market['data_source']}] trades={len(desk.trades)}"
+            )
             print(
                 f"  Market: {market['trend'].upper()} trend | {market['change24h']:+.1f}% 24h | "
                 f"rug {market['rug_risk']:.2f} | liq {market['liquidity']:.2f} | score {market['score']:.0f}"
@@ -627,15 +961,16 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
             print(f"  Bot votes: {votes}")
             if result is not None:
                 if result.get("executed"):
-                    t = result.get("trade") or {}
                     print(
-                        f"  Engine: {t.get('side')} {t.get('size')} pnl {t.get('pnl_pct')}% | "
+                        f"  Engine: {last_decision} | "
                         f"consent {result['consent']}/{result.get('consent_min', desk.consensus_min)} | score {result['combined_score']:+.3f}"
                     )
                 else:
                     print(f"  Engine stand-down: {result.get('stand_down_reason')}")
             print(
-                f"  Capital: ${desk.equity:.2f} | Stand-downs: {desk.stand_downs} | "
+                f"  Equity: ${book.equity:.2f} | Cash: ${book.cash:.2f} | Open: {len(book.positions)} | "
+                f"Realized: {book.realized_pnl:+.2f} | Unrealized: {book.unrealized_pnl:+.2f} | "
+                f"Stand-downs: {desk.stand_downs} | "
                 f"Advisory: {result.get('advice') if result else None}"
             )
 
@@ -657,13 +992,15 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
         print("\n\nSession stopped by user.")
         print(f"Total ticks processed: {tick}")
 
+    TRADE_DESK.update_state({"session_running": False, "paper_only": True})
+
     # Final summary (shared engine only)
     print("\n" + "=" * 72)
     print("  SESSION INCOMPLETE: engine errors" if engine_errors else "  SESSION COMPLETE")
     print("=" * 72)
     print(f"  Ticks processed: {tick}")
-    print(f"  Final paper capital: ${desk.equity:.2f}")
-    print(f"  Trades executed: {len(desk.trades)}")
+    print(f"  Final paper equity: ${book.equity:.2f}")
+    print(f"  Positions opened: {opened_count} | closed: {len(book.closed)}")
     print(f"  Stand-downs: {desk.stand_downs}")
     print(f"  Advisory samples: {desk.grok_committee_advice[-5:]}")
     print(f"  Last signal: {desk.signals[-1] if desk.signals else 'n/a'}")
@@ -679,16 +1016,19 @@ def run_session(minutes: float = 30.0, interval: float = 10.0, verbose: bool = T
         "desk": desk.name,
         "paper_only": True,
         "start": datetime.now().strftime("%Y-%m-%dT%H:%M:%S-08:00"),
-        "duration_min": minutes,
+        "duration_min": None if minutes == float("inf") else minutes,
         "tick_interval_s": interval,
         "ticks_processed": tick,
         "engine_errors": engine_errors,
-        "final_paper_capital": round(desk.equity, 2),
-        "trades_executed": len(desk.trades),
+        "final_paper_capital": round(book.equity, 2),
+        "trades_executed": len(book.closed),
+        "positions_opened": opened_count,
+        "accounting": "mark-to-market on observed prices, costs included",
         "stand_downs": desk.stand_downs,
         "advisory_samples": list(desk.grok_committee_advice)[-5:],
         "last_signal": desk.signals[-1] if desk.signals else None,
-        "trades": list(desk.trades),
+        "trades": list(book.closed),
+        "equity_series": list(book.equity_series),
     }
     with open(os.path.join(REPO_ROOT, "paper_desk_openbot_record.json"), "w") as _f:
         json.dump(record, _f, indent=2)
@@ -713,6 +1053,12 @@ if __name__ == "__main__":
         help="Update interval in seconds (default: 10)",
     )
     parser.add_argument("--once", action="store_true", help="Run one tick and exit")
+    parser.add_argument("--continuous", action="store_true", help="Run until stopped (paper-only)")
+    parser.add_argument(
+        "--live-data",
+        action="store_true",
+        help="Read public DexScreener Solana data; fall back to labeled synthetic data",
+    )
     parser.add_argument("--json", action="store_true", help="Output as JSON (for machine parsing)")
     args = parser.parse_args()
 
@@ -722,7 +1068,15 @@ if __name__ == "__main__":
         TRADE_DESK.set_alert("🎯 One-shot tick")
         for bot, side in votes.items():
             TRADE_DESK.add_vote(bot, side)
-        TRADE_DESK.update_capital(PAPER_CAPITAL * (1 + market["change24h"] / 100))
+        # One synthetic tick. No position opens, so capital stays at the start.
+        # The random 24h change is market noise, not trading PnL.
+        market["data_source"] = "synthetic"
+        TRADE_DESK.update_capital(PAPER_CAPITAL)
+        print(
+            "One-shot tick on SYNTHETIC data. Trading paused: no position opened. "
+            f"Paper capital stays at {PAPER_CAPITAL:.2f}. "
+            f"Random 24h change {market['change24h']:+.2f}% is not PnL."
+        )
         TRADE_DESK.set_alert("Session complete")
         if args.json:
             import json
@@ -746,7 +1100,14 @@ if __name__ == "__main__":
 
             TRADE_DESK.update_state(
                 {
-                    "capital": TRADE_DESK.state.capital,
+                    "capital": PAPER_CAPITAL,
+                    "starting_capital": PAPER_CAPITAL,
+                    "equity": PAPER_CAPITAL,
+                    "cash": PAPER_CAPITAL,
+                    "paper_only": True,
+                    "data_source": "synthetic",
+                    "trading_paused": True,
+                    "last_decision": "Trading paused: synthetic data, no real price",
                     "asset": TRADE_DESK.state.asset,
                     "ticks": 1,
                     "positions": len([p for p in TRADE_DESK.state.positions if p]),
@@ -784,4 +1145,16 @@ if __name__ == "__main__":
             print("\nHTML written to trading_desk.html")
             print("State written to trading_desk_state.json")
     else:
-        sys.exit(run_session(minutes=args.minutes, interval=args.interval))
+        import signal as _signal
+
+        def _stop_session(signum, frame):
+            raise KeyboardInterrupt
+
+        _signal.signal(_signal.SIGTERM, _stop_session)
+        sys.exit(
+            run_session(
+                minutes=float("inf") if args.continuous else args.minutes,
+                interval=args.interval,
+                live_data=args.live_data,
+            )
+        )

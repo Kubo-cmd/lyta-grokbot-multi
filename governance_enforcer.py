@@ -9,7 +9,7 @@ import os
 import subprocess
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 # ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -259,8 +259,7 @@ def langgraph_step_validate(action_type, action_context) -> dict[str, Any]:
         return {"status": "INVALID", "step": f"langgraph_{action_type}", "reason": f"Missing required fields: {', '.join(missing)}"}
     state = action_context.get("current_state", "unknown")
     valid_transitions = {"idle": ["buy", "cron_tick", "skill_run"], "position_open": ["sell", "exit"], "skill_executing": ["skill_run_complete"], "profile_switching": ["idle"]}
-    transition_ok = state in valid_transitions and action_type in valid_transitions.get(state, [])
-    if not valid_transitions.get(state) or not action_type in valid_transitions.get(state, []):
+    if not valid_transitions.get(state) or action_type not in valid_transitions.get(state, []):
         return {"status": "INVALID", "step": f"langgraph_{action_type}", "reason": f"Invalid state transition from '{state}' to '{action_type}'"}
     return {"status": "VALID", "step": f"langgraph_{action_type}", "reason": None}
 
@@ -293,12 +292,7 @@ def council_of_9_vote(action_description, voter_prompts):
     quorum_met = participating >= QUORUM
     denypresent = deny_count > 0
     sigil_eligible = not denypresent and quorum_met
-    if denypresent:
-        outcome = "STAND_DOWN"
-    elif not quorum_met:
-        outcome = "STAND_DOWN"
-    else:
-        outcome = "CONSENSUS"
+    outcome = "STAND_DOWN" if denypresent or not quorum_met else "CONSENSUS"
     return {"status": outcome, "votes": votes, "quorum_met": quorum_met, "sigil_eligible": sigil_eligible, "approve_count": approve_count, "deny_count": deny_count, "abstain_count": abstain_count, "participating": participating}
 
 

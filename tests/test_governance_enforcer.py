@@ -3,7 +3,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 MODULE_PATH = Path(__file__).resolve().parents[1] / "governance_enforcer.py"
 SPEC = importlib.util.spec_from_file_location("governance_enforcer_under_test", MODULE_PATH)
 MODULE = importlib.util.module_from_spec(SPEC)
@@ -45,15 +44,16 @@ class GovernanceEnforcerTests(unittest.TestCase):
             self.assertEqual(result["relic"]["vote_outcome"], "DENIED")
 
     def test_chain_uses_injected_device_gate_and_records_step_statuses(self):
-        device = lambda: {
-            "status": "PASS",
-            "details": {
-                "ram_total_gb": 16.0,
-                "ram_available_gb": 12.0,
-                "disk_available_gib": 186.0,
-                "active_skill_count": 10,
-            },
-        }
+        def device():
+            return {
+                "status": "PASS",
+                "details": {
+                    "ram_total_gb": 16.0,
+                    "ram_available_gb": 12.0,
+                    "disk_available_gib": 186.0,
+                    "active_skill_count": 10,
+                },
+            }
         prompts = {f"Voter {chr(65 + i)}": "safe paper-only review" for i in range(9)}
         context = {
             "symbol": "TEST",

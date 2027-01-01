@@ -182,12 +182,12 @@ def test_ci_secret_scan_does_not_print_matches_or_claim_clean():
 def test_readme_intro_matches_paper_simulation():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert (
-        "LYTA Trading Desk simulates spot trading with 12 agents on OpenBot, "
-        "with Grok Bot as an optional control-plane router."
+        "LYTA Trading Desk is a 12-agent memecoin paper trader for Solana and pump.fun tokens, "
+        "built on OpenBot with Grok Bot as an optional control-plane router."
     ) in readme
     assert "does not place real trades, import wallets, or sign transactions" in readme
-    assert "Some runs use synthetic data or fall back to synthetic data" in readme
-    intro = readme.split("## 🎯 What This Is", 1)[1].split("###", 1)[0]
+    assert "Some runs use synthetic data or fall back to it when an input is missing" in readme
+    intro = readme.split("## 🎯 What This Is", 1)[1].split("\n## ", 1)[0].split("###", 1)[0]
     assert "—" not in intro
     assert "–" not in intro
 

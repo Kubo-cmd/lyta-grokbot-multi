@@ -3,12 +3,12 @@
 // === LYTA Trading Desk Router Agent ===
 // Server-side route dispatcher. Receives task payloads from the Grok Bot
 // server (xAI managed cloud VM) and routes to the correct desk agent.
-// Handles: paper, signal, analyst, trader, risk, spot.
+// Handles: paper, signal, analyst, trader, risk, memecoin.
 
 import type { RunFunction } from "paper:sdk";
 
 type TaskTarget =
-  | "paper" | "signal" | "analyst" | "trader" | "risk" | "spot" | "status" | "standdown";
+  | "paper" | "signal" | "analyst" | "trader" | "risk" | "memecoin" | "status" | "standdown";
 
 interface TaskPayload {
   target: TaskTarget;
@@ -20,7 +20,7 @@ const TARGET_MAP: Record<string, TaskTarget> = {
   signal: "signal", scan: "signal", scanner: "signal", sc: "signal",
   analyst: "analyst", analysis: "analyst", risk: "risk", safety: "risk",
   trade: "trader", execute: "trader", exec: "trader",
-  // spot: "spot", memecoin: "spot", pump: "spot",
+  memecoin: "memecoin", pump: "memecoin", pumpfun: "memecoin",
   status: "status", info: "status", ls: "status",
   standdown: "standdown", stop: "standdown", pause: "standdown",
 };
@@ -44,15 +44,15 @@ export const run: RunFunction = async (agent: any) => {
     const target = TARGET_MAP[task.target] ?? (task.target as TaskTarget);
     switch (target) {
       case "paper": {
-        await agent.log("[ROUTER] → Routing to lyta-grok-desk-paper (paper desk)");
+        await agent.log("[ROUTER] → Routing to the 12-agent memecoin paper desk");
         const p = (task as any).payload ?? {};
-        const m: any = (agent as any).desktop?.getAgent?.({ agentId: "lyta-grok-desk-paper" });
+        const m: any = (agent as any).desktop?.getAgent?.({ agentId: "lyta-grok-desk" });
         if (m) {
           try {
             const res = await m?.run?.(p as any);
-            if (res) await agent.log(`[ROUTER] paper agent returned: ${JSON.stringify(res).slice(0, 300)}`);
+            if (res) await agent.log(`[ROUTER] memecoin desk returned: ${JSON.stringify(res).slice(0, 300)}`);
           } catch (e: any) {
-            await agent.log(`[ROUTER] paper agent run error: ${e?.message ?? e}`, { error: true });
+            await agent.log(`[ROUTER] memecoin desk run error: ${e?.message ?? e}`, { error: true });
           }
         }
         break;
@@ -109,15 +109,15 @@ export const run: RunFunction = async (agent: any) => {
         }
         break;
       }
-      case "spot": {
-        await agent.log("[ROUTER] → Routing to spot trading desk");
-        const m = (agent as any).desktop?.getAgent?.({ agentId: "lyta-grok-desk-paper" });
+      case "memecoin": {
+        await agent.log("[ROUTER] → Routing to memecoin paper desk");
+        const m = (agent as any).desktop?.getAgent?.({ agentId: "lyta-grok-desk" });
         if (m) {
           try {
             const res = await m?.run?.(task.payload as any);
-            if (res) await agent.log(`[ROUTER] spot returned: ${JSON.stringify(res).slice(0, 300)}`);
+            if (res) await agent.log(`[ROUTER] memecoin returned: ${JSON.stringify(res).slice(0, 300)}`);
           } catch (e: any) {
-            await agent.log(`[ROUTER] spot agent error: ${e?.message ?? e}`, { error: true });
+            await agent.log(`[ROUTER] memecoin desk error: ${e?.message ?? e}`, { error: true });
           }
         }
         break;

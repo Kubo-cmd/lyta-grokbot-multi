@@ -82,7 +82,7 @@ The post is a **marketing summary**, not a spec. It does not include the actual 
 
 | 0xGenAi juror | Closest repo component | Honest status |
 |---|---|---|
-| 1. Deployer | `pumpfun_guardian.py` K5 (`dev_wallet_exit`); `lyta-grok-desk/_devwatch_agent.js` paper check | **Partial / data gap.** Rule exists, but the feed never populates the flag: 64/64 candidates in `research/artifacts/pumpfun_guardian_results_20261127T224544Z.json` have `dev_wallet_exit: false`. `_devwatch_agent.js` is a paper check, not a production agent. |
+| 1. Deployer | `pumpfun_guardian.py` K5 (`dev_wallet_exit`); `lyta-grok-desk/_devwatch_agent.ts` paper check | **Partial / data gap.** Rule exists, but the feed never populates the flag: 64/64 candidates in `research/artifacts/pumpfun_guardian_results_20261127T224544Z.json` have `dev_wallet_exit: false`. `_devwatch_agent.ts` is a paper check, not a production agent. |
 | 2. Pool | `LiquidityHealthBot` (`consensus_aggregator.py:101-118`) | **Partial.** Liquidity, fee and age only; no LP lock/unlock, no pool-state check. |
 | 3. Sell test | `ExitRiskBot` (`consensus_aggregator.py:206-247`) | **Partial.** Slippage/wash/net-sells checks; no explicit pre-trade “can a buy be sold” test or fill simulation. |
 | 4. Snipers | `AgeSniperRiskBot` (`consensus_aggregator.py:188-205`) | **Good.** Uses `sniper_suction_index`; this is the closest match to the 31%-of-supply example. |
@@ -110,7 +110,7 @@ The 8-bot aggregator is a good structural match for the 0xGenAi **list**, but no
 2. **The “sell test” belongs before the entry vote, not after.** A pre-trade gate that requires positive liquidity, positive volume, and a simulated exit with slippage would catch the TOOZY failure mode. It should be a gate that can stand down a candidate; it should not become a 9th voter or lower the quorum.
 3. **The absorption judge is a leave-one-out veto, not a vote.** Recompute the buying-pressure estimate after removing the largest buyer; if it flips or collapses, stand down. It needs `buyer_wallets` and recent trades. When those are absent, the correct behavior is “stand down: absorption_data_missing,” not a fabricated pass.
 4. **The permanent journal is an audit artifact.** Log every candidate, every vote, every stand-down reason, and every “no execution” decision in append-only JSONL. The round JSON in `pumpfun_phase2_reverse.py` is a start, but it does not record every rejection/decision or reason code.
-5. **The “sells what the wallets show it” thesis supports wallet-led exits.** The repo already has `_devwatch_agent.js` and `pumpfun_guardian.py` K5. The gap is data exposure, not concept. The 05:31 anecdote is the use case: a deployer transfer visible in the wallet feed should trigger a paper exit review.
+5. **The “sells what the wallets show it” thesis supports wallet-led exits.** The repo already has `_devwatch_agent.ts` and `pumpfun_guardian.py` K5. The gap is data exposure, not concept. The 05:31 anecdote is the use case: a deployer transfer visible in the wallet feed should trigger a paper exit review.
 
 ## What does not transfer
 

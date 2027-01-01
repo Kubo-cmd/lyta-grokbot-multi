@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """Multi-lane paper router — dispatch observations to separate focus lanes.
 
-The desk treats each focus (memecoins, perps, prediction, spot) as an
-independent paper lane: its own bots, its own feed, its own capital, its
-own 7/12 consensus. Lanes are never merged into one combined bot, and no
-real trades, orders, wallets, or RPC calls happen — this is observation
-only.
+The desk treats the memecoin focus as an independent paper lane: its own
+bots, its own feed, its own capital, its own 7/12 consensus. No real trades,
+orders, wallets, or RPC calls happen. This is observation only.
 
 Modes:
   multi  run every loaded lane (independent paper accounts) and roll the

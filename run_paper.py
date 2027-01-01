@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run every focus lane in one deterministic paper-only pass.
+"""Run the memecoin paper lane in one deterministic paper-only pass.
 
 Usage:
     python run_paper.py [--iterations 160] [--seed 7] [--verbose]
@@ -37,7 +37,7 @@ def main() -> int:
     args = parser.parse_args()
 
     specs = load_all_lanes(ROOT / "lanes")
-    foci = tuple(args.lane) if args.lane else ("memecoins", "perps", "prediction", "spot")
+    foci = tuple(args.lane) if args.lane else ("memecoins",)
     print("LYTA PAPER DESK — observation only. No trades executed.")
     print(f"lanes={len(foci)} iterations={args.iterations} seed={args.seed}\n")
 

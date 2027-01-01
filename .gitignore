@@ -2,9 +2,6 @@
 trading_desk.html
 trading_desk_state.json
 
-# Trading dashboard server
-web_dashboard.py
-
 # Persistent config (local overrides — do not commit)
 config/*
 
@@ -18,6 +15,7 @@ venv/
 # Node.js
 node_modules/
 lyta-grok-desk/node_modules/
+lyta-grok-desk/dist/
 
 # Local paper engine / generated state (do not commit)
 lyta-grok-desk/.paper/
@@ -54,12 +52,23 @@ guard_audit.jsonl
 
 # Runtime state, regenerated locally
 pumpfun_pipeline_output/state.json
+pumpfun_pipeline_output/
 
 # Generated run outputs (regeneratable; summaries belong in research notes)
 research/artifacts/pumpfun_guardian_results_*.json
 research/artifacts/round_*.json
 research/artifacts/seed*_v10.csv
 research/artifacts/v10_tuning_baseline.csv
+equity_curve_autonomous_grok.csv
+paper_trades_autonomous_grok.csv
+grok_signals_for_real_bot.json
+paper_desk_openbot_record.json
+pumpfun_nightclose_*.json
+pumpfun_paper_gate_output/
+v10_dataset_summary.txt
+v10_research_envelope.json
+v2_v2_json.json
+paper-observer-v3-run-*.txt
 
 # Test cache
 .pytest_cache/

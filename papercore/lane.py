@@ -2,7 +2,7 @@
 
 Lane modules implement only two things: a feed that produces snapshots and an
 ``entry_gate`` that decides whether a snapshot is tradeable.  Everything else
-is shared so the four lanes remain comparable.
+is shared so the memecoin lane stays comparable across runs.
 """
 
 from __future__ import annotations
@@ -34,8 +34,6 @@ class BaseLane:
 
     # -- voting ---------------------------------------------------------
     def allowed_sides(self) -> tuple[str, ...]:
-        if self.spec.focus == "prediction":
-            return ("yes", "no")
         if self.spec.direction == "long-only":
             return ("long",)
         return ("long", "short")
@@ -81,31 +79,13 @@ class BaseLane:
     # -- sizing ---------------------------------------------------------
     def size_position(self, snap: Snapshot, equity: float) -> SizePlan | None:
         """Size one position using a fixed-risk budget and lane caps."""
-        if self.spec.focus == "perps":
-            # Margin-based: stop distance defines the risk budget.
-            risk_budget = max(self.spec.min_size, self.spec.risk_pct * equity)
-            margin = _clamp(
-                risk_budget / self.spec.stop_pct,
-                self.spec.min_size,
-                self.spec.max_size,
-            )
-            notional = margin * self.spec.leverage
-            if margin > equity:
-                return None
-            return SizePlan(notional=notional, margin=margin, reason="perp_margin")
-
-        if self.spec.focus == "prediction":
-            # Contract stake is the risk budget; no leverage.
-            risk_budget = max(self.spec.min_size, self.spec.risk_pct * equity)
-            notional = _clamp(risk_budget, self.spec.min_size, self.spec.max_size)
-        else:
-            # Spot/memecoin: position notional is risk budget / stop distance.
-            risk_budget = max(self.spec.min_size, self.spec.risk_pct * equity)
-            notional = _clamp(
-                risk_budget / self.spec.stop_pct,
-                self.spec.min_size,
-                self.spec.max_size,
-            )
+        # Memecoin: position notional is risk budget / stop distance.
+        risk_budget = max(self.spec.min_size, self.spec.risk_pct * equity)
+        notional = _clamp(
+            risk_budget / self.spec.stop_pct,
+            self.spec.min_size,
+            self.spec.max_size,
+        )
 
         if notional > equity:
             return None
@@ -113,14 +93,6 @@ class BaseLane:
 
     # -- exits ----------------------------------------------------------
     def manage(self, position: Position, snap: Snapshot) -> tuple[float, str] | None:
-        if self.spec.focus == "prediction":
-            if snap.resolved:
-                exit_price = 1.0 if position.side == "yes" else 0.0
-                return exit_price, "RESOLVED"
-            if snap.tick - position.entry_tick >= self.spec.max_hold_ticks:
-                return snap.leg_price(position.side), "MAX_HOLD"
-            return None
-
         mid = snap.mid
         if position.side == "long":
             if mid <= position.entry_price * (1.0 - self.spec.stop_pct):
@@ -153,8 +125,6 @@ class BaseLane:
         return None
 
     def exit_price(self, snap: Snapshot, position: Position) -> float:
-        if self.spec.focus == "prediction":
-            return snap.leg_price(position.side)
         return snap.mid
 
     def gross_pnl(self, position: Position, snap: Snapshot, exit_price: float) -> float:

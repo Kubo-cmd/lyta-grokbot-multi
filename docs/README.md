@@ -8,13 +8,9 @@ trading desk built on OpenBot (local agent execution) + Grok Bot (server router)
 
 | Document | Purpose |
 |----------|---------|
-| [`PAPER_COMPLETE.md`](PAPER_COMPLETE.md) | Paper run status, frozen rules, v3 evidence log |
 | [`REPO_MAP.md`](REPO_MAP.md) | Canonical vs legacy vs experiment map; where new files belong |
-| [`STRATEGY_FINALIZE.md`](STRATEGY_FINALIZE.md) | The "bet" document — entry/exit strategy spec |
 | [`CAUSAL-GUARD.md`](CAUSAL-GUARD.md) | Causality policy: pre-trade features, no target/verdict leaks |
 | [`GO_LIVE_GATE.md`](GO_LIVE_GATE.md) | Conjunction of evidence bits before any mainnet conversation |
-| [`MULTI_VERSION_REPORT.md`](MULTI_VERSION_REPORT.md) | Version comparison (v2/v3/v9/v10) |
-| [`comparison_showcase.md`](comparison_showcase.md) | Comparison framework showcase |
 | [`PITCALL_REFERENCE.md`](PITCALL_REFERENCE.md) | External voice-first paper-desk reference: verified scope, reusable patterns, what not to copy |
 
 ## 🔬 Research target (x20, read-only)
@@ -34,7 +30,7 @@ It is observation-only and paper-only; no trades, wallets, or signing.
 
 | Document | Purpose |
 |----------|---------|
-| [`lyta-grok-desk/AGENTS.md`](lyta-grok-desk/AGENTS.md) | 10 OpenBot agent workspace overview |
+| [`lyta-grok-desk/AGENTS.md`](lyta-grok-desk/AGENTS.md) | 12-agent OpenBot workspace overview |
 | [`lyta-grok-desk/paper.toml`](lyta-grok-desk/paper.toml) | Paper papertrade config + agent definitions |
 | [`lyta-grok-desk/BOT-COMPARE.md`](lyta-grok-desk/BOT-COMPARE.md) | OpenBot vs Grok Bot yes/no contrast |
 | [`lyta-grok-desk/DESCRIPTION.md`](lyta-grok-desk/DESCRIPTION.md) | Agent workspace description |
@@ -45,17 +41,16 @@ It is observation-only and paper-only; no trades, wallets, or signing.
 | Script | Purpose |
 |--------|---------|
 | [`test_paper_desk_simulator.py`](test_paper_desk_simulator.py) | Module resolution test |
-| [`../tests/test_research_x20.py`](../tests/test_research_x20.py) | x20 matrix/report validation tests (6) |
-| [`../tests/test_meteora_lp_research.py`](../tests/test_meteora_lp_research.py) | PMetaTrader DLMM LP lane: 12 arithmetic + 1 x20 guard (13) |
+| [`../tests/test_research_x20.py`](../tests/test_research_x20.py) | x20 matrix/report validation tests |
 | [`../tests/test_telemetry.py`](../tests/test_telemetry.py) | Causal-guard + eval-builder regression tests |
-| [`../tests/test_tightened_gates.py`](../tests/test_tightened_gates.py) | Tightened-lock tests (9) |
+| [`../tests/test_tightened_gates.py`](../tests/test_tightened_gates.py) | Tightened-lock tests |
 | [`../tools/telemetry.py`](../tools/telemetry.py) | Observation-only JSONL run/trace recorder |
 | [`../tools/make_eval_dataset.py`](../tools/make_eval_dataset.py) | Sliding-window paper eval dataset builder (causal guard) |
 | [`scripts/multi_version_runner.py`](scripts/multi_version_runner.py) | Multi-version comparison runner |
 | [`scripts/reward_tracker.py`](scripts/reward_tracker.py) | Agent performance reward tracker |
 
-> `make tests` runs the full suite (564 passed: 546 in `tests/` + 18 paper-desk adapter).
-> `make tests-smoke` runs the 18-test simulator suite and is the green health check used by `make run-nice`.
+> `make tests` runs the full suite.
+> `make tests-smoke` runs the simulator suite and is the green health check used by `make run-nice`.
 
 ## 📦 Configuration
 

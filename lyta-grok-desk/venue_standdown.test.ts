@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { run } from "./index.ts";
 
+// The fixture below carries no v2 data fields, so pin the legacy rules: this
+// test is about the venue floor, and its 10/1 tally is the old 7-agent tally.
+process.env.LYTA_VOTE_RULES = "v1";
+
 function makeAgent(opts: { collateral: string; change24h: number; liq: number; rugScore: number }) {
   const log: string[] = [];
   let openCalls = 0;
@@ -21,8 +25,8 @@ function makeAgent(opts: { collateral: string; change24h: number; liq: number; r
       markets: {
         list: async () => [
           {
-            asset: "BTC",
-            price: 62_000,
+            asset: "MEME",
+            price: 0.002,
             change24h: opts.change24h,
             volume: 200_000,
             liq: opts.liq,
@@ -85,7 +89,7 @@ describe("venue-floor stand-down", () => {
 
     await expect(
       agent.papertrade.positions.open({
-        asset: "BTC",
+        asset: "MEME",
         side: "long",
         margin: "9.99",
         leverage: 5,

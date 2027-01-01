@@ -14,7 +14,9 @@ Render methods:
 from __future__ import annotations
 
 import json
+import os
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -26,9 +28,9 @@ from datetime import datetime
 # Trading costs: 0.02% fees, 0.05% slippage, fixed gas per trade
 # 12 bots: SCOUT, FILTER, ANALYST, DEV_WATCH, CONVICTION, MOMENTUM,
 #          SCALPER, CONTRARIAN, TREND, RESEARCHER, PORTFOLIO, EXECUTOR
-# Paper pool: $100 (enforced in _paper_agent.ts)
+# Paper pool: $100.00 on the memecoin paper desk
 
-# Bot roster (12 trading bots; PAPER is the paper BTC/ETH agent, not one of the 12)
+# Bot roster (12 trading bots)
 # ---------------------------------------------------------------------------
 BOT_ROSTER = [
     "SCOUT",
@@ -124,7 +126,7 @@ class TradingDesk:
         desk.to_html()           # HTML string for OpenBot embedding
     """
 
-    def __init__(self, capital: float = 6.0, asset: str = "GOBLIN", config: str = "v3"):
+    def __init__(self, capital: float = 100.0, asset: str = "GOBLIN", config: str = "v3"):
         self.state = DeskState(
             capital=capital,
             asset=asset,
@@ -528,7 +530,15 @@ window.TELEGRAM_ALERTS = false;
             current = json.loads(state_file.read_text()) if state_file.exists() else {}
             current.update(updates)
             current["last_updated"] = datetime.now().strftime("%H:%M:%S")
-            state_file.write_text(json.dumps(current, indent=2))
+            content = json.dumps(current, indent=2)
+            fd, tmp_name = tempfile.mkstemp(prefix=".trading_desk_state-", suffix=".tmp", dir=state_file.parent)
+            try:
+                with os.fdopen(fd, "w") as tmp:
+                    tmp.write(content)
+                os.replace(tmp_name, state_file)
+            finally:
+                if os.path.exists(tmp_name):
+                    os.unlink(tmp_name)
         except (OSError, TypeError, ValueError, AttributeError) as exc:
             print(
                 f"[WARN] could not write trading_desk_state.json: {type(exc).__name__}: {exc}",

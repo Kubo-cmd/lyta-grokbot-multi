@@ -67,18 +67,25 @@ The trading desk uses a **dual-platform separation**:
 | **Role** | Local agent execution workspace with 12 trading agents |
 
 **What OpenBot agents do:**
-| Agent | Role | Status |
-|-------|------|--------|
-| `lyta-grok-desk-paper` | Paper BTC/ETH papertrade (Phase 1) | Active |
-| `lyta-grok-desk-spot` | Paper Papertrade spot trading (paper-only, 12-bot consensus) | Active |
-| `lyta-grok-desk-signal` | Scanner — market signal aggregation | Active |
-| `lyta-grok-desk-analyst` | Rug risk, liquidity, score evaluation | Active |
-| `lyta-grok-desk-trader` | Micro-sizing execution ($0.20–$0.85) | Active |
-| `lyta-grok-desk-risk` | Risk (3% risk, 5x max, stand-down) | Active |
-| `lyta-grok-desk-scout` | Narrative/rug signal check (GMGN + wallet) | Active |
-| `lyta-grok-desk-devwatch` | On-chain wallet monitoring (Hrundel75) | Active |
-| `lyta-grok-desk-trencher` | TrenchesAI deployment monitor | Active |
-| `grok-bot` | Server router — routes tasks to LYTA agents | Active |
+| Agent | Stable ID | Role | Status |
+|---|---|---|---|
+| Consensus Desk | `lyta-grok-desk` | Collects the 12 agents' paper votes and applies the existing 7 of 12 consensus rule. | Installed |
+| Swing Scout | `lyta-grok-desk-scout` | Votes in the market direction when the 24h move exceeds 3%, liquidity exceeds 1500 USD, and rug score is below 0.55. | Installed |
+| Early Volume Filter | `lyta-grok-desk-filter` | Votes in the market direction on smaller 24h moves above 1.5% when volume exceeds 80000 USD. | Installed |
+| Rug Risk Analyst | `lyta-grok-desk-analyst` | Votes in the market direction when rug score is below 0.40 and liquidity exceeds 1500 USD. | Installed |
+| Big Swing Chaser | `lyta-grok-desk-pumpchaser` | Votes in the market direction on 24h moves above 8% when volume exceeds 120000 USD. | Installed |
+| Liquidity Judge | `lyta-grok-desk-conviction` | Votes in the market direction when rug score is below 0.35 and liquidity exceeds 2000 USD. | Installed |
+| Momentum Voter | `lyta-grok-desk-momentum` | Votes in the market direction when the 24h move exceeds 4% and volume exceeds 60000 USD. | Installed |
+| Volatility Voter | `lyta-grok-desk-scalper` | Votes in either market direction whenever the absolute 24h move exceeds 2.5%. | Installed |
+| Reversal Voter | `lyta-grok-desk-contrarian` | Votes against the market direction when the 24h move exceeds 6% and rug score is below 0.50. | Installed |
+| Trend Voter | `lyta-grok-desk-trend` | Votes in the market direction when the 24h move exceeds 5% and volume exceeds 90000 USD. | Installed |
+| Safety Researcher | `lyta-grok-desk-researcher` | Votes in the market direction when liquidity exceeds 2000 USD, rug score is below 0.28, and the 24h move exceeds 1%. | Installed |
+| Small Exposure Voter | `lyta-grok-desk-portfolio` | Votes in the market direction when rug score is below 0.35 and liquidity exceeds 1800 USD, with the smallest position multiplier at 0.55. | Installed |
+| Strict Entry Voter | `lyta-grok-desk-executor` | Votes in the market direction only when rug score is below 0.22, liquidity exceeds 1800 USD, and the 24h move exceeds 1%. | Installed |
+| Task Router | `grok-bot` | Optional router that reads the task queue and forwards tasks to the paper desk agents. | Installed |
+| Performance Manager | `lyta-grok-desk-manager` | Oversees the 12 voting agents, ranks them by closed paper trades, and never deletes or trades. | Installed |
+
+All listed agents except Performance Manager report to Performance Manager.
 
 Communication: FIFO message queues + shared files + ACP (Agent Client Protocol).
 Paper guards: `SIMULATION` + `paper_only` flags enforced on all agents.
@@ -192,16 +199,10 @@ flowchart TB
 ┌─────────────────────────────────────────────────────────────────┐
 │  OPENBOT (AGENTS) — local desktop workspace                     │
 │                                                                 │
-│  Agent 1: lyta-grok-desk-paper  (Paper paper trading)         │
-│  Agent 2: lyta-grok-desk-paper (spot trading, paper)    │
-│  Agent 3: lyta-grok-desk-signal  (Signal generation)            │
-│  Agent 4: lyta-grok-desk-analyst (Analyst evaluation)           │
-│  Agent 5: lyta-grok-desk-trader  (Micro-sizing execution)       │
-│  Agent 6: lyta-grok-desk-risk    (Risk management)              │
-│  Agent 7: lyta-grok-desk-scout   (Narrative/rug signal check)   │
-│  Agent 8: lyta-grok-desk-devwatch (On-chain wallet monitoring)  │
-│  Agent 9: lyta-grok-desk-trencher (TrenchesAI deployment mon.)  │
-│  Agent 10: grok-bot               (Server router)               │
+│  Performance Manager: lyta-grok-desk-manager                  │
+│    oversees 12 voting agents (see agent catalog)              │
+│  Consensus Desk: lyta-grok-desk                               │
+│  Task Router: grok-bot                                        │
 │                                                                 │
 │  Communication: FIFO message queues + shared files              │
 │  E2E: ACP (Agent Client Protocol) between agents                │
@@ -259,10 +260,9 @@ instant signal/entry/exit visibility.
 
 ### Paper-Only Guarantees
 
-- **No real capital** — $100 paper balance hardcoded in `_paper_agent.ts` and
-  `trading_desk.py` (`capital=100.0`); `paper.toml` is a trigger/settings config
-  and does not carry a capital amount. The lane runner uses $6.00 per lane; the
-  v10 simulator uses $6.00 default / 0.05 SOL buys.
+- **No real capital** — paper balances only. `paper.toml` is a trigger/settings
+  config and does not carry a capital amount. The memecoin lane runner uses
+  $6.00; the v10 simulator uses $6.00 default / 0.05 SOL buys.
 - **No wallet import** — `no_wallet_import` guard blocks `import solana`,
   `sellers`, `web3`, `eth_account`
 - **No signing/order execution** — `no_signing_or_order_execution` guard blocks
@@ -271,7 +271,7 @@ instant signal/entry/exit visibility.
   labels
 - **Shared state** — all simulation state includes `paper_only: true`
 
-### Agent Roles (12 bots + paper BTC/ETH agent)
+### Agent Roles (12 bots)
 
 | Agent | Role |
 |-------|------|
@@ -286,8 +286,7 @@ instant signal/entry/exit visibility.
 | TREND | Trend follower (>5% 24h + >$50k volume) |
 | RESEARCHER | On-chain research agent (liq >$50k + rugScore <0.28) |
 | PORTFOLIO | Position sizing manager (3% risk, 5x max) |
-| EXECUTOR | Final micro-sizing executor ($0.20–$0.85 in the Circuit prompt memory; lanes use $0.20–$0.85, v10 simulator uses 0.05 SOL under 7/12 — see ADR-001) |
-| PAPER | Paper trading agent (Paper BTC/ETH) |
+| EXECUTOR | Final micro-sizing executor ($0.20–$0.85 in the Circuit prompt memory; the memecoin lane uses $0.20–$0.85, v10 simulator uses 0.05 SOL under 7/12; see ADR-001) |
 
 ### Trading Rules (Phase 2)
 
