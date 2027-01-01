@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -81,6 +82,7 @@ def run_tick(
     state_file: Path,
     book_file: Path,
     reset: bool = False,
+    env: dict[str, str] | None = None,
 ) -> dict:
     command = [
         sys.executable,
@@ -93,6 +95,12 @@ def run_tick(
     ]
     if reset:
         command.append("--reset")
+    environment = os.environ.copy()
+    # The veto needs network data; existing bridge tests exercise the book and
+    # churn logic only, so they disable it rather than touch the network.
+    environment["LYTA_RISK_ENABLED"] = "0"
+    if env:
+        environment.update(env)
     result = subprocess.run(
         command,
         input=json.dumps(payload),
@@ -100,6 +108,7 @@ def run_tick(
         text=True,
         timeout=60,
         cwd=ROOT,
+        env=environment,
     )
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout)

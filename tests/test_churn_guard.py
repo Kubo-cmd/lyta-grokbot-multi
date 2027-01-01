@@ -99,8 +99,10 @@ def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("LYTA_PAPER_", "LYTA_CHURN_"))
+        if not key.startswith(("LYTA_PAPER_", "LYTA_CHURN_", "LYTA_RISK_"))
     }
+    # The veto needs network data; churn tests exercise book/churn logic only.
+    env.setdefault("LYTA_RISK_ENABLED", "0")
     env.update(extra or {})
     return env
 

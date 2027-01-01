@@ -45,6 +45,7 @@ for path in (str(REPO_ROOT), str(SCRIPTS_DIR)):
         sys.path.insert(0, path)
 
 import churn_guard  # noqa: E402  (repo-local module loaded from scripts/)
+import risk_veto  # noqa: E402  (repo-local module loaded from scripts/)
 
 import paper_book  # noqa: E402  (repo-local module loaded from REPO_ROOT)
 import paper_run  # noqa: E402
@@ -69,6 +70,7 @@ ALERT_LIMIT = 20
 STATE_TRADE_LIMIT = 10
 STATE_SERIES_LIMIT = 500
 ENGINE_VERSION = "0.6.1"
+RISK_REASONS = ("mint_authority", "freeze_authority", "top_holder", "top10", "lookup_failed")
 
 
 def history_limit() -> int:
@@ -331,7 +333,88 @@ def _empty_counters() -> dict[str, Any]:
         "stand_downs": 0,
         "trades": [],
         "alerts": [],
+        "risk": _empty_risk_counters(),
     }
+
+
+def _empty_risk_counters() -> dict[str, Any]:
+    return {
+        "checks": 0,
+        "passed": 0,
+        "vetoed": 0,
+        "counts": dict.fromkeys(RISK_REASONS, 0),
+        "recent": [],
+        "last_reason": "",
+    }
+
+
+def _risk_counters(raw: Any) -> dict[str, Any]:
+    """Fill a persisted risk counter block, tolerating older/malformed books."""
+    risk = _empty_risk_counters()
+    if not isinstance(raw, dict):
+        return risk
+    for key in ("checks", "passed", "vetoed"):
+        try:
+            risk[key] = int(raw.get(key) or 0)
+        except (TypeError, ValueError):
+            risk[key] = 0
+    counts = raw.get("counts") if isinstance(raw.get("counts"), dict) else {}
+    for reason in RISK_REASONS:
+        try:
+            risk["counts"][reason] = int(counts.get(reason) or 0)
+        except (TypeError, ValueError):
+            risk["counts"][reason] = 0
+    recent = raw.get("recent")
+    if isinstance(recent, list):
+        risk["recent"] = [item for item in recent if isinstance(item, dict)]
+    risk["last_reason"] = str(raw.get("last_reason") or "")
+    return risk
+
+
+def _record_risk_veto(
+    counters: dict[str, Any],
+    trade: dict[str, Any],
+    tick: int,
+    market: dict[str, Any],
+    buy_votes: int,
+    time_str: str,
+    alerts: list[str],
+    recent_n: int,
+) -> None:
+    """Book a veto, append its alert, and keep the recent list bounded."""
+    risk = counters.setdefault("risk", _empty_risk_counters())
+    risk["checks"] = int(risk.get("checks") or 0) + 1
+    risk["vetoed"] = int(risk.get("vetoed") or 0) + 1
+    code = str(trade.get("risk_code") or "lookup_failed")
+    counts = risk.setdefault("counts", {})
+    counts[code] = int(counts.get(code) or 0) + 1
+    reason = str(trade.get("reason") or "")
+    risk["last_reason"] = reason
+    recent = list(risk.get("recent") or [])
+    recent.append(
+        {
+            "tick": tick,
+            "time": time_str,
+            "symbol": market.get("symbol"),
+            "token": market.get("token_address"),
+            "reason": reason,
+            "detail": trade.get("risk_detail") or {},
+            "source": trade.get("risk_source") or "",
+            "buy_votes": buy_votes,
+        }
+    )
+    risk["recent"] = recent[-recent_n:] if recent_n > 0 else recent
+    alert = f"tick {tick}: risk veto {market.get('symbol')} ({reason})"
+    print(alert, file=sys.stderr)
+    alerts.append(alert)
+
+
+def _record_risk_pass(counters: dict[str, Any]) -> None:
+    """Book a risk check that allowed the paper buy."""
+    risk = counters.setdefault("risk", _empty_risk_counters())
+    risk["checks"] = int(risk.get("checks") or 0) + 1
+    risk["passed"] = int(risk.get("passed") or 0) + 1
+    risk["last_reason"] = ""
 
 
 def _book_payload(book: paper_book.PaperBook) -> dict[str, Any]:
@@ -482,6 +565,8 @@ def _execute_open(
     opened: dict[str, Any],
     guard: churn_guard.ChurnGuard | None = None,
     now_ts: float = 0.0,
+    veto: risk_veto.RiskVeto | None = None,
+    checker=None,
 ):
     """Open one paper position when the gate, data, and guards allow it."""
 
@@ -524,6 +609,31 @@ def _execute_open(
                     "reason": decision.reason,
                     "churn_rule": decision.rule,
                 }
+        # Fail-closed risk veto: after the book and churn guards pass, before
+        # the paper position is opened. Any exception is a lookup_failed block.
+        veto_passed = False
+        if veto is not None and veto.config.enabled:
+            pair_address = str(market.get("pair_address") or "")
+            try:
+                decision = checker(token, pair_address, now_ts)
+            except Exception as exc:
+                decision = {
+                    "allowed": False,
+                    "reason": f"risk veto: lookup_failed: {exc}",
+                    "code": "lookup_failed",
+                    "source": "internal",
+                    "detail": {},
+                }
+            if not decision.get("allowed"):
+                return {
+                    "executed": False,
+                    "reason": str(decision.get("reason") or "risk veto: lookup_failed"),
+                    "risk_veto": True,
+                    "risk_code": str(decision.get("code") or "lookup_failed"),
+                    "risk_source": str(decision.get("source") or ""),
+                    "risk_detail": decision.get("detail") or {},
+                }
+            veto_passed = True
         position = book.open(
             token=token,
             symbol=str(market.get("symbol") or token),
@@ -535,7 +645,11 @@ def _execute_open(
             data_source=str(market.get("data_source") or "dexscreener"),
         )
         if position is None:
-            return {"executed": False, "reason": "entry price missing"}
+            return {
+                "executed": False,
+                "reason": "entry price missing",
+                "risk_checked": veto_passed,
+            }
         opened["position"] = position
         return {
             "executed": True,
@@ -544,6 +658,7 @@ def _execute_open(
             "size": round(position.size_usd, 4),
             "price": position.entry_price,
             "position_id": position.id,
+            "risk_checked": veto_passed,
         }
 
     return execute
@@ -554,6 +669,9 @@ def run_tick(
     state_file: str | os.PathLike[str] = DEFAULT_STATE_FILE,
     book_file: str | os.PathLike[str] = DEFAULT_BOOK_FILE,
     reset: bool = False,
+    *,
+    risk_check=None,
+    risk_cache_file: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """Run one paper tick and persist the book plus dashboard state."""
     now = datetime.now()
@@ -580,6 +698,7 @@ def run_tick(
         counters.setdefault("trades", [])
         counters.setdefault("alerts", [])
         counters.setdefault("churn", {})
+        counters["risk"] = _risk_counters(counters.get("risk"))
 
     tick = int(counters.get("tick", 0)) + 1
 
@@ -629,6 +748,11 @@ def run_tick(
         verbose=False,
     )
     desk.open_positions = dict(book.positions)
+    veto = risk_veto.RiskVeto(
+        config=risk_veto.RiskConfig.from_env(),
+        cache_file=risk_cache_file or (REPO_ROOT / "run-logs" / "risk_cache.json"),
+    )
+    checker = risk_check or veto.check
     opened: dict[str, Any] = {}
     result = desk.run_tick(
         market,
@@ -643,6 +767,8 @@ def run_tick(
             opened,
             guard=guard,
             now_ts=now_ts,
+            veto=veto,
+            checker=checker,
         ),
     )
 
@@ -748,6 +874,19 @@ def run_tick(
                 "time": now_ts,
             }
         )
+    if trade_result.get("risk_veto"):
+        _record_risk_veto(
+            counters,
+            trade_result,
+            tick,
+            market,
+            buys,
+            now_str,
+            alerts,
+            veto.config.recent_n,
+        )
+    elif trade_result.get("risk_checked"):
+        _record_risk_pass(counters)
     counters["alerts"] = alerts[-ALERT_LIMIT:]
     counters["churn"] = guard.state_dict()
 
@@ -819,6 +958,19 @@ def run_tick(
         "skip_counts": dict(guard.skip_counts),
         "last_skip_reason": guard.last_skip_reason,
         "churn_guard": guard.config.as_dict(),
+        "risk_veto": {
+            "enabled": bool(veto.config.enabled),
+            "thresholds": {
+                "max_top_holder_pct": veto.config.max_top_holder_pct,
+                "max_top10_pct": veto.config.max_top10_pct,
+            },
+            "checks": int((counters.get("risk") or {}).get("checks") or 0),
+            "passed": int((counters.get("risk") or {}).get("passed") or 0),
+            "vetoed": int((counters.get("risk") or {}).get("vetoed") or 0),
+            "counts": dict((counters.get("risk") or {}).get("counts") or {}),
+            "recent": list((counters.get("risk") or {}).get("recent") or []),
+            "last_reason": str((counters.get("risk") or {}).get("last_reason") or ""),
+        },
         "interval": interval,
         "ticks": tick,
         "tick_history": counters["tick_history"][-10:],
