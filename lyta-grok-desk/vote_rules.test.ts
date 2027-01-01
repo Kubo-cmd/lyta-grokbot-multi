@@ -35,7 +35,9 @@ const VOTE_ENV_KEYS = [
   "LYTA_VOTE_CONTRARIAN_MIN_M5_TXNS",
   "LYTA_VOTE_PORTFOLIO_MIN_H6",
   "LYTA_VOTE_PORTFOLIO_MAX_H24",
+  "LYTA_VOTE_PORTFOLIO_MIN_H24",
   "LYTA_VOTE_PORTFOLIO_MAX_M5",
+  "LYTA_VOTE_RECENT_DIRECTION",
 ] as const;
 
 const NEW_RULE_BOTS = [
@@ -128,43 +130,54 @@ describe("v2 independent rules", () => {
 
   test("FILTER passes on a moderate turnover and fails on extreme turnover or thin liquidity", () => {
     expect(voteV2("FILTER", market())).toBe("long"); // 1,000,000 / 200,000 = 5
-    expect(voteV2("FILTER", market({ dexVolumeUsd: 4_000_000 }))).toBe("pass"); // turnover 20
-    expect(voteV2("FILTER", market({ dexVolumeUsd: 200_000 }))).toBe("pass"); // turnover 1
-    expect(voteV2("FILTER", market({ dexLiquidityUsd: 5_000, dexVolumeUsd: 50_000 }))).toBe("pass");
-    expect(
-      voteV2("FILTER", market({ dexVolumeUsd: null, volume: 0, dexLiquidityUsd: null, liq: 0 })),
+    expect(voteV2("FILTER", market({ dexVolumeUsd: 4_000_000 }))).toBe("long"); // turnover 20 (max, inclusive)
+    expect(voteV2("FILTER", market({ dexVolumeUsd: 4_002_000 }))).toBe("pass"); // 20.01
+    expect(voteV2("FILTER", market({ dexVolumeUsd: 200_000 }))).toBe("long"); // turnover 1 (min, inclusive)
+    expect(voteV2("FILTER", market({ dexVolumeUsd: 198_000 }))).toBe("pass"); // 0.99
+    expect(voteV2("FILTER", market({ dexLiquidityUsd: 5_000, dexVolumeUsd: 100_000 }))).toBe("long"); // turnover 20, liq exactly min
+    expect(voteV2("FILTER", market({ dexLiquidityUsd: 4_999, dexVolumeUsd: 100_000 }))).toBe("pass");
+    expect(voteV2("FILTER", market({ dexVolumeUsd: null, volume: 0, dexLiquidityUsd: null, liq: 0 })),
     ).toBe("pass");
   });
 
   test("ANALYST passes on strong h1 buy pressure with safe rug and enough txns", () => {
     expect(voteV2("ANALYST", market())).toBe("long"); // 200/300 = 0.667, rug 0.1, 300 txns
     expect(voteV2("ANALYST", market({ buysH1: 100, sellsH1: 200 }))).toBe("pass"); // share 0.333
-    expect(voteV2("ANALYST", market({ rugScore: 0.7 }))).toBe("pass");
+    expect(voteV2("ANALYST", market({ rugScore: 0.9 }))).toBe("pass");
+    expect(voteV2("ANALYST", market({ rugScore: 0.85 }))).toBe("pass"); // strict < 0.85
+    expect(voteV2("ANALYST", market({ rugScore: 0.8499 }))).toBe("long");
+    expect(voteV2("ANALYST", market({ buysH1: 5, sellsH1: 5 }))).toBe("long"); // share 0.5, 10 txns
+    expect(voteV2("ANALYST", market({ buysH1: 4, sellsH1: 4 }))).toBe("pass"); // 8 txns
     expect(voteV2("ANALYST", market({ buysH1: null, sellsH1: null }))).toBe("pass");
     expect(voteV2("ANALYST", market({ buysH1: 0, sellsH1: 0 }))).toBe("pass");
   });
 
   test("CONVICTION passes only at or above the liquidity floor", () => {
     expect(voteV2("CONVICTION", market())).toBe("long"); // 200k
-    expect(voteV2("CONVICTION", market({ dexLiquidityUsd: 100_000 }))).toBe("long");
-    expect(voteV2("CONVICTION", market({ dexLiquidityUsd: 99_999 }))).toBe("pass");
+    expect(voteV2("CONVICTION", market({ dexLiquidityUsd: 30_000 }))).toBe("long");
+    expect(voteV2("CONVICTION", market({ dexLiquidityUsd: 29_999 }))).toBe("pass");
     expect(voteV2("CONVICTION", market({ dexLiquidityUsd: null, liq: 0 }))).toBe("pass");
   });
 
   test("SCALPER passes when the 1h move beats costs and 5m moves", () => {
-    expect(voteV2("SCALPER", market({ change1h: 4, change5m: 0.5 }))).toBe("long"); // 4 >= 3.75
-    expect(voteV2("SCALPER", market({ change1h: 3, change5m: 0.5 }))).toBe("pass"); // 3 < 3.75
-    expect(voteV2("SCALPER", market({ change1h: 5, change5m: 0.2 }))).toBe("pass");
+    expect(voteV2("SCALPER", market({ change1h: 4, change5m: 0.5 }))).toBe("long"); // 4 >= 2.5
+    expect(voteV2("SCALPER", market({ change1h: 2.5, change5m: 0.5 }))).toBe("long"); // exactly at the multiple
+    expect(voteV2("SCALPER", market({ change1h: 2.49, change5m: 0.5 }))).toBe("pass");
+    expect(voteV2("SCALPER", market({ change1h: 5, change5m: 0.2 }))).toBe("long"); // 0.2 exactly at the 5m floor
+    expect(voteV2("SCALPER", market({ change1h: 5, change5m: 0.19 }))).toBe("pass");
     expect(voteV2("SCALPER", market({ change1h: -4, change5m: -1 }))).toBe("long"); // abs moves
     expect(voteV2("SCALPER", market({ change1h: null }))).toBe("pass");
   });
 
   test("CONTRARIAN passes on a 1h dip with a 5m turn and buy pressure", () => {
     expect(voteV2("CONTRARIAN", market({ change1h: -5, change5m: 1 }))).toBe("long");
-    expect(voteV2("CONTRARIAN", market({ change1h: -2, change5m: 1 }))).toBe("pass");
+    expect(voteV2("CONTRARIAN", market({ change1h: -1, change5m: 1 }))).toBe("long"); // exactly at the 1h drop floor
+    expect(voteV2("CONTRARIAN", market({ change1h: -0.99, change5m: 1 }))).toBe("pass");
     expect(voteV2("CONTRARIAN", market({ change1h: -5, change5m: 0 }))).toBe("pass");
-    expect(voteV2("CONTRARIAN", market({ change1h: -5, change5m: 1, buysM5: 100, sellsM5: 200 }))).toBe("pass");
+    expect(voteV2("CONTRARIAN", market({ change1h: -5, change5m: 1, buysM5: 100, sellsM5: 200 }))).toBe("long"); // share 0.333 > 0.33
+    expect(voteV2("CONTRARIAN", market({ change1h: -5, change5m: 1, buysM5: 100, sellsM5: 300 }))).toBe("pass"); // share 0.25
     expect(voteV2("CONTRARIAN", market({ change1h: -5, change5m: 1, buysM5: 1, sellsM5: 100 }))).toBe("pass");
+    expect(voteV2("CONTRARIAN", market({ change1h: -5, change5m: 1, buysM5: 1, sellsM5: 1 }))).toBe("long"); // 2 txns
     expect(
       voteV2("CONTRARIAN", market({ change1h: -5, change5m: 1, buysM5: null, sellsM5: null })),
     ).toBe("pass");
@@ -172,10 +185,13 @@ describe("v2 independent rules", () => {
 
   test("PORTFOLIO passes on a steady uptrend that is not overheated", () => {
     expect(voteV2("PORTFOLIO", market({ change6h: 8, change24h: 10, change5m: 1 }))).toBe("long");
-    expect(voteV2("PORTFOLIO", market({ change6h: 8, change24h: 80, change5m: 1 }))).toBe("pass");
-    expect(voteV2("PORTFOLIO", market({ change6h: 8, change24h: -10, change5m: 1 }))).toBe("pass");
+    expect(voteV2("PORTFOLIO", market({ change6h: 8, change24h: 130, change5m: 1 }))).toBe("pass"); // over max 120
+    expect(voteV2("PORTFOLIO", market({ change6h: 8, change24h: -80, change5m: 1 }))).toBe("pass"); // below min -40
     expect(voteV2("PORTFOLIO", market({ change6h: 8, change24h: 10, change5m: 4 }))).toBe("pass");
-    expect(voteV2("PORTFOLIO", market({ change6h: 0, change24h: 10, change5m: 1 }))).toBe("pass");
+    expect(voteV2("PORTFOLIO", market({ change6h: -20, change24h: 10, change5m: 1 }))).toBe("pass"); // below min h6 -15
+    expect(voteV2("PORTFOLIO", market({ change6h: -14, change24h: 10, change5m: 1 }))).toBe("long");
+    expect(voteV2("PORTFOLIO", market({ change6h: 8, change24h: -30, change5m: 1 }))).toBe("long"); // above min h24 -40
+    expect(voteV2("PORTFOLIO", market({ change6h: 8, change24h: -40, change5m: 1 }))).toBe("pass"); // strict > -40
     expect(voteV2("PORTFOLIO", market({ change6h: null }))).toBe("pass");
   });
 
@@ -259,7 +275,72 @@ describe("v2 independent rules", () => {
     expect(action?.side).toBe("long");
   });
 
-  test("the other 5 agents are unchanged between v1 and v2", () => {
+  const RECENT_BOTS: Array<[string, "change6h" | "change5m" | "change1h"]> = [
+  ["DEV_WATCH", "change6h"],
+  ["MOMENTUM", "change5m"],
+  ["TREND", "change1h"],
+  ["RESEARCHER", "change1h"],
+  ["EXECUTOR", "change5m"],
+];
+
+// 24h is negative and the agent's own window is positive, with the other
+// windows pointing the other way, so the returned side reveals which window
+// decided it. Bias conditions still hold: |24h| > threshold and enough volume.
+function recentMarket(window: "change6h" | "change5m" | "change1h"): MarketState {
+  const overrides: Partial<MarketState> = {
+    change24h: -20,
+    change6h: -9,
+    change5m: -9,
+    change1h: -9,
+    volume: 500_000,
+    liq: 50_000,
+    rugScore: 0.05,
+  };
+  overrides[window] = 9;
+  return market(overrides);
+}
+
+describe("v2 recent direction for the five original agents", () => {
+  test("v2 keeps the 5 bias gates but picks the side from the short window", () => {
+    for (const [name, window] of RECENT_BOTS) {
+      expect(decideAction(bot(name), recentMarket(window))?.side).toBe("long");
+    }
+  });
+
+  test("v2 MOMENTUM votes LONG when change5m > 0 even if change24h < 0 (bias passes)", () => {
+    expect(
+      decideAction(
+        bot("MOMENTUM"),
+        market({ change24h: -20, change5m: 2, change1h: -9, change6h: -9, volume: 500_000, liq: 50_000, rugScore: 0.05 }),
+      )?.side,
+    ).toBe("long");
+  });
+
+  test("a missing recent window falls back to change24h", () => {
+    expect(
+      decideAction(
+        bot("MOMENTUM"),
+        market({ change24h: -5, change5m: null, change1h: 9, change6h: 9, volume: 500_000, liq: 50_000, rugScore: 0.05 }),
+      )?.side,
+    ).toBe("short");
+    expect(
+      decideAction(
+        bot("TREND"),
+        market({ change24h: 6, change1h: null, change5m: -9, change6h: -9, volume: 500_000, liq: 50_000, rugScore: 0.05 }),
+      )?.side,
+    ).toBe("long");
+  });
+
+  test("LYTA_VOTE_RECENT_DIRECTION=0 restores the old 24h side for the five", () => {
+    process.env.LYTA_VOTE_RECENT_DIRECTION = "0";
+    for (const [name, window] of RECENT_BOTS) {
+      expect(decideAction(bot(name), recentMarket(window))?.side).toBe("short");
+    }
+    // the 7 independent agents are untouched by the switch
+    expect(voteV2("PORTFOLIO", market({ change6h: 8, change24h: -30, change5m: 1 }))).toBe("long");
+  });
+
+  test("v1 keeps the five on 24h sides and is unchanged by the new switch", () => {
     const samples = [
       market(),
       market({ change24h: -9, liq: 1200, rugScore: 0.7 }),
@@ -271,13 +352,26 @@ describe("v2 independent rules", () => {
         process.env.LYTA_VOTE_RULES = "v1";
         const v1 = decideAction(bot(name), sample);
         delete process.env.LYTA_VOTE_RULES;
-        const v2 = decideAction(bot(name), sample);
-        expect(v2).toEqual(v1);
+        process.env.LYTA_VOTE_RECENT_DIRECTION = "0";
+        const v2Off = decideAction(bot(name), sample);
+        delete process.env.LYTA_VOTE_RECENT_DIRECTION;
+        expect(v2Off).toEqual(v1);
       }
     }
   });
 
-  test("runVote keeps the [VOTE] <name> (<BOT>) → LONG|SHORT|PASS line", async () => {
+  test("v1 still shorts MOMENTUM on a 24h drop despite a 5m gain", () => {
+    process.env.LYTA_VOTE_RULES = "v1";
+    expect(
+      decideAction(
+        bot("MOMENTUM"),
+        market({ change24h: -20, change5m: 9, volume: 500_000, liq: 50_000, rugScore: 0.05 }),
+      )?.side,
+    ).toBe("short");
+  });
+});
+
+test("runVote keeps the [VOTE] <name> (<BOT>) → LONG|SHORT|PASS line", async () => {
     const logs: string[] = [];
     const agent = {
       log: async (message: string) => {

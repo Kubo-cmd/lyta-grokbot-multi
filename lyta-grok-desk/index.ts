@@ -90,29 +90,33 @@ interface VoteThresholds {
   contrarianMinM5Txns: number;
   portfolioMinH6: number;
   portfolioMaxH24: number;
+  portfolioMinH24: number;
   portfolioMaxM5: number;
+  recentDirection: number;
 }
 
 const DEFAULT_VOTE_THRESHOLDS: VoteThresholds = {
   scoutMinAgeHours: 24,
   scoutMinLiquidity: 20_000,
-  filterMinTurnover: 1.5,
-  filterMaxTurnover: 15,
-  filterMinLiquidity: 10_000,
-  analystMinBuyShare: 0.55,
-  analystMaxRug: 0.6,
-  analystMinTxns: 20,
-  convictionMinLiquidity: 100_000,
-  scalperMoveMultiple: 1.5,
+  filterMinTurnover: 1.0,
+  filterMaxTurnover: 20,
+  filterMinLiquidity: 5_000,
+  analystMinBuyShare: 0.50,
+  analystMaxRug: 0.85,
+  analystMinTxns: 10,
+  convictionMinLiquidity: 30_000,
+  scalperMoveMultiple: 1.0,
   scalperRoundTripCostPct: 2.5,
-  scalperMinM5: 0.3,
-  contrarianMinDropH1: 3,
+  scalperMinM5: 0.2,
+  contrarianMinDropH1: 1,
   contrarianMinM5: 0,
-  contrarianMinM5BuyShare: 0.5,
-  contrarianMinM5Txns: 3,
-  portfolioMinH6: 0,
-  portfolioMaxH24: 60,
+  contrarianMinM5BuyShare: 0.33,
+  contrarianMinM5Txns: 2,
+  portfolioMinH6: -15,
+  portfolioMaxH24: 120,
+  portfolioMinH24: -40,
   portfolioMaxM5: 3,
+  recentDirection: 1,
 };
 
 function envNumber(name: string, fallback: number): number {
@@ -144,7 +148,9 @@ function voteThresholds(): VoteThresholds {
     contrarianMinM5Txns: envNumber("LYTA_VOTE_CONTRARIAN_MIN_M5_TXNS", DEFAULT_VOTE_THRESHOLDS.contrarianMinM5Txns),
     portfolioMinH6: envNumber("LYTA_VOTE_PORTFOLIO_MIN_H6", DEFAULT_VOTE_THRESHOLDS.portfolioMinH6),
     portfolioMaxH24: envNumber("LYTA_VOTE_PORTFOLIO_MAX_H24", DEFAULT_VOTE_THRESHOLDS.portfolioMaxH24),
+    portfolioMinH24: envNumber("LYTA_VOTE_PORTFOLIO_MIN_H24", DEFAULT_VOTE_THRESHOLDS.portfolioMinH24),
     portfolioMaxM5: envNumber("LYTA_VOTE_PORTFOLIO_MAX_M5", DEFAULT_VOTE_THRESHOLDS.portfolioMaxM5),
+    recentDirection: envNumber("LYTA_VOTE_RECENT_DIRECTION", DEFAULT_VOTE_THRESHOLDS.recentDirection),
   };
 }
 
@@ -172,6 +178,36 @@ function usdVolume24h(market: MarketState): number | null {
   if (dexVolume !== null && dexVolume > 0) return dexVolume;
   const volume = finiteOrNull(market.volume);
   return volume !== null && volume > 0 ? volume : null;
+}
+
+type RecentWindow = "change6h" | "change5m" | "change1h" | "change24h";
+
+// v2: the five non-independent agents keep their 24h bias but take their side
+// from a shorter window so a recent turn can override a stale 24h trend.
+const RECENT_DIRECTION_WINDOWS: Partial<Record<BotName, RecentWindow>> = {
+  DEV_WATCH: "change6h",
+  MOMENTUM: "change5m",
+  TREND: "change1h",
+  RESEARCHER: "change1h",
+  EXECUTOR: "change5m",
+};
+
+function recentSide(
+  botName: BotName,
+  market: MarketState,
+  t: VoteThresholds,
+): "long" | "short" | null {
+  const preferred = RECENT_DIRECTION_WINDOWS[botName];
+  const window: RecentWindow = t.recentDirection === 0 || preferred === undefined
+    ? "change24h"
+    : preferred;
+  const value = finiteOrNull(market[window]);
+  if (value === null) {
+    // Missing recent window: fall back to the 24h direction as before.
+    const fallback = finiteOrNull(market.change24h);
+    return fallback === null ? null : fallback > 0 ? "long" : "short";
+  }
+  return value > 0 ? "long" : "short";
 }
 
 function buyShare(buys: number | null | undefined, sells: number | null | undefined): number | null {
@@ -262,7 +298,7 @@ export function voteV2(botName: BotName, market: MarketState): "long" | "pass" {
       const change5m = finiteOrNull(market.change5m);
       if (change6h === null || change24h === null || change5m === null) return "pass";
       return change6h > t.portfolioMinH6
-        && change24h > 0
+        && change24h > t.portfolioMinH24
         && change24h <= t.portfolioMaxH24
         && change5m <= t.portfolioMaxM5
         ? "long"
@@ -391,6 +427,16 @@ export function decideAction(bot: BotProfile, market: MarketState): VoteAction |
     return voteV2(bot.name, market) === "long"
       ? { shouldOpen: true, side: "long", sizeMult: bot.positionMult }
       : null;
+  }
+
+  if (voteRulesVersion() === "v2" && RECENT_DIRECTION_WINDOWS[bot.name] !== undefined) {
+    // v2: keep the original 24h bias, but choose LONG/SHORT from the shorter
+    // window (change6h/change5m/change1h). LYTA_VOTE_RECENT_DIRECTION=0
+    // restores the old 24h side for these five.
+    if (!bot.bias(market)) return null;
+    const side = recentSide(bot.name, market, voteThresholds());
+    if (side === null) return null;
+    return { shouldOpen: true, side, sizeMult: bot.positionMult };
   }
 
   const wants = bot.bias(market);
